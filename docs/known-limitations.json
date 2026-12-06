@@ -28,13 +28,6 @@
   "text": "Telemetry will be request-level only (Splash's /status). Router, expert, n-gram (PLE) and draft activity are reported as unavailable, never estimated; production DwarfStar's ds2/ds3 telemetry patches are not part of Q4."
  },
  {
-  "id": "zed-not-applied",
-  "models": [
-   "qwen4"
-  ],
-  "text": "The 'Q4 · ' Zed entry is generated and verified against a temporary settings file (production's entries are kept), but not written to the real Zed settings until that step is approved."
- },
- {
   "id": "tokenizer-compat",
   "models": [
    "qwen4"

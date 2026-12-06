@@ -103,9 +103,9 @@ def run(dry_run: bool = False, rebuild_app: bool = False) -> dict:
         entries = zed.check() if zed_cli.exists() else None
     except (OSError, ValueError):
         entries = None
-    steps.append({"step": "Zed entries", "result": "skipped (M0)",
-                  "detail": "the real Zed settings are never written in M0" + ("" if not zed_cli.exists() else
-                            "; Q4 entry present" if entries and entries["ok"] else "; `bin/dsq4 zed` prints the proposed 'Q4 · ' entry")})
+    steps.append({"step": "Zed entries", "result": "skipped (explicit)",
+                  "detail": "setup never writes the Zed settings" + ("" if not zed_cli.exists() else
+                            "; Q4 entry present" if entries and entries["ok"] else "; run `bin/dsq4 zed --apply` to add the 'Q4 · ' entry")})
 
     # 4. the Workstation app
     app = app_status()

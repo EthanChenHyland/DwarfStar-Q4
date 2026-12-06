@@ -222,11 +222,10 @@ def _integrations() -> list[dict]:
             entries = zed.check()  # read-only
             rows.append(_check("Integrations", "Zed agent entries", "ok" if entries["ok"] else "pending",
                                "the Q4 entry matches the catalog" if entries["ok"] else
-                               f"deferred: not applied to the real Zed settings ({', '.join(entries['missing']) or 'entries differ'})",
-                               "The entry is prepared and verified on a copy (M3); writing it to the real Zed settings waits for "
-                               "approval. Until then `bin/dsq4 zed` prints it and the real Zed settings are never written."))
+                               f"not applied to the Zed settings ({', '.join(entries['missing'] + entries['different'] + entries['obsolete']) or 'entries differ'})",
+                               "Run `bin/dsq4 zed --apply`: it replaces only the 'Q4 · ' entries and keeps a backup of the settings."))
         except (OSError, ValueError):
-            rows.append(_check("Integrations", "Zed agent entries", "pending", "no Zed settings file", "Milestone M6."))
+            rows.append(_check("Integrations", "Zed agent entries", "pending", "no Zed settings file", "Open Zed once, then run `bin/dsq4 zed --apply`."))
     capabilities = {}
     try:
         capabilities = json.loads((CODE / "agent-tools/state/capabilities.json").read_text())

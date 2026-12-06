@@ -237,14 +237,29 @@ class ZedTests(unittest.TestCase):
             self.assertEqual(result["removed"], [])
             self.assertEqual(document["theme"], "One Dark")
 
-    def test_the_real_zed_settings_are_never_written_in_m0(self):
-        self.assertFalse(zed.REAL_SETTINGS_WRITES_ENABLED)
-        with self.assertRaises(zed.RealZedSettingsDisabled):
-            zed.apply(zed.SETTINGS)
-        with self.assertRaises(zed.RealZedSettingsDisabled):
-            zed.apply(identity.real_home() / ".config/zed/settings.json")
-        with mock.patch("builtins.print"):
-            self.assertEqual(zed.main(["--apply"]), 1)  # --apply without --settings is refused
+    def test_apply_without_settings_targets_zed_settings_and_keeps_others(self):
+        """`dsq4 zed --apply` (no --settings) writes Zed's settings file; here SETTINGS points at a temporary copy, so
+        the test never touches the real file. Setup never writes it (test_setup_writes_only_q4_paths_skips_zed...)."""
+        self.assertTrue(zed._is_real(identity.real_home() / ".config/zed/settings.json"))
+        with tempfile.TemporaryDirectory() as folder:
+            settings = self.settings(Path(folder))
+            before = json.loads(settings.read_text())
+            with mock.patch.object(zed, "SETTINGS", settings), mock.patch.object(zed, "BACKUPS", Path(folder) / "backups"), \
+                    mock.patch("builtins.print"):
+                self.assertEqual(zed.main(["--apply"]), 0)
+                self.assertEqual(zed.main(["--apply"]), 0)  # idempotent: still one Q4 entry
+            after = json.loads(settings.read_text())
+            self.assertEqual({k: v for k, v in after["agent_servers"].items() if not zed.ours(k)},
+                             {k: v for k, v in before["agent_servers"].items() if not zed.ours(k)})
+            self.assertEqual([k for k in after["agent_servers"] if zed.ours(k)], list(zed.entries()))
+            self.assertEqual(after["theme"], "One Dark")
+            self.assertTrue(zed.check(settings)["ok"])
+
+    def test_apply_refuses_a_missing_settings_file(self):
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(zed, "SETTINGS", Path(folder) / "absent.json"), \
+                mock.patch("builtins.print"):
+            self.assertEqual(zed.main(["--apply"]), 1)
+            self.assertFalse((Path(folder) / "absent.json").exists())
 
     @unittest.skipUnless(HAVE_PRODUCTION, "production DwarfStar checkout not present")
     def test_production_generator_keeps_q4_entries(self):
@@ -484,7 +499,7 @@ class SetupTests(unittest.TestCase):
             second = {s["step"]: s for s in value["second"]}
             self.assertEqual(first["Configuration"]["result"], "done")
             self.assertEqual(second["Configuration"]["result"], "already done")
-            self.assertEqual(first["Zed entries"]["result"], "skipped (M0)")
+            self.assertEqual(first["Zed entries"]["result"], "skipped (explicit)")
             self.assertEqual(zed_settings.read_bytes(), before)
             self.assertEqual(first["Agent runtime"]["result"], "not imported")  # never copied or installed by setup
             for argv in value["calls"]:  # the only external command: building Q4's own app into the throwaway home

@@ -9,12 +9,13 @@ Isolation from production DwarfStar, which shares Zed's one settings file:
   only entries whose names start with ``"DwarfStar "``, so it never matches a Q4 entry.
 * This generator replaces only ``"Q4 · "`` entries and refuses to run if its prefix could ever match a production name,
   so it never removes a ``"DwarfStar "`` entry (or anything else).
-* Milestone M0: writing the user's real Zed settings is disabled. ``--apply`` needs ``--settings PATH`` naming another
-  file (a temporary copy); tests prove the two generators leave each other's entries alone.
+* The real Zed settings are written only by an explicit ``dsq4 zed --apply`` (enabled in M3.5, after the entry was
+  verified on a copy), never by setup or tests. Each write keeps a dated backup in Q4's backups folder and is read back:
+  every entry that is not Q4's must be unchanged, or the previous file is restored.
 
     dsq4 zed                               print the generated entries
     dsq4 zed --check [--settings PATH]     report whether the settings match (read-only)
-    dsq4 zed --apply --settings PATH       replace the Q4 entries in PATH (never the real Zed settings in M0)
+    dsq4 zed --apply [--settings PATH]     replace the Q4 entries in PATH (default: the real Zed settings)
 """
 from __future__ import annotations
 
@@ -30,8 +31,8 @@ from dsq4.paths import BACKUPS, CODE
 
 SETTINGS = Path.home() / ".config/zed/settings.json"
 PREFIX = ZED_PREFIX
-# Real Zed settings stay untouched until the agent milestone (M6) enables this deliberately.
-REAL_SETTINGS_WRITES_ENABLED = False
+# Enabled in M3.5 (approved): only the explicit `dsq4 zed --apply` writes the real settings.
+REAL_SETTINGS_WRITES_ENABLED = True
 
 assert not PREFIX.startswith(Production.ZED_PREFIX) and not Production.ZED_PREFIX.startswith(PREFIX), "Zed prefixes overlap"
 
@@ -89,7 +90,7 @@ def apply(settings: Path = SETTINGS, backups: Path | None = None) -> dict:
     """Replace the Q4 entries in ``settings``; every other entry, production DwarfStar's included, is kept as it is.
     Keeps a dated backup. Refuses the real Zed settings while REAL_SETTINGS_WRITES_ENABLED is False."""
     if _is_real(settings) and not REAL_SETTINGS_WRITES_ENABLED:
-        raise RealZedSettingsDisabled("Writing the real Zed settings is disabled in DwarfStar Q4 M0; pass --settings with a copy")
+        raise RealZedSettingsDisabled("Writing the real Zed settings is disabled; pass --settings with a copy")
     document = json.loads(settings.read_text())
     before = dict(document.get("agent_servers", {}))
     kept = {name: value for name, value in before.items() if not ours(name)}
@@ -103,6 +104,10 @@ def apply(settings: Path = SETTINGS, backups: Path | None = None) -> dict:
     temporary = settings.with_name(settings.name + ".dsq4-tmp")
     temporary.write_text(json.dumps(document, indent=2) + "\n")
     temporary.replace(settings)
+    after = json.loads(settings.read_text()).get("agent_servers", {})
+    if {k: v for k, v in after.items() if not ours(k)} != kept or {k: v for k, v in after.items() if ours(k)} != generated:
+        shutil.copy2(backup, settings)
+        raise RuntimeError("Zed settings did not read back as written; the previous file was restored from " + str(backup))
     return {
         "ok": True,
         "backup": str(backup),
@@ -123,11 +128,12 @@ def _settings_argument(argv: list[str]) -> Path | None:
 def main(argv: list[str]) -> int:
     settings = _settings_argument(argv)
     if "--apply" in argv:
-        if settings is None:
-            print(json.dumps({"ok": False, "error": "M0: --apply needs --settings PATH (a copy); the real Zed settings are never written"}))
+        target = settings or SETTINGS
+        if not target.exists():
+            print(json.dumps({"ok": False, "error": f"{target} does not exist; open Zed once first"}))
             return 1
         try:
-            print(json.dumps(apply(settings), indent=2))
+            print(json.dumps(apply(target), indent=2))
         except RealZedSettingsDisabled as error:
             print(json.dumps({"ok": False, "error": str(error)}))
             return 1

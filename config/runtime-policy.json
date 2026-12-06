@@ -49,7 +49,7 @@
       "context": "131072 configured; long context not validated; 1M not advertised",
       "telemetry": "request metrics from Splash /status only; router, expert, n-gram and draft detail unavailable",
       "tool_calls": "validated (M3): auto, required and named tool choice, byte-exact arguments, reasoning with tools; no rejected calls in a real agent session",
-      "agent": "validated (M3): Q4's Oh My Pi copy through bin/dsq4-acp, sandboxed (Workspace Auto), fixed a failing test project in two turns; sessions persist and resume; Workstation chats work; Zed entry prepared, not applied"
+      "agent": "validated (M3): Q4's Oh My Pi copy through bin/dsq4-acp, sandboxed (Workspace Auto), fixed a failing test project in two turns; sessions persist and resume; Workstation chats work; Zed entry applied and smoke-tested from Zed (M3.5)"
     }
   },
   "runtime": {
