@@ -6,14 +6,15 @@ roots, never use a shared cache, and never run a global installer.
 ## Commands
 
 ```bash
-bin/dsq4 runtime acquire [--dry-run]               # the pinned Splash 1.7.7-m1 tarball → <assets>/Runtimes/splash-m1-1.7.7-m1
-bin/dsq4 model acquire --format mlx|gguf [--dry-run] [--yes]   # target (+ vision) and its draft → <assets>/Models/
-bin/dsq4 model verify                               # re-hash every installed file against the catalog
+bin/dsq4 runtime acquire [--yes]   # the pinned Splash 1.7.7-m1 tarball → <assets>/Runtimes/splash-m1-1.7.7-m1
+bin/dsq4 model acquire [--yes]     # the catalog's target and draft directories → <assets>/Models/Qwen4-35B-A3B/
+bin/dsq4 model verify [--full]     # every installed file against the catalog (--full re-hashes all of them)
 ```
 
-* Every command shows its plan first: each file, its size and SHA-256, the total, the destination, current free space and
-  the disk gate's verdict. It downloads only with `--yes` (a dry run is the default without it).
-* The format is never inferred. `--format` must be given, and must match the catalog's selected format once M2 fixes it.
+* Without `--yes` each command prints its plan and changes nothing: each file, its size and hash, the total, the
+  destination, current free space and the disk gate's verdict.
+* The format is the catalog's (`config/models/qwen4.json`: MLX 4-bit, chosen in M1). Changing the format means changing
+  the pinned catalog entry, never a flag.
 
 ## Source of truth
 
@@ -28,8 +29,8 @@ URLs are always `https://huggingface.co/<repo>/resolve/<commit>/<file>` and the 
 
 ## Download behavior
 
-* The destination is `<assets>/Models/<model>/<format>/<repo-slug>@<commit>/<file>` and
-  `<assets>/Models/<model>/draft/<repo-slug>@<commit>/<file>`. Every path is passed through `require_isolated`.
+* The destination is `<assets>/Models/Qwen4-35B-A3B/<owner>--<repo>@<full commit>/<file>`, for the target and the
+  draft alike. Every path is passed through `require_isolated`.
 * Each file is written to `<file>.partial`, with `<file>.partial.json` beside it (URL, expected size and SHA-256,
   started, bytes so far).
 * Resume uses HTTP `Range` from the partial's length. After a server error or a size mismatch the partial is kept for
@@ -39,7 +40,8 @@ URLs are always `https://huggingface.co/<repo>/resolve/<commit>/<file>` and the 
 * A per-model lock prevents two acquisitions. A completed file is never downloaded again; its hash is checked instead.
 * There is no `huggingface_hub` cache, no `~/.cache`, and no credentials. Plain HTTPS runs in a child whose `HOME` is
   Q4's.
-* Afterwards a manifest is written to `<assets>/Manifests/models/<model>.json`: repository, commit, files, sizes,
+* A completion marker `DSQ4-COMPLETE.json` is written last in each directory, and a manifest to
+  `<assets>/Manifests/models/<model>-<role>.json`: repository, commit, files, sizes,
   SHA-256, fetched-at times, and the provenance class from M1.
 
 ## Disk gate
