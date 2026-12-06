@@ -387,6 +387,19 @@ class RuntimeSourceTests(unittest.TestCase):
 
 
 class ApplicationTests(unittest.TestCase):
+    def test_doctor_prints_every_level(self):
+        from dsq4 import diagnostics
+
+        rows = [diagnostics._check("Isolation", n, level, "d", "r") for n, level in (("a", "ok"), ("b", "pending"), ("c", "warn"), ("d", "error"))]
+        with mock.patch.object(diagnostics, "checks", return_value=rows), mock.patch.object(diagnostics, "version_info",
+                                                                                            return_value={"dsq4": "0", "revision": "", "runtime": "r"}), \
+                mock.patch("builtins.print") as printed:
+            self.assertEqual(diagnostics.main([]), 1)
+        text = "\n".join(str(c.args[0]) for c in printed.call_args_list)
+        self.assertIn("○ Isolation", text)
+        self.assertIn("1 expected, not installed", text)
+        self.assertEqual(diagnostics.summary(rows[:3])["ready"], True)  # pending is never blocking
+
     def test_bundle_identity_differs(self):
         self.assertEqual(identity.BUNDLE_ID, "local.dwarfstar-q4.workstation")
         for mine, theirs in ((identity.BUNDLE_ID, Production.BUNDLE_ID), (identity.APP_BUNDLE, Production.APP_BUNDLE),

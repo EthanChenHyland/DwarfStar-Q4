@@ -345,11 +345,11 @@ def main(argv: list[str]) -> int:
     rows = checks()
     version = version_info()
     print(f"DwarfStar Q4 {version['dsq4']}" + (f" ({version['revision']})" if version["revision"] else "") + f" · runtime {version['runtime']}")
-    marks = {"ok": "✓", "warn": "!", "error": "✗"}
+    marks = {"ok": "✓", "pending": "○", "warn": "!", "error": "✗"}
     for row in rows:
         print(f"{marks[row['level']]} {row['group']:<12} {row['name']:<34} {row['detail']}")
         if row["remedy"]:
             print(f"  {'':<12} → {row['remedy']}")
     result = summary(rows)
-    print(f"\n{result['ok']} ready · {result['warn']} optional missing · {result['error']} blocking")
+    print(f"\n{result['ok']} ready · {result['pending']} expected, not installed (○) · {result['warn']} optional missing · {result['error']} blocking")
     return 0 if result["ready"] else 1
