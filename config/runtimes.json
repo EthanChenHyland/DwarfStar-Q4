@@ -24,7 +24,7 @@
         "splash-1.7.7-m1-arm64-macos26.tar.gz": {
           "bytes": 131607815,
           "sha256": "81d82add18263a8cbe487519361edafbec955fb1344f58cb7a0fcbe5152704f2",
-          "source": "GitHub release asset digest, 2026-12-06; verify on download"
+          "source": "verified 2026-12-06 from three sources: the release notes' table, GitHub's asset digest and the published .sha256 asset (tarball not downloaded)"
         },
         "install-m1.sh": {
           "sha256": "cba91396882652c69135a5630879dcf7956b086f38b2aa8c7bf8b0cf7a7b6478",
@@ -41,7 +41,20 @@
         "ple": "none",
         "kv": "via_status",
         "memory": "via_status"
-      }
+      },
+      "published_hashes": {
+        "engine/splash": "2828572a72224143b3b9e64023895649a23b54fdcb1b0d5877547baea7d8358f",
+        "engine/splash.metallib": "ace0a76440e8c6ba891387c24e22f199dcd10a9fa7a55e94703dc50c3d5e4224",
+        "source": "release notes of 1.7.7-m1; compare after unpacking (M2)"
+      },
+      "source_state": {
+        "state": "cloned",
+        "path": "Sources/splash-m1/splash-1.7.7-m1",
+        "commit": "cfffd2a35c9794ef33eab85664c33eb8f177c944",
+        "push": "disabled",
+        "local_engine_build": "builds with Xcode 26.6 (M1 model checks only); not bit-identical to the packaged engine, so the packaged runtime is the intended one"
+      },
+      "requires_draft": "yes: Splash 1.7.7-m1 has no draftless mode (engine requires target/ and draft/); the Qwen4 family's draft is RadixArk/Qwen4-35B-A3B-Dflash2"
     }
   }
 }

@@ -38,6 +38,8 @@ runs Splash's global installer.
 | [Architecture](docs/ARCHITECTURE.md) | Roots, ports, namespaces, the isolation table, agent runtime, catalog, setup and doctor |
 | [Provenance](docs/PROVENANCE.md) | Ancestor, independence, push policy, pins |
 | [Phase 0 audit](docs/PHASE0-AUDIT.md) | The isolation and architecture audit that defined Q4 |
+| [M1 format study](docs/M1-FORMAT-STUDY.md) | GGUF vs MLX, Splash's Qwen4 paths, draft, memory, disk, recommendation |
+| [Acquisition](docs/ACQUISITION.md) | Design of the explicit, verified, Q4-only download commands |
 | [Known limitations](docs/known-limitations.json) | What is not installed or not validated yet |
 | [Changelog](CHANGELOG.md) | Q4 releases |
 

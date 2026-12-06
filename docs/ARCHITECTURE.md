@@ -4,8 +4,8 @@ DwarfStar Q4 is a one-model local coding-agent workstation for **Qwen4-35B-A3B**
 64 GiB). It reuses DwarfStar 1.1.1's generic infrastructure ([PROVENANCE.md](PROVENANCE.md)) and shares the Mac with a
 production DwarfStar installation it must never disturb.
 
-**State: milestone M0 (isolation).** The model and its runtime are not installed. Nothing is validated, so the catalog
-advertises no capabilities.
+**State: milestone M1 complete (format study, [M1-FORMAT-STUDY.md](M1-FORMAT-STUDY.md)).** The model and its runtime are not
+installed; Splash's source is cloned at `cfffd2a`. Nothing is validated, so the catalog advertises no capabilities.
 
 ```
   DwarfStar Q4.app ──▶ dsq4 serve (127.0.0.1:8138) ──▶ dsq4 runtime --model qwen4 ──▶ Splash-m1 1.7.7-m1 (:8130)  [not installed]
@@ -104,6 +104,6 @@ fault.
 
 ## Milestones
 
-M0 isolation (this state) → M1 model inspection and pinning → M2 load → M3 tokenizer and deterministic generation → M4
+M0 isolation → M1 format and runtime study (done; recommends MLX 4-bit, packaged Splash, the RadixArk draft as required) → M2 load → M3 tokenizer and deterministic generation → M4
 performance and memory → M5 endpoint → M6 agent and Zed → M7 reasoning profiles → M8 telemetry → M9 speculative
 decoding (RadixArk DFlash2, Qwen4 MTP) → M10 vision. See [PHASE0-AUDIT.md](PHASE0-AUDIT.md).

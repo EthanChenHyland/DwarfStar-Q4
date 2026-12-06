@@ -14,11 +14,11 @@
   "text": "No capability is validated yet: text generation, the tokenizer, reasoning efforts, context length, memory and speed are planned values or estimates until Q4 measures them (M2-M7). 1M context is not advertised."
  },
  {
-  "id": "no-speculative-decoding",
+  "id": "draft-required",
   "models": [
    "qwen4"
   ],
-  "text": "Speculative decoding is unconfigured. Production DwarfStar's Qwen3.8 DFlash2 draft is incompatible and never used; Qwen4's own draft (RadixArk DFlash2) and MTP head are evaluated at M9. Whether Splash 1.7.7-m1 serves without any draft is an open M1 question."
+  "text": "Splash 1.7.7-m1 cannot serve without the Qwen4 family's DFlash2 draft (its engine requires a draft beside the target; verification keeps the target's output distribution, and --verify-rows all makes greedy output repeatable). Q4 will load RadixArk/Qwen4-35B-A3B-Dflash2 from M2; its license is not stated by its repository, so it is used locally only and never redistributed. Production DwarfStar's Qwen3.8 draft is refused by Splash's own check."
  },
  {
   "id": "no-vision",
