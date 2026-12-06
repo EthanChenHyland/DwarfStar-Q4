@@ -1,0 +1,72 @@
+{
+  "id": "qwen4",
+  "order": 1,
+  "family": "Qwen4",
+  "display_name": "Qwen4-35B-A3B",
+  "short_name": "Qwen4-35B-A3B",
+  "summary": "DwarfStar Q4's only model. Not installed: no weights, runtime or measurements yet (M1-M4).",
+  "default": true,
+  "install_state": "not_installed",
+  "architecture": {
+    "name": "Qwen4-35B-A3B",
+    "gguf_architecture": "qwen4exp",
+    "model_type": "qwen4_moe",
+    "type": "Hybrid Gated DeltaNet + Qwen Sparse Attention MoE with a shared expert, hyper-connections, n-gram (PLE) embeddings and a 1-layer MTP head",
+    "layers": 40,
+    "hidden_size": 2048,
+    "experts_per_layer": 256,
+    "experts_active": 8,
+    "shared_experts": 1,
+    "full_attention_layers": 10,
+    "native_context": 1048576,
+    "source": "Qwen/Qwen4-35B-A3B config.json @ 849378c8db0d4537b7c6731738147378729d8920 (facts of the model, not validated runtime behaviour)"
+  },
+  "source": {
+    "repository": "Qwen/Qwen4-35B-A3B",
+    "revision": "849378c8db0d4537b7c6731738147378729d8920",
+    "license": "Apache-2.0",
+    "derivation": "not chosen yet; M1 candidate: unsloth/Qwen4-35B-A3B-GGUF@85a51187d937d87d799be9a10fa30732ee31432c UD-Q4_K_M, used byte for byte once its provenance is checked"
+  },
+  "quantization": {
+    "label": "not selected",
+    "experts": "not selected",
+    "dense": "not selected",
+    "ple": "not selected",
+    "vision": "disabled",
+    "speculative": "unconfigured"
+  },
+  "assets": {
+    "main": {
+      "path": "Models/Qwen4-35B-A3B/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+      "bytes": 23664328800,
+      "sha256": "e726deb276e49404c7f4c9f9b095755f658504fc7a2debd81c23f50be45f7d76",
+      "status": "candidate, not installed",
+      "content": "candidate part 1 (every tensor but the n-gram table); size and SHA-256 from the Hugging Face LFS record"
+    },
+    "ple": {
+      "path": "Models/Qwen4-35B-A3B/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
+      "bytes": 11520258240,
+      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
+      "status": "candidate, not installed",
+      "content": "candidate part 2: the n-gram (PLE) table, streamed from disk"
+    }
+  },
+  "splash_model_name": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M",
+  "port": 8130,
+  "served_model_id": "qwen4-35b-a3b",
+  "reasoning_efforts": [
+    "high"
+  ],
+  "memory": {
+    "resident_model_gib": 22.04,
+    "kv_gib": 1.35,
+    "buffers_gib": 3.5,
+    "projector_gib": 0.0,
+    "status": "estimate",
+    "note": "Phase 0 estimate for UD-Q4_K_M at 128K, text only, no draft, n-gram table streamed. Replaced by Splash's own /status plan at M4."
+  },
+  "state_namespaces": {
+    "high": "qwen4-high"
+  },
+  "measured": null
+}

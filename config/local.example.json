@@ -1,5 +1,5 @@
 {
-  "_comment": "Optional: copy to config/local.json only to change something. Every root defaults to the standard macOS location (src/dwarfstar/paths.py: assets ~/AI/DwarfStar, data ~/Library/Application Support/DwarfStar, cache ~/Library/Caches/DwarfStar, logs ~/Library/Logs/DwarfStar). Set assets_root, data_root, cache_root or logs_root here (or DWARFSTAR_ASSETS/_DATA/_CACHE/_LOGS) only to move one. A second checkout must use its own data, cache and logs roots, never the installed ones.",
+  "_comment": "Optional: copy to config/local.json only to change something. Every root defaults to the standard macOS location (src/dsq4/paths.py: assets ~/AI/DwarfStar-Q4, data ~/Library/Application Support/DwarfStar-Q4, cache ~/Library/Caches/DwarfStar-Q4, logs ~/Library/Logs/DwarfStar-Q4). Set assets_root, data_root, cache_root or logs_root here (or DSQ4_ASSETS/_DATA/_CACHE/_LOGS) only to move one. A second checkout must use its own data, cache and logs roots, never the installed ones. Any path inside a production DwarfStar root is refused.",
   "extra_tool_paths": [],
   "extra_read_paths": []
 }

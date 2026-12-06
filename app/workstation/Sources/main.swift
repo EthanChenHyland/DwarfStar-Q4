@@ -1,13 +1,13 @@
-// DwarfStar Workstation: native window for the local Workstation service.
+// DwarfStar Q4: native window for the local Workstation service.
 //
 // The application owns no model logic. It makes sure the local service
-// (`dwarfstar serve`) is running and shows its user interface in a WebKit
+// (`dsq4 serve`) is running and shows its user interface in a WebKit
 // view. Profile selection, model lifecycle, telemetry and statistics all live
 // in the service, so the window, the command line and tests behave the same.
 //
 // Command-line modes (no window):
 //   --default-open-plan URL          how to open a URL in the user's default browser (JSON)
-//   --headless ARGS...               run `dwarfstar ARGS...` and print its output
+//   --headless ARGS...               run `dsq4 ARGS...` and print its output
 //   --metal-info                     the GPU's name and recommendedMaxWorkingSetSize (JSON)
 //   --snapshot OUT.png [--view V] [--size WxH] [--wait S] [--script JS]
 //                                    render one view off screen and save a PNG
@@ -15,13 +15,19 @@ import AppKit
 import Metal
 import WebKit
 
-let servicePort = Int(ProcessInfo.processInfo.environment["DWARFSTAR_HTTP_PORT"] ?? "") ?? 8038
+// DwarfStar Q4's service port. An override naming one of production DwarfStar's ports (8030-8032, 8038, 8039) is
+// ignored, so this window can never show or drive production DwarfStar's Workstation service.
+let productionPorts: Set<Int> = [8030, 8031, 8032, 8038, 8039]
+let servicePort: Int = {
+    if let value = Int(ProcessInfo.processInfo.environment["DSQ4_HTTP_PORT"] ?? ""), !productionPorts.contains(value) { return value }
+    return 8138
+}()
 let serviceURL = URL(string: "http://127.0.0.1:\(servicePort)/")!
 
 /// Repository root: environment, then the path recorded in the bundle at build time.
-func dwarfstarHome() -> String? {
-    if let value = ProcessInfo.processInfo.environment["DWARFSTAR_HOME"], !value.isEmpty { return value }
-    if let value = Bundle.main.object(forInfoDictionaryKey: "DwarfStarHome") as? String, !value.isEmpty { return value }
+func dsq4Home() -> String? {
+    if let value = ProcessInfo.processInfo.environment["DSQ4_HOME"], !value.isEmpty { return value }
+    if let value = Bundle.main.object(forInfoDictionaryKey: "DwarfStarQ4Home") as? String, !value.isEmpty { return value }
     return nil
 }
 
@@ -47,25 +53,25 @@ func serviceReachable(timeout: TimeInterval = 1.0) -> Bool {
 /// Starts the service if nothing answers on its port. Returns the process when this app started it.
 func ensureService() -> (process: Process?, error: String?) {
     if serviceReachable() { return (nil, nil) }
-    guard let home = dwarfstarHome() else {
-        return (nil, "DwarfStar's location is unknown. Rebuild the app from the repository or set DWARFSTAR_HOME.")
+    guard let home = dsq4Home() else {
+        return (nil, "DwarfStar Q4's location is unknown. Rebuild the app from the repository or set DSQ4_HOME.")
     }
-    let launcher = home + "/bin/dwarfstar"
+    let launcher = home + "/bin/dsq4"
     guard FileManager.default.isExecutableFile(atPath: launcher) else { return (nil, "Missing \(launcher)") }
     let process = Process()
     process.executableURL = URL(fileURLWithPath: launcher)
     process.arguments = ["serve", "--port", String(servicePort)]
     process.standardOutput = FileHandle.nullDevice
     process.standardError = FileHandle.nullDevice
-    do { try process.run() } catch { return (nil, "Could not start the DwarfStar service: \(error.localizedDescription)") }
+    do { try process.run() } catch { return (nil, "Could not start the DwarfStar Q4 service: \(error.localizedDescription)") }
     let deadline = Date().addingTimeInterval(20)
     while Date() < deadline {
         if serviceReachable(timeout: 0.6) { return (process, nil) }
-        if !process.isRunning { return (nil, "The DwarfStar service exited during start.") }
+        if !process.isRunning { return (nil, "The DwarfStar Q4 service exited during start.") }
         Thread.sleep(forTimeInterval: 0.25)
     }
     process.terminate()
-    return (nil, "The DwarfStar service did not answer on port \(servicePort).")
+    return (nil, "The DwarfStar Q4 service did not answer on port \(servicePort).")
 }
 
 /// How to open a URL in the user's default browser without disturbing an automation browser.
@@ -114,9 +120,9 @@ if CommandLine.arguments.count == 3 && CommandLine.arguments[1] == "--default-op
     exit(0)
 }
 if CommandLine.arguments.count >= 3 && CommandLine.arguments[1] == "--headless" {
-    guard let home = dwarfstarHome() else { emit(["ok": false, "error": "DWARFSTAR_HOME is not set"]); exit(2) }
+    guard let home = dsq4Home() else { emit(["ok": false, "error": "DSQ4_HOME is not set"]); exit(2) }
     let process = Process()
-    process.executableURL = URL(fileURLWithPath: home + "/bin/dwarfstar")
+    process.executableURL = URL(fileURLWithPath: home + "/bin/dsq4")
     process.arguments = Array(CommandLine.arguments.dropFirst(2))
     do { try process.run() } catch { emit(["ok": false, "error": error.localizedDescription]); exit(2) }
     process.waitUntilExit()
@@ -143,13 +149,13 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
         let headless = snapshotPath != nil
         let style: NSWindow.StyleMask = [.titled, .closable, .miniaturizable, .resizable]
         window = NSWindow(contentRect: NSRect(origin: .zero, size: size), styleMask: style, backing: .buffered, defer: false)
-        window.title = "DwarfStar Workstation"
+        window.title = "DwarfStar Q4"
         window.minSize = NSSize(width: 1040, height: 680)
         window.titlebarAppearsTransparent = true
         window.backgroundColor = NSColor(red: 0.043, green: 0.055, blue: 0.075, alpha: 1)
         window.appearance = NSAppearance(named: .darkAqua)
         window.delegate = self
-        window.setFrameAutosaveName("DwarfStarWorkstationMain")
+        window.setFrameAutosaveName("DwarfStarQ4Main")
         web = WKWebView(frame: NSRect(origin: .zero, size: size), configuration: WKWebViewConfiguration())
         web.navigationDelegate = self
         web.autoresizingMask = [.width, .height]
@@ -184,11 +190,11 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
         let appItem = NSMenuItem()
         main.addItem(appItem)
         let appMenu = NSMenu()
-        appMenu.addItem(withTitle: "About DwarfStar Workstation", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
+        appMenu.addItem(withTitle: "About DwarfStar Q4", action: #selector(NSApplication.orderFrontStandardAboutPanel(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
         appMenu.addItem(withTitle: "Reload", action: #selector(reload), keyEquivalent: "r")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Quit DwarfStar Workstation", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit DwarfStar Q4", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         appItem.submenu = appMenu
         let editItem = NSMenuItem()
         main.addItem(editItem)
@@ -202,7 +208,7 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
     @objc func reload() { web.reload() }
 
     func showError(_ message: String) {
-        let html = "<body style='background:#0b0e13;color:#dbe3ee;font:14px -apple-system;padding:40px'><h2>DwarfStar Workstation</h2><p>\(message)</p></body>"
+        let html = "<body style='background:#0b0e13;color:#dbe3ee;font:14px -apple-system;padding:40px'><h2>DwarfStar Q4</h2><p>\(message)</p></body>"
         web.loadHTMLString(html, baseURL: nil)
     }
 
@@ -234,7 +240,7 @@ final class Shell: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKDown
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
         if snapshotPath != nil { emit(["ok": false, "error": error.localizedDescription]); exit(1) }
-        showError("The DwarfStar service is not answering on port \(servicePort). \(error.localizedDescription)")
+        showError("The DwarfStar Q4 service is not answering on port \(servicePort). \(error.localizedDescription)")
     }
 
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {

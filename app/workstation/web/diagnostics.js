@@ -1,12 +1,12 @@
 /* Diagnostics: the running model, memory, health checks and recovery, in one place.
- * Four memory figures are kept apart on purpose: system RAM (what macOS has), DwarfStar's admission requirement
+ * Four memory figures are kept apart on purpose: system RAM (what macOS has), DwarfStar Q4's admission requirement
  * (what a start needs available), the GPU's Metal working-set limit (what the model's plan must fit) and the
  * measured peak (what a real run used). Paths are shown with the home directory as "~". */
 "use strict";
 (function () {
-  const D = window.DwarfStar, S = D.S, esc = D.esc;
+  const D = window.DwarfStarQ4, S = D.S, esc = D.esc;
   const GIB = 2 ** 30;
-  const level = { ok: ["ok", "Ready"], warn: ["warn", "Optional, missing"], error: ["bad", "Blocks a start"] };
+  const level = { ok: ["ok", "Ready"], pending: ["", "Expected: not installed yet"], warn: ["warn", "Optional, missing"], error: ["bad", "Blocks a start"] };
   const f = (value, digits = 2, unit = " GiB") => value == null || Number.isNaN(value) ? '<span class="faint">Not measured</span>' : Number(value).toFixed(digits) + unit;
   let doc = null, busy = false;
 
@@ -39,17 +39,17 @@
     const na = '<span class="faint">–</span>';
     const checkRow = (c, i, rows, group) => `<tr><td class="muted small" style="width:110px">${i === 0 ? esc(group) : ""}</td>
       <td style="width:30%"><span class="status ${level[c.level][0]}">${esc(c.name)}</span></td>
-      <td class="small"><span class="mono">${esc(c.detail)}</span>${c.level !== "ok" ? `<div style="color:var(--${c.level === "error" ? "bad" : "warn"})">${level[c.level][1]}${c.remedy ? " · " + esc(c.remedy) : ""}</div>` : ""}</td></tr>`;
+      <td class="small"><span class="mono">${esc(c.detail)}</span>${c.level !== "ok" ? `<div style="color:var(--${c.level === "error" ? "bad" : c.level === "pending" ? "muted" : "warn"})">${level[c.level][1]}${c.remedy ? " · " + esc(c.remedy) : ""}</div>` : ""}</td></tr>`;
     const groups = {};
     doc.checks.forEach((c) => (groups[c.group] = groups[c.group] || []).push(c));
     root.innerHTML = `
-      <div class="page-head"><h1>Diagnostics</h1>${doc.version ? `<span class="small muted mono" title="Include this in a bug report">DwarfStar ${esc(doc.version.dwarfstar)}${doc.version.revision ? " · " + esc(doc.version.revision) : ""} · ${esc(doc.version.runtime)}</span>` : ""}<span class="spacer"></span>
+      <div class="page-head"><h1>Diagnostics</h1>${doc.version ? `<span class="small muted mono" title="Include this in a bug report">DwarfStar Q4 ${esc(doc.version.dsq4)}${doc.version.revision ? " · " + esc(doc.version.revision) : ""} · ${esc(doc.version.runtime)}</span>` : ""}<span class="spacer"></span>
         <button class="quiet small-button" id="diag-reconcile" title="Re-check saved ownership, interrupted chats and open telemetry sessions against the real processes. Never stops a model.">Reconcile state</button>
         <button class="ghost small-button" id="diag-copy">Copy diagnostics</button>
         <button class="ghost small-button" id="diag-setup" title="Walk through the same checks one area at a time, with what to run for each">Setup guide</button>
         <button class="ghost small-button" id="diag-refresh">Refresh</button></div>
       <div class="panel"><div class="metrics">
-        ${metric("Model", r.model ? esc(r.display_name.replace("DwarfStar ", "")) : '<span class="faint">None</span>', r.model ? `<span class="status ${r.healthy ? "ok" : "bad"}">${r.healthy ? "Healthy" : "Not healthy"}</span>` : "stopped")}
+        ${metric("Model", r.model ? esc(r.display_name.replace("DwarfStar Q4 ", "")) : '<span class="faint">None</span>', r.model ? `<span class="status ${r.healthy ? "ok" : "bad"}">${r.healthy ? "Healthy" : "Not healthy"}</span>` : "stopped")}
         ${metric("Reasoning", r.active_profile ? esc(r.active_profile.split("-").pop().toUpperCase()) : na, r.model && !r.active_profile ? "unknown after reconnect" : "")}
         ${metric("Runtime", "Splash-m1", esc(Object.values(doc.backends)[0]?.release || ""))}
         ${metric("Context", ctx ? ctx.toLocaleString() : na, r.model ? (ctx ? "latest request, of " : "window ") + r.context.window.toLocaleString() + " tokens" : "")}

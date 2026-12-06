@@ -7,9 +7,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-os.environ.setdefault("DWARFSTAR_MODEL", "scope")
-from dwarfstar import chats, runtime_control  # noqa: E402
-from dwarfstar.telemetry import hub  # noqa: E402
+os.environ.setdefault("DSQ4_MODEL", "qwen4")
+from dsq4 import chats, runtime_control  # noqa: E402
+from dsq4.telemetry import hub  # noqa: E402
 
 
 class TelemetryRecoveryTests(unittest.TestCase):
@@ -27,7 +27,7 @@ class TelemetryRecoveryTests(unittest.TestCase):
 class ChatRecoveryTests(unittest.TestCase):
     def test_a_chat_interrupted_mid_reply_is_marked_and_kept(self):
         with tempfile.TemporaryDirectory() as directory, mock.patch.object(chats, "ROOT", Path(directory)):
-            broken, done = chats.create("scope-low"), chats.create("cyber-low")
+            broken, done = chats.create("qwen4-high"), chats.create("qwen4-high")
             chats._write(chats.add_message(chats.get(broken["id"]), "user", "hello"))
             record = chats.add_message(chats.get(done["id"]), "user", "hi")
             chats._write(chats.add_message(record, "assistant", "hello"))
@@ -47,7 +47,7 @@ class ReconcileTests(unittest.TestCase):
         self.state = Path(self.directory.name)
         # Splash's long-lived server process, as the launcher leaves it after its re-exec
         self.argv = [str(runtime_control.SERVER), "-u", "-P", "-m", "server.server"]
-        self.config = {"argv": self.argv, "context": 131072, "endpoint": "http://127.0.0.1:8030/v1", "port": 8030}
+        self.config = {"argv": self.argv, "context": 131072, "endpoint": "http://127.0.0.1:8130/v1", "port": 8130}
         self.signals = []
 
     def tearDown(self):

@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from dwarfstar import chats, migrations
+from dsq4 import chats, migrations
 
 FIXTURES = Path(__file__).parent / "fixtures" / "chat-records"
 KEEP = ("role", "text", "t", "tools", "stop", "usage")
@@ -80,10 +80,10 @@ class StoreMigrationTests(unittest.TestCase):
             target.parent.mkdir(parents=True)
             shutil.copy(path, target)
         (self.data / "state").mkdir()
-        (self.data / "state" / "workstation.json").write_text(json.dumps({"selected_profile": "cyber-low", "last_chat": "c1"}))
+        (self.data / "state" / "workstation.json").write_text(json.dumps({"selected_profile": "qwen4-high", "last_chat": "c1"}))
         (self.data / "config").mkdir()
         (self.data / "config" / "permission-runtime.json").write_text(json.dumps(
-            {"policy": "dwarfstar-approval-v2", "cli_sha256": "ab", "reversal_legacy_record": "/old/path"}))
+            {"policy": "dsq4-approval-v2", "cli_sha256": "ab", "reversal_legacy_record": "/old/path"}))
 
     def test_dry_run_writes_nothing(self):
         before = {p: p.read_bytes() for p in self.data.rglob("*.json")}
@@ -100,7 +100,7 @@ class StoreMigrationTests(unittest.TestCase):
         for path in (self.data / "chats").glob("c*/chat.json"):
             self.assertEqual(json.loads(path.read_text())["schema"], chats.SCHEMA)
         state = json.loads((self.data / "state" / "workstation.json").read_text())
-        self.assertEqual((state["schema"], state["selected_profile"], state["last_chat"]), (1, "cyber-low", "c1"))
+        self.assertEqual((state["schema"], state["selected_profile"], state["last_chat"]), (1, "qwen4-high", "c1"))
         permission = json.loads((self.data / "config" / "permission-runtime.json").read_text())
         self.assertNotIn("reversal_legacy_record", permission)
         again = migrations.migrate_all(apply=True, root=self.data)

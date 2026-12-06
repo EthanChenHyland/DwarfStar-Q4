@@ -21,7 +21,7 @@ export class FinishNudge {
   // These fields are emitted by the read-only installed browser helper after real
   // launch, rendering/DOM observations and post-interaction assertions. A command
   // printing its own "done"/score JSON is not an eligible browser command.
-  if(!v||v.source!=='dwarfstar-browser-validation-v1'||r.ok!==true||v.local!==true||!v.entrypoint_exists||!v.primary_ui_visible||!v.primary_interaction_exercised||v.functional_assertions<1||v.negative_dom_observations>0||v.blocking_runtime_error||!v.evidence_complete){this.validations=[];return;}
+  if(!v||v.source!=='dsq4-browser-validation-v1'||r.ok!==true||v.local!==true||!v.entrypoint_exists||!v.primary_ui_visible||!v.primary_interaction_exercised||v.functional_assertions<1||v.negative_dom_observations>0||v.blocking_runtime_error||!v.evidence_complete){this.validations=[];return;}
   const ended=Date.parse(r.ended_at)/1000;
   if(!Number.isFinite(ended)||ended>now+5||ended<now-120)return;
   this.validations.push({revision:this.revision,request:requestNumber,ended,entrypoint:v.entrypoint});

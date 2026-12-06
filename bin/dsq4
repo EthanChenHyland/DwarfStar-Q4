@@ -1,0 +1,17 @@
+#!/bin/sh
+# DwarfStar Q4 command-line entry point. Finds a Python 3.10+ interpreter and runs the package from this checkout.
+# Production DwarfStar's variables (DWARFSTAR_*) are removed first, so a shell or agent that ran DwarfStar cannot
+# redirect Q4 to production roots; src/dsq4/paths.py removes them again and refuses any production root.
+for name in $(env | sed -n 's/^\(DWARFSTAR_[A-Za-z0-9_]*\)=.*/\1/p'); do unset "$name"; done
+here="$(cd "$(dirname "$0")" && pwd -P)"
+home="$(dirname "$here")"
+if [ -n "$DSQ4_PYTHON" ] && [ -x "$DSQ4_PYTHON" ]; then
+  python="$DSQ4_PYTHON"
+else
+  python=""
+  for candidate in /opt/homebrew/bin/python3.13 /opt/homebrew/bin/python3.12 /opt/homebrew/bin/python3.11 /opt/homebrew/bin/python3 /usr/local/bin/python3; do
+    if [ -x "$candidate" ]; then python="$candidate"; break; fi
+  done
+  [ -n "$python" ] || python="$(command -v python3)"
+fi
+PYTHONPATH="$home/src${PYTHONPATH:+:$PYTHONPATH}" PYTHONDONTWRITEBYTECODE=1 exec "$python" -B -m dsq4 "$@"

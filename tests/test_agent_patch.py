@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from dwarfstar import agent_patch
+from dsq4 import agent_patch
 
 
 def sha(text: str) -> str:
@@ -21,7 +21,7 @@ class AgentPatchTests(unittest.TestCase):
         for p in real["patches"]:
             patched = patched.replace(p["old"], p["new"], 1)
         p3 = next(p for p in real["patches"] if p["id"] == "p3")
-        legacy_p3 = ('requestPermission(e){if(process.env.DWARFSTAR_APPROVAL_MODE==="full_auto")return import("{home}/old/'
+        legacy_p3 = ('requestPermission(e){if(process.env.DSQ4_APPROVAL_MODE==="full_auto")return import("{home}/old/'
                      'acp/permission-policy.ts").then(m=>m.answerPermission(e));return this.#e.request("session/request_permission",e)}')
         legacy = patched.replace(p3["new"], legacy_p3.replace("{home}", str(Path.home())), 1)
         self.patched, self.legacy = patched, legacy
@@ -49,7 +49,7 @@ class AgentPatchTests(unittest.TestCase):
         migrated = agent_patch.patched_text(self.legacy, self.data)
         self.assertEqual(migrated, self.patched)
         self.assertNotIn("/old/acp/permission-policy.ts", migrated)
-        self.assertIn("process.env.DWARFSTAR_PERMISSION_MODULE", migrated)
+        self.assertIn("process.env.DSQ4_PERMISSION_MODULE", migrated)
 
     def test_unknown_bundle_is_refused_untouched(self):
         with self.assertRaises(ValueError):
@@ -61,9 +61,9 @@ class AgentPatchTests(unittest.TestCase):
         self.assertEqual(agent_patch.state(patched, self.data), "patched")
         self.assertEqual(agent_patch.stock_text(patched, self.data), foreign)
 
-    def test_the_patch_only_acts_under_dwarfstar_environment(self):
+    def test_the_patch_only_acts_under_dsq4_environment(self):
         for patch in agent_patch.spec()["patches"]:
-            self.assertIn("process.env.DWARFSTAR_", patch["new"])
+            self.assertIn("process.env.DSQ4_", patch["new"])
 
     def test_spec_carries_no_home_directory(self):
         self.assertNotIn(str(Path.home()), agent_patch.SPEC.read_text())
@@ -78,6 +78,7 @@ class AgentPatchTests(unittest.TestCase):
             cli.write_text(self.stock)
             with mock.patch.object(agent_patch, "spec", return_value=self.data), \
                     mock.patch.object(agent_patch, "bundle", return_value=cli), \
+                    mock.patch.object(agent_patch.paths, "AGENT_RUNTIME", root), \
                     mock.patch.object(agent_patch.paths, "SHARED_CONFIG", root / "config"), \
                     mock.patch.object(agent_patch.paths, "BACKUPS", root / "backups"), \
                     mock.patch.object(agent_patch, "version_of", return_value=self.data["version"]):
@@ -89,6 +90,36 @@ class AgentPatchTests(unittest.TestCase):
                 self.assertEqual(agent_patch.revert()["after"], "stock")
                 self.assertEqual(cli.read_text(), self.stock)
                 self.assertFalse((root / "config" / "permission-runtime.json").exists())
+
+    def test_writes_outside_q4s_agent_runtime_are_refused(self):
+        """The global install production DwarfStar patched (or any bundle outside <assets>/Tools/omp) is never written."""
+        import tempfile
+
+        from dsq4.identity import real_home
+
+        with tempfile.TemporaryDirectory() as folder:
+            outside = Path(folder) / "node_modules" / self.data["package"] / self.data["file"]
+            outside.parent.mkdir(parents=True)
+            outside.write_text(self.stock)
+            with mock.patch.object(agent_patch, "spec", return_value=self.data), \
+                    mock.patch.object(agent_patch, "bundle", return_value=outside), \
+                    mock.patch.object(agent_patch, "version_of", return_value=self.data["version"]):
+                with self.assertRaises(ValueError):
+                    agent_patch.apply()
+            self.assertEqual(outside.read_text(), self.stock)
+        global_cli = real_home() / ".bun/install/global/node_modules" / self.data["package"] / self.data["file"]
+        with self.assertRaises(Exception):
+            agent_patch.require_q4_bundle(global_cli)
+
+    def test_production_dwarfstar_edits_are_recognised_and_reverted_in_q4s_copy(self):
+        foreign = agent_patch.foreign_spec()
+        production_form = self.stock
+        for q4, prod in zip(self.data["patches"], foreign["patches"]):
+            self.assertEqual(q4["old"], prod["old"])  # both products edit the same stock snippets
+            self.assertNotEqual(q4["new"], prod["new"])  # with different (DSQ4_ vs DWARFSTAR_) names
+            production_form = production_form.replace(q4["old"], prod["new"], 1)
+        self.assertEqual(agent_patch.state(production_form), "dwarfstar-patched")
+        self.assertNotEqual(agent_patch.state(production_form), "patched")  # production's edits never count as Q4's
 
 
 if __name__ == "__main__":

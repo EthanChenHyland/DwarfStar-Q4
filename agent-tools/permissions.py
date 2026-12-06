@@ -1,4 +1,4 @@
-"""DwarfStar command approval categories; OS confinement remains authoritative.
+"""DwarfStar Q4 command approval categories; OS confinement remains authoritative.
 This is an intent gate, not a proof of arbitrary program behavior. Unknown shell
 indirection is confirmed; existing workspace-local programs keep normal access.
 """
@@ -7,7 +7,7 @@ from pathlib import Path
 import json, os, re, shlex, sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from dwarfstar.approval_policy import mode
+from dsq4.approval_policy import mode
 
 
 def decision(command, workspace, approval_mode=None):

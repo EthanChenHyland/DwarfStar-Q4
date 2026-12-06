@@ -20,8 +20,8 @@ __pycache__/
 node_modules/
 *.log
 *.jsonl
-.omp-dwarfstar-*/
-.dwarfstar-*/
+.omp-dsq4-*/
+.dsq4-*/
 local-data/
 /state/
 /cache/
@@ -44,7 +44,7 @@ acp/vendor/
 
 # Workstation chats and local data roots
 chats/
-dwarfstar-data/
+dsq4-data/
 *.sqlite
 .env
 *.pem

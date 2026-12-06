@@ -4,7 +4,7 @@ import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from dwarfstar import __version__
+from dsq4 import __version__
 
 ROOT = Path(__file__).resolve().parents[1]
 ICON = ROOT / "app" / "workstation" / "icon"
@@ -19,14 +19,14 @@ def load(path: Path, name: str):
 
 class IconSourceTests(unittest.TestCase):
     def test_the_svg_is_the_canonical_square_source(self):
-        root = ET.fromstring((ICON / "dwarfstar.svg").read_text())
+        root = ET.fromstring((ICON / "dsq4.svg").read_text())
         self.assertEqual(root.get("viewBox"), "0 0 1024 1024")
         self.assertIsNotNone(root.find(".//{http://www.w3.org/2000/svg}g[@id='detail']"))
-        self.assertNotIn("<text", (ICON / "dwarfstar.svg").read_text())  # no lettering in the icon
+        self.assertNotIn("<text", (ICON / "dsq4.svg").read_text())  # no lettering in the icon
 
     def test_the_small_variant_is_valid_and_drops_only_the_detail(self):
         builder = load(ICON / "build_icon.py", "build_icon")
-        small = builder.small_variant((ICON / "dwarfstar.svg").read_text())
+        small = builder.small_variant((ICON / "dsq4.svg").read_text())
         root = ET.fromstring(small)
         self.assertIsNone(root.find(".//{http://www.w3.org/2000/svg}g[@id='detail']"))
         self.assertIn('stroke-width="24"', small)
@@ -39,7 +39,7 @@ class IconSourceTests(unittest.TestCase):
         import subprocess
 
         tracked = subprocess.run(["git", "-C", str(ROOT), "ls-files", "app/workstation/icon"], capture_output=True, text=True).stdout.split()
-        self.assertEqual(sorted(Path(t).name for t in tracked), ["build_icon.py", "dwarfstar.svg", "render.swift"])
+        self.assertEqual(sorted(Path(t).name for t in tracked), ["build_icon.py", "dsq4.svg", "render.swift"])
 
 
 class BundleMetadataTests(unittest.TestCase):
@@ -47,7 +47,7 @@ class BundleMetadataTests(unittest.TestCase):
         build = load(ROOT / "app" / "workstation" / "build.py", "workstation_build")
         self.assertEqual(build.VERSION, __version__)
         source = (ROOT / "app" / "workstation" / "build.py").read_text()
-        for key in ('"CFBundleIconFile": "DwarfStar"', '"CFBundleIdentifier": "local.dwarfstar.Workstation"', '"DwarfStarRevision"'):
+        for key in ('"CFBundleIconFile": "DwarfStar Q4"', '"CFBundleIdentifier": BUNDLE_ID', '"DwarfStarQ4Revision"'):
             self.assertIn(key, source)
 
 

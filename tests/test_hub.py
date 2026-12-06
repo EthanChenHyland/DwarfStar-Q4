@@ -1,7 +1,7 @@
 """Telemetry hub reducers: runtime sessions, tool events and who is watching."""
 import unittest
 
-from dwarfstar.telemetry.hub import Hub
+from dsq4.telemetry.hub import Hub
 
 
 class HubTests(unittest.TestCase):

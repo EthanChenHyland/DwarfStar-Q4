@@ -10,8 +10,10 @@
  * tool actions and runtime events only. No token text, reasoning or tool arguments are ever shown. */
 "use strict";
 (function () {
-  const D = window.DwarfStar, S = D.S;
-  const EXPERTS = 512;
+  const D = window.DwarfStarQ4, S = D.S;
+  // A drawing bound, not a model fact: layers and experts come from the runtime's reports or the catalog.
+  const MAX_EXPERTS = 1024;
+  const arch = () => (S.catalog?.details?.[D.runningModel() || S.model] || {}).architecture || {};
   const V = {
     mounted: false, root: null, canvas: null, g: null, frame: 0, width: 0, height: 0,
     mode: "overview", focusLayer: 24, paused: false, playhead: -1,
@@ -23,7 +25,7 @@
   /* ds3 router telemetry. The runtime's MoE grouping kernel counts the routes each step executes per layer and
    * expert (speculative verify rows a later check rejects included) into a small page the engine reads when polled;
    * /telemetry hands out the differences. Aggregate is the default; "sampled" adds one decode step in N's selected
-   * experts (row 0, no weights). Bounded: two 48 x 512 Uint32 session histograms, one decaying Float32 "recent"
+   * experts (row 0, no weights). Bounded: two layers x experts Uint32 session histograms, one decaying Float32 "recent"
    * histogram and the latest sample; per request a lazily made 96 KiB decode histogram and at most REQUEST_SAMPLES
    * samples. Counts and ids only, in memory, never saved unless a request is exported. */
   const REQUEST_SAMPLES = 128, RECENT_MS = 1500;
@@ -37,7 +39,7 @@
   const COLORS = { text: "#dbe3ee", muted: "#8593a6", faint: "#42505f", line: "#232c3a", panel: "#10151d", accent: "#5cc8ff", good: "#4fd695", warn: "#ffc857", bad: "#ff6b6b", ple: "#ffb454", draft: "#7fd6a3" };
   const TOOL_NODES = [["workspace", "Workspace", "files"], ["shell", "Shell", "commands"], ["browser", "Browser", "pages"], ["gui", "Computer use", "KimiCU"], ["vision", "Vision", "images"]];
 
-  function tone() { const m = D.runningModel() || S.model; return { scope: "#5cc8ff", swift: "#ffb454", cyber: "#b98cff" }[m] || COLORS.accent; }
+  function tone() { const m = D.runningModel() || S.model; return { qwen4: "#5cc8ff" }[m] || COLORS.accent; }
   function model() { const id = (V.replay && V.replay.model) || D.runningModel() || S.model; return D.modelOf(id); }
   /* What the model's runtime reports (catalog capabilities): dflash "cycle" | "none", routing "aggregate" | "sampled" |
    * "unavailable", routing_levels, ple "aggregate" | "none". Anything it does not report is labelled, never guessed. */
@@ -173,7 +175,7 @@
     }
   }
   function routerHeader(h) {
-    const layers = Math.min(64, h.layers || 0), experts = Math.min(EXPERTS, h.experts || 0);
+    const layers = Math.min(64, h.layers || 0), experts = Math.min(MAX_EXPERTS, h.experts || 0);
     if (!layers || !experts) return;
     let r = V.router;
     if (!r || r.layers !== layers || r.experts !== experts) {
@@ -303,7 +305,7 @@
     const g = V.g; g.save(); g.imageSmoothingEnabled = false; g.drawImage(image, x, y, w, h); g.restore();
   }
   /* Concentration of one layer's routes: the share of its ten busiest experts and the effective number of experts
-   * (the exponential of the routes' entropy; 512 would be perfectly even). */
+   * (the exponential of the routes' entropy; the layer's expert count would be perfectly even). */
   function concentration(values, layer, experts) {
     let total = 0; const row = [];
     for (let e = 0; e < experts; e++) { const v = values[layer * experts + e]; if (v) { total += v; row.push([e, v]); } }
@@ -316,7 +318,7 @@
     const running = D.runningModel(), open = V.open;
     if (!open || open.model !== running || e.t - open.lastT > Math.max(GAP_MS, 4 * (e.cycle_ms || 0))) {
       const profile = D.S.state && D.S.state.active_profile;
-      const name = D.profileLabel(profile) || D.modelOf(running).display_name.replace("DwarfStar ", "");
+      const name = D.profileLabel(profile) || D.modelOf(running).display_name.replace("DwarfStar Q4 ", "");
       const wall = Date.now();
       V.open = { id: ++V.requestSeq, model: running, profile, wall, label: name + " · " + new Date(wall).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
         t0: e.t, lastT: e.t, buf: new Float32Array(CYCLES_MAX * CYCLE_FIELDS.length), n: 0, output: 0, drafted: 0, accepted: 0, width: 0, truncated: 0, dropped: 0 };
@@ -371,11 +373,11 @@
     return { proposed, accepted, rejected: proposed - accepted, cycles: i + 1, acceptance_pct: proposed ? 100 * accepted / proposed : null };
   }
   function exportRequest(r) {
-    // Format 2 (DwarfStar 1.1+): telemetry schema and capabilities named; cycles exact per verify cycle (DFlash2);
+    // Format 2 (DwarfStar Q4 1.1+): telemetry schema and capabilities named; cycles exact per verify cycle (DFlash2);
     // router routes aggregate (optionally with sampled selections); PLE rows aggregate. Format 1 (1.1.0) had the same
-    // fields without telemetry_schema, cycles_semantics and ple. Nothing in DwarfStar reads these files back.
+    // fields without telemetry_schema, cycles_semantics and ple. Nothing in DwarfStar Q4 reads these files back.
     const document_ = {
-      kind: "DwarfStar request telemetry", format: 2, name: r.label, model: r.model, profile: r.profile || null,
+      kind: "DwarfStar Q4 request telemetry", format: 2, name: r.label, model: r.model, profile: r.profile || null,
       started: new Date(r.wall).toISOString(), telemetry_schema: V.telemetrySchema ?? null, capabilities: caps(),
       segmentation: `one uninterrupted decode run; a new request starts after ${GAP_MS} ms without a decode cycle (the runtime reports cycles, not request ids)`,
       cycles_semantics: "DFlash2 verify cycles, exact: output tokens, drafted and accepted per cycle",
@@ -400,7 +402,7 @@
     const blob = new Blob([JSON.stringify(document_, null, 1)], { type: "application/json" });
     const link = document.createElement("a"), at = new Date(r.wall), two = (v) => String(v).padStart(2, "0");
     const stamp = `${at.getFullYear()}${two(at.getMonth() + 1)}${two(at.getDate())}-${two(at.getHours())}${two(at.getMinutes())}`;  // local, like the name
-    link.href = URL.createObjectURL(blob); link.download = `dwarfstar-request-${r.model}-${stamp}.json`;
+    link.href = URL.createObjectURL(blob); link.download = `dsq4-request-${r.model}-${stamp}.json`;
     document.body.appendChild(link); link.click(); link.remove();
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
   }
@@ -582,10 +584,10 @@
     label("Context " + (used ? used.toLocaleString() : "–") + " / " + m.context_label + " · KV " + m.cache.k_cache_dtype + "/" + m.cache.v_cache_dtype, x + 12, y + h - 16, COLORS.muted, "10px -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif", "left", w - 24);
   }
   function drawProcessor(x, y, w, h, m, tick, now) {
-    const g = V.g, ds3 = hasRouting() ? V.router : null, layers = ds3 ? ds3.layers : 48;
-    const experts = ds3 ? ds3.experts : EXPERTS, topK = ds3 ? ds3.topK : 10;
+    const g = V.g, ds3 = hasRouting() ? V.router : null, layers = ds3 ? ds3.layers : (arch().layers || 0);
+    const experts = ds3 ? ds3.experts : (arch().experts_per_layer || 0), topK = ds3 ? ds3.topK : (arch().experts_active || 0);
     const recentLive = ds3 && ds3.recentAt && now - ds3.recentAt < 4 * RECENT_MS && !V.viewing;
-    box(x, y, w, h, "Processor (GPU)", m.display_name.replace("DwarfStar ", "") + " · " + layers + " layers · " + experts + " experts per layer, " + topK + " active per token", recentLive && now - ds3.recentAt < 600 ? tone() : COLORS.line);
+    box(x, y, w, h, "Processor (GPU)", m.display_name.replace("DwarfStar Q4 ", "") + " · " + layers + " layers · " + experts + " experts per layer, " + topK + " active per token", recentLive && now - ds3.recentAt < 600 ? tone() : COLORS.line);
     if (hasRouting()) routingBadge(x + w - 10, y + 6);
     const px = x + 12, py = y + 30, pw = w - 24, ph = h - 42;
     const draftW = Math.min(150, pw * 0.2);
@@ -623,7 +625,7 @@
   function drawDraft(mx, py, mw, ph, tick) {
     const g = V.g;
     g.strokeStyle = COLORS.draft; g.fillStyle = "rgba(127,214,163,.06)"; g.lineWidth = 1; g.beginPath(); g.roundRect(mx, py + 4, mw, ph - 8, 7); g.fill(); g.stroke();
-    label("DFlash2 DRAFT", mx + 10, py + 12, COLORS.draft, "600 10px -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif", "left", mw - 20);
+    label("DRAFT", mx + 10, py + 12, COLORS.draft, "600 10px -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif", "left", mw - 20);
     label("a draft model proposes;", mx + 10, py + 28, COLORS.faint, "10px -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif", "left", mw - 20);
     label("the target verifies them", mx + 10, py + 41, COLORS.faint, "10px -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif", "left", mw - 20);
     if (caps().dflash !== "cycle" || V.replay) {
@@ -692,7 +694,7 @@
     return summary;
   }
   function drawRouterHeat(x, y, w, h) {
-    const r = V.router, values = currentHeat(), layers = r ? r.layers : 48, experts = r ? r.experts : EXPERTS;
+    const r = V.router, values = currentHeat(), layers = r ? r.layers : (arch().layers || 0), experts = r ? r.experts : (arch().experts_per_layer || 0);
     const what = V.viewing ? "this request (decode; approximate at its edges)" : "this session · " + phaseName();
     label("Routes executed per layer (rows, 0 at top) and expert (columns, 0 to " + (experts - 1) + "), " + what + ". Click a row to focus that layer.", x + 4, y, COLORS.muted, "11px -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif", "left", w - 8);
     const lx = 26, hy = y + 22, hh = h - 58, hw = w - lx, rowH = hh / layers;
@@ -745,7 +747,7 @@
     if (V.mode !== "heatmap" || !V.heatRect) return;
     const rect = V.canvas.getBoundingClientRect(), py = event.clientY - rect.top, r = V.heatRect;
     if (py < r.y || py > r.y + r.h) return;
-    V.focusLayer = Math.max(0, Math.min((r.layers || 48) - 1, Math.floor((py - r.y) / r.rowH)));
+    V.focusLayer = Math.max(0, Math.min((r.layers || arch().layers || 1) - 1, Math.floor((py - r.y) / r.rowH)));
     V.root.querySelector("#viz-layer").value = V.focusLayer; V.root.querySelector("#viz-layer-n").textContent = V.focusLayer;
     V.root.querySelector('[data-mode="layer"]').click();
   }
@@ -822,11 +824,11 @@
       return;
     }
     V.root.querySelector("#viz-facts").innerHTML = `
-      <p><b>Storage.</b> Only the PLE n-gram table (${D.esc(m.quantization.ple.split(",")[0])}, ${(S.catalog.details[m.id].assets.ple.bytes / 2 ** 30).toFixed(1)} GiB) is read from disk while the model runs, a few rows per token. The model, the draft model and the vision projector are loaded into unified memory at start and stay resident; experts are <b>not</b> streamed from disk.</p>
-      <p><b>Processor.</b> Each token passes through 48 layers; in every layer a router picks 10 of 512 experts. This runtime does not report those selections, so the processor says so instead of drawing estimates (the ds3 runtime reports them as aggregates).</p>
-      <p><b>Draft.</b> A small DFlash2 draft model proposes tokens and the target verifies them; only verified tokens are output. When the runtime reports decode cycles (ds2 and later), this panel shows the proposals, acceptances and rejections per verify cycle; the Standard view keeps the running total.</p>
-      <p><b>Context.</b> The KV cache (K ${D.esc(m.cache.k_cache_dtype)}, V ${D.esc(m.cache.v_cache_dtype)}) is reserved for the full ${m.context_label} context at load and fills as the conversation grows.</p>
-      <p><b>Runtime.</b> Splash-m1 reports requests, rates, latency, draft acceptance, prefix-cache use and its memory plan; ds2 adds per-verify-cycle speculative-decode detail. Router and PLE activity are not reported by this runtime; those regions say so instead of drawing estimates.</p>
+      <p><b>Storage.</b> The n-gram (PLE) table (${(S.catalog.details[m.id].assets.ple.bytes / 2 ** 30).toFixed(1)} GiB in the candidate GGUF) is read from disk while the model runs, a few rows per token; the rest of the model is loaded into unified memory at start.</p>
+      <p><b>Processor.</b> The model's published configuration has ${arch().layers ?? "?"} layers; in each, a router picks ${arch().experts_active ?? "?"} of ${arch().experts_per_layer ?? "?"} routed experts, plus a shared expert. DwarfStar Q4's runtime does not report those selections, so the processor says so instead of drawing estimates.</p>
+      <p><b>Draft.</b> Speculative decoding is unconfigured in DwarfStar Q4: no draft model is loaded, so there are no draft proposals or acceptances to show.</p>
+      <p><b>Context.</b> The KV cache (K ${D.esc(m.cache.k_cache_dtype)}, V ${D.esc(m.cache.v_cache_dtype)}) is reserved for the configured ${m.context_label} context at load and fills as the conversation grows.</p>
+      <p><b>Runtime.</b> Splash-m1 reports requests, rates, latency, prefix-cache use and its memory plan. Router, expert, n-gram and draft activity are not reported by DwarfStar Q4's runtime; those regions say so instead of drawing estimates.</p>
       <p><b>Privacy.</b> The view shows counts, ids and timings. It never shows token text, reasoning or tool arguments.</p>`;
     renderActions(); renderHistory();
   }

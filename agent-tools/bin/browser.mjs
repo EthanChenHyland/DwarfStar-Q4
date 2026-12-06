@@ -47,7 +47,7 @@ try{
     receipt.title=await page.title();receipt.url=page.url();receipt.ok=true;
     // Observational metadata only: inability to observe it must never fail a tool.
     // No agent-supplied completion score/feature checklist is accepted.
-    if(process.env.DWARFSTAR_HARNESS_EFFICIENCY==='1'||process.env.DWARFSTAR_PASSIVE_BROWSER_RECEIPTS==='1')try{
+    if(process.env.DSQ4_HARNESS_EFFICIENCY==='1'||process.env.DSQ4_PASSIVE_BROWSER_RECEIPTS==='1')try{
       const ui=await page.evaluate(()=>{
         const visible=[...document.body.querySelectorAll('*')].some(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);return r.width>10&&r.height>10&&s.visibility!=='hidden'&&s.display!=='none'&&(e.textContent?.trim().length??0)>0;});
         const canvases=[...document.querySelectorAll('canvas')].filter(c=>{const r=c.getBoundingClientRect();return r.width>10&&r.height>10;});
@@ -62,8 +62,8 @@ try{
       const url=new URL(receipt.url),local=url.protocol==='file:'||['127.0.0.1','localhost','[::1]'].includes(url.hostname);
       const entrypoint=plan.file??(url.protocol==='file:'?fileURLToPath(url):'index.html');
       const events=receipt.events;
-      receipt.validation={source:'dwarfstar-browser-validation-v1',local,entrypoint,entrypoint_exists:existsSync(workspacePath(entrypoint)),primary_ui_visible:ui.visible&&ui.bodyText>0&&ui.renderObserved,render_surface_observed:ui.renderObserved,primary_interaction_exercised:postInteractionAssertions>0,functional_assertions:postInteractionAssertions,negative_dom_observations:negativeDomObservations,blocking_runtime_error:events.pageErrors.length>0||events.console.some(x=>['error','assert'].includes(x.type))||events.failedRequests.length>0||events.responses.some(x=>x.status>=400),evidence_complete:Object.values(events.dropped??{}).every(x=>x===0)};
-    }catch{receipt.validation={source:'dwarfstar-browser-validation-v1',evidence_complete:false};}
+      receipt.validation={source:'dsq4-browser-validation-v1',local,entrypoint,entrypoint_exists:existsSync(workspacePath(entrypoint)),primary_ui_visible:ui.visible&&ui.bodyText>0&&ui.renderObserved,render_surface_observed:ui.renderObserved,primary_interaction_exercised:postInteractionAssertions>0,functional_assertions:postInteractionAssertions,negative_dom_observations:negativeDomObservations,blocking_runtime_error:events.pageErrors.length>0||events.console.some(x=>['error','assert'].includes(x.type))||events.failedRequests.length>0||events.responses.some(x=>x.status>=400),evidence_complete:Object.values(events.dropped??{}).every(x=>x===0)};
+    }catch{receipt.validation={source:'dsq4-browser-validation-v1',evidence_complete:false};}
   });
 }catch(e){receipt.ok=false;receipt.error=String(e);process.exitCode=1;}
 finally{
@@ -72,5 +72,5 @@ finally{
   // Passive-only controls keep native stdout unchanged; evidence stays in the
   // existing requested receipt file and travels as private tool details.
   const {validation,...native}=receipt;
-  console.log(JSON.stringify(process.env.DWARFSTAR_PASSIVE_BROWSER_RECEIPTS==='1'&&process.env.DWARFSTAR_HARNESS_EFFICIENCY!=='1'?native:receipt));
+  console.log(JSON.stringify(process.env.DSQ4_PASSIVE_BROWSER_RECEIPTS==='1'&&process.env.DSQ4_HARNESS_EFFICIENCY!=='1'?native:receipt));
 }

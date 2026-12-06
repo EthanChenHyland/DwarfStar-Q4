@@ -9,28 +9,28 @@ sys.path.insert(0, str(TOOLS.parent / "src"))
 from policy.redaction import redact, secret_values
 
 from permissions import decision
-from dwarfstar.approval_policy import mode, record
+from dsq4.approval_policy import mode, record
 
 
 def restricted(command):
     # User confirmation does not weaken hard OS/global/credential boundaries.
-    return decision(command, os.environ["DWARFSTAR_WORKSPACE"])["sandbox_blocked"]
+    return decision(command, os.environ["DSQ4_WORKSPACE"])["sandbox_blocked"]
 
 
 def main():
     p = json.load(sys.stdin)
-    workspace = Path(os.environ["DWARFSTAR_WORKSPACE"]).resolve()
+    workspace = Path(os.environ["DSQ4_WORKSPACE"]).resolve()
     if Path.cwd().resolve() != workspace:
         raise ValueError("Workspace mismatch")
     lib = ctypes.CDLL("/usr/lib/libsandbox.1.dylib")
-    if os.environ.get("DWARFSTAR_TOOLING_ACTIVE") != "1" or (
+    if os.environ.get("DSQ4_TOOLING_ACTIVE") != "1" or (
         mode() != "full_auto" and lib.sandbox_check(os.getpid(), b"appleevent-send", 0) != 1
     ):
         raise ValueError("Development shell requires inherited macOS sandbox")
     command = p["command"]
     started = time.monotonic()
     stamp = time.time_ns()
-    logs = workspace / ".dwarfstar-tooling-logs"
+    logs = workspace / ".dsq4-tooling-logs"
     logs.mkdir(exist_ok=True)
     values = secret_values(workspace)
     receipt = {

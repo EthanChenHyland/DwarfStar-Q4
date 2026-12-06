@@ -52,17 +52,17 @@ const sandbox = {
 let clock = 1000, telemetry = null, sessions = [];
 sandbox.fetch = async () => ({ json: async () => ({ ok: true, telemetry }) });
 sandbox.window = sandbox;
-const model = (caps) => ({ id: "scope", display_name: "DwarfStar Scope", context_label: "128K", backend: { telemetry: caps, speculative: "DFlash2" },
+const model = (caps) => ({ id: "qwen4", display_name: "Qwen4-35B-A3B", context_label: "128K", backend: { telemetry: caps, speculative: "DFlash2" },
   quantization: { ple: "IQ4_NL, disk" }, cache: { k_cache_dtype: "INT8", v_cache_dtype: "INT8", kv_bytes_per_token: 13000 },
   memory: { routed_experts_gib: 31.6, resident_model_gib: 35.6, kv_gib: 1.6, buffers_gib: 3.5, projector_gib: 0.8 },
   memory_plan: { metal_working_set_gib: 51.8, planned_gib: 41.6, metal_working_set_source: "measured", metal_headroom_gib: 10 } });
-const S = { view: "visualizer", listeners: [], live: { tools: { timeline: [] } }, model: "scope", system: {},
-  state: { active_profile: "scope-low", models: { scope: { last_request: { input_tokens: 9000, output_tokens: 900 }, splash: { scheduler: {}, prefix_cache: { reused_tokens: 32, hit_rate: 0.5 } } } } },
-  catalog: { details: { scope: { assets: { ple: { bytes: 2 ** 34, file: "ple" }, main: { bytes: 2 ** 35, file: "m" }, draft: { bytes: 2 ** 30, file: "d" }, vision: { bytes: 2 ** 29, file: "v" } } } } } };
+const S = { view: "visualizer", listeners: [], live: { tools: { timeline: [] } }, model: "qwen4", system: {},
+  state: { active_profile: "qwen4-high", models: { qwen4: { last_request: { input_tokens: 9000, output_tokens: 900 }, splash: { scheduler: {}, prefix_cache: { reused_tokens: 32, hit_rate: 0.5 } } } } },
+  catalog: { details: { qwen4: { architecture: { layers: 40, experts_per_layer: 256, experts_active: 8 }, assets: { ple: { bytes: 2 ** 34, file: "ple" }, main: { bytes: 2 ** 35, file: "m" }, draft: { bytes: 2 ** 30, file: "d" }, vision: { bytes: 2 ** 29, file: "v" } } } } } };
 let current = model({});
-sandbox.DwarfStar = { S, esc: String, toast() {}, runningModel: () => "scope", modelOf: () => current, profileLabel: () => "Scope LOW",
+sandbox.DwarfStarQ4 = { S, esc: String, toast() {}, runningModel: () => "qwen4", modelOf: () => current, profileLabel: () => "Qwen4-35B-A3B HIGH",
   runningLine: () => "", liveModeSwitch: () => "", bindLiveModes() {},
-  api: async (path) => path === "/api/sessions" ? { ok: true, sessions } : path.startsWith("/api/sessions/") ? { ok: true, events: [{ kind: "runtime", model: "scope", phase: "running" }, { kind: "tool", phase: "end", name: "read", category: "workspace", call: "1", ok: true, ms: 3, t: 1 }] } : { ok: true, events: [] } };
+  api: async (path) => path === "/api/sessions" ? { ok: true, sessions } : path.startsWith("/api/sessions/") ? { ok: true, events: [{ kind: "runtime", model: "qwen4", phase: "running" }, { kind: "tool", phase: "end", name: "read", category: "workspace", call: "1", ok: true, ms: 3, t: 1 }] } : { ok: true, events: [] } };
 vm.runInNewContext(source, sandbox);
 const V = sandbox.Visualizer;
 

@@ -5,7 +5,7 @@ must use its own tools. Permission requests are counted (Full Auto expects
 none) and answered with the product's own resolver so a test never hangs.
 
     from acp_client import run_session
-    result = run_session(out_dir, ["bin/dwarfstar-acp", "--profile", "cyber-low"], workspace, [{"text": "..."}])
+    result = run_session(out_dir, ["bin/dsq4-acp", "--profile", "qwen4-high"], workspace, [{"text": "..."}])
 """
 from __future__ import annotations
 
@@ -41,7 +41,7 @@ def _descendants(pid: int) -> list[str]:
 
 
 def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=None, task_id=None):
-    from dwarfstar.approval_policy import resolve_request
+    from dsq4.approval_policy import resolve_request
 
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -53,10 +53,10 @@ def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=Non
         "PATH": "/usr/bin:/bin:/usr/sbin:/sbin",
         "LANG": "en_US.UTF-8",
         "PYTHONDONTWRITEBYTECODE": "1",
-        "DWARFSTAR_WIRE_RECEIPT": str(wire),
-        "DWARFSTAR_TASK_ID": task_id or f"test-{out.name}-{int(time.time())}",
+        "DSQ4_WIRE_RECEIPT": str(wire),
+        "DSQ4_TASK_ID": task_id or f"test-{out.name}-{int(time.time())}",
     }
-    for key in ("DWARFSTAR_DATA", "DWARFSTAR_TELEMETRY", "DWARFSTAR_TELEMETRY_PORT"):
+    for key in ("DSQ4_DATA", "DSQ4_TELEMETRY", "DSQ4_TELEMETRY_PORT"):
         if os.environ.get(key):
             env[key] = os.environ[key]
     env.update(extra_env or {})
@@ -125,7 +125,7 @@ def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=Non
     try:
         capabilities = {"fs": {"readTextFile": False, "writeTextFile": False}, "terminal": False}
         init = request("initialize", {"protocolVersion": 1, "clientCapabilities": capabilities,
-                                      "clientInfo": {"name": "dwarfstar test client", "version": "1"}}, 180)
+                                      "clientInfo": {"name": "dsq4 test client", "version": "1"}}, 180)
         result["initialize_ok"] = "__error" not in init
         session = request("session/new", {"cwd": str(workspace), "mcpServers": []}, 180)
         session_id = session.get("sessionId")
@@ -133,7 +133,7 @@ def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=Non
         result["config_options"] = {o.get("id"): o.get("currentValue") for o in session.get("configOptions", []) or []}
         ps = subprocess.run(["/bin/ps", "eww", "-p", str(process.pid), "-o", "command="], capture_output=True, text=True).stdout
         environment = {}
-        for key in ("DWARFSTAR_APPROVAL_MODE", "DWARFSTAR_PERMISSION_POLICY", "DWARFSTAR_PROFILE_ID", "DWARFSTAR_MODEL"):
+        for key in ("DSQ4_APPROVAL_MODE", "DSQ4_PERMISSION_POLICY", "DSQ4_PROFILE_ID", "DSQ4_MODEL"):
             environment[key] = ps.split(key + "=", 1)[1].split(" ", 1)[0] if key + "=" in ps else None
         environment["thinking_flag"] = ps.split("--thinking ", 1)[1].split(" ", 1)[0] if "--thinking " in ps else None
         environment["approval_flag"] = "yolo" if "--approval-mode yolo" in ps else "always-ask" if "--approval-mode always-ask" in ps else None

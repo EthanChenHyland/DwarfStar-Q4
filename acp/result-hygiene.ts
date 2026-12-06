@@ -11,7 +11,7 @@ export function browserCommand(command:string){
  return m?{full:!!m[1],input:m[2]??m[3]??m[4]}:null;
 }
 function localLog(file:string,workspace:string){
- const root=realpathSync(workspace),alias=resolve(workspace),logs=resolve(root,'.dwarfstar-tooling-logs'),p=resolve(file.startsWith(alias+'/')?resolve(root,relative(alias,file)):file),rel=relative(logs,p);
+ const root=realpathSync(workspace),alias=resolve(workspace),logs=resolve(root,'.dsq4-tooling-logs'),p=resolve(file.startsWith(alias+'/')?resolve(root,relative(alias,file)):file),rel=relative(logs,p);
  if(!rel||rel.startsWith('..')||isAbsolute(rel))return null;
  for(let q=p;q!==root;q=dirname(q))if(lstatSync(q).isSymbolicLink())return null;
  const s=lstatSync(p);return s.isFile()&&s.nlink===1?{path:p,bytes:s.size}:null;
@@ -26,7 +26,7 @@ export function restoreShellOutput(e:any,ctx:any,enabled=infrastructureSettings(
   if(log.bytes>2*1024*1024)return pointer();
   const p=log.path,output=readFileSync(p,'utf8');
   if(output===value.output)return e;
-  const candidate={...e,content:[{type:'text',text:JSON.stringify({...value,output})}],details:{...e.details,dwarfstar_raw_output:{path:p,restored:true}}};
+  const candidate={...e,content:[{type:'text',text:JSON.stringify({...value,output})}],details:{...e.details,dsq4_raw_output:{path:p,restored:true}}};
   // Respect the existing redactor's 4-MB response buffer, including JSON escaping.
   return Buffer.byteLength(JSON.stringify({content:candidate.content,details:candidate.details}))<=1024*1024?candidate:pointer();
  }catch{return e;}

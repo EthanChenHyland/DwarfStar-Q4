@@ -6,7 +6,7 @@ import zipfile
 from pathlib import Path
 from unittest import mock
 
-from dwarfstar import backup, chats
+from dsq4 import backup, chats
 
 SESSION = "01a1aaaa-0000-7000-8000-00000000abcd"
 
@@ -22,26 +22,26 @@ class BackupRestoreTests(unittest.TestCase):
         for patcher in patches:
             patcher.start()
             self.addCleanup(patcher.stop)
-        record = chats.new_record("cyber-low")
+        record = chats.new_record("qwen4-high")
         record.update(title="Packet review", title_manual=True, tags=["pcap"], starred=True, agent_session_id=SESSION)
         chats.add_message(record, "user", "What ports are open?")
         chats.add_message(record, "assistant", "22 and 443.", tools=[{"id": "t1", "title": "$ nmap", "kind": "execute"}])
         chats._write(record)
         self.chat_id = record["id"]
         workspace = self.data / "chats" / self.chat_id / "workspace"
-        session = workspace / ".omp-dwarfstar-cyber-low-agent" / "sessions" / "-ws" / f"2026_{SESSION}.jsonl"
+        session = workspace / ".omp-dsq4-qwen4-high-agent" / "sessions" / "-ws" / f"2026_{SESSION}.jsonl"
         session.parent.mkdir(parents=True)
         session.write_text('{"type":"session","id":"%s"}\n' % SESSION)
         (session.parent / f".2026_{SESSION}.jsonl.lock.os").write_text("lock")
         (workspace / "report.md").write_text("agent wrote this for the user\n")
-        for scratch in (".dwarfstar-cyber-low-tmp/bun-cache/x", ".omp-dwarfstar-cyber-low-agent/agent.db", ".dwarfstar-tooling-logs/a.log"):
+        for scratch in (".dsq4-qwen4-high-tmp/bun-cache/x", ".omp-dsq4-qwen4-high-agent/agent.db", ".dsq4-tooling-logs/a.log"):
             (workspace / scratch).parent.mkdir(parents=True, exist_ok=True)
             (workspace / scratch).write_text("recreatable")
         (self.data / "config").mkdir(parents=True)
         (self.data / "config" / "approval.json").write_text(json.dumps({"schema": 1, "approval_mode": "ask"}))
         (self.data / "config" / "permission-runtime.json").write_text("{}")
         (self.data / "state").mkdir()
-        (self.data / "state" / "workstation.json").write_text(json.dumps({"schema": 1, "selected_profile": "cyber-low", "last_chat": self.chat_id}))
+        (self.data / "state" / "workstation.json").write_text(json.dumps({"schema": 1, "selected_profile": "qwen4-high", "last_chat": self.chat_id}))
         (self.code / "config" / "local.json").write_text(json.dumps({"extra_tool_paths": []}))
 
     def snapshot(self) -> dict:
@@ -88,7 +88,7 @@ class BackupRestoreTests(unittest.TestCase):
 
     def test_restore_into_an_empty_root_and_merge_keeps_other_chats(self):
         archive = self.make()
-        other = chats.new_record("scope-low")
+        other = chats.new_record("qwen4-high")
         other["title"] = "Made after the backup"
         chats._write(other)
         result = backup.restore(archive, data=self.data, check_service=False)
@@ -113,14 +113,14 @@ class BackupRestoreTests(unittest.TestCase):
             backup.read(tampered)
         unsafe = self.out / "unsafe.zip"
         with zipfile.ZipFile(unsafe, "w") as target:
-            target.writestr("manifest.json", json.dumps({"kind": "DwarfStar backup", "format": 1, "files": [
+            target.writestr("manifest.json", json.dumps({"kind": "DwarfStar Q4 backup", "product": "dwarfstar-q4", "format": 1, "files": [
                 {"path": "../escape.txt", "bytes": 1, "sha256": "x"}]}))
             target.writestr("../escape.txt", "x")
         with self.assertRaises(ValueError):
             backup.read(unsafe)
         newer = self.out / "newer.zip"
         with zipfile.ZipFile(newer, "w") as target:
-            target.writestr("manifest.json", json.dumps({"kind": "DwarfStar backup", "format": 1, "files": [], "schemas": {"chat": 99}}))
+            target.writestr("manifest.json", json.dumps({"kind": "DwarfStar Q4 backup", "product": "dwarfstar-q4", "format": 1, "files": [], "schemas": {"chat": 99}}))
         with self.assertRaisesRegex(ValueError, "newer"):
             backup.read(newer)
 

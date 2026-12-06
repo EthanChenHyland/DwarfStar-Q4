@@ -1,0 +1,13 @@
+#!/bin/sh
+# DwarfStar Q4 push guard (installed with: git config core.hooksPath scripts/git).
+# Refuses any push whose destination is the production DwarfStar repository, on GitHub or as a local checkout.
+# DwarfStar is not an upstream of Q4; nothing from Q4 is ever pushed there.
+remote="$1"; url="$2"
+low="$(printf '%s %s' "$remote" "$url" | tr '[:upper:]' '[:lower:]')"
+case "$low" in
+  *ethanchenhyland/dwarfstar.git*|*ethanchenhyland/dwarfstar|*ethanchenhyland/dwarfstar/*|*ethanchenhyland/dwarfstar\ *|\
+  *developer/dwarfstar|*developer/dwarfstar/|*developer/dwarfstar/.git*|*developer/dwarfstar\ *)
+    echo "pre-push: refusing to push DwarfStar Q4 to the production DwarfStar repository ($url)" >&2
+    exit 1 ;;
+esac
+exit 0

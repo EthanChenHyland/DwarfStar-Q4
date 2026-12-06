@@ -1,9 +1,9 @@
 {
-  "name": "dwarfstar-agent-tools",
+  "name": "dsq4-agent-tools",
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Workspace-confined DwarfStar development and browser utilities",
+  "description": "Workspace-confined DwarfStar Q4 development and browser utilities",
   "scripts": {
     "validate": "node tests/validate.mjs",
     "capabilities": "node bin/capabilities.mjs"

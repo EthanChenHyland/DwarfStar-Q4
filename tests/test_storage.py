@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from dwarfstar import paths, service, storage
+from dsq4 import paths, service, storage
 
 
 class StorageTests(unittest.TestCase):

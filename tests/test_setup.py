@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from dwarfstar import catalog, chats, diagnostics, paths, service
+from dsq4 import catalog, chats, diagnostics, paths, service
 
 
 class SetupDocumentTests(unittest.TestCase):
@@ -25,19 +25,24 @@ class SetupDocumentTests(unittest.TestCase):
         self.assertEqual((document["first_run"], document["completed"]), (False, 1.0))
 
     def test_an_installation_in_use_is_not_interrupted(self):
-        chats._write(chats.new_record("scope-low"))
+        chats._write(chats.new_record("qwen4-high"))
         self.assertFalse(service.setup_document()["first_run"])
 
 
 class MissingModelRemedyTests(unittest.TestCase):
     def test_the_remedy_names_each_expected_file_and_never_downloads(self):
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(paths, "ASSETS", Path(folder)):
-            rows = [r for r in diagnostics._installation() if r["group"] == "Models" and r["name"] == catalog.models()["scope"]["display_name"]]
-        self.assertEqual(rows[0]["level"], "error")
-        for asset in catalog.models()["scope"]["assets"].values():
+            rows = [r for r in diagnostics._installation() if r["group"] == "Models" and r["name"] == catalog.models()["qwen4"]["display_name"]]
+        self.assertEqual(rows[0]["level"], "pending")  # expected in M0: not installed, never an error
+        for asset in catalog.models()["qwen4"]["assets"].values():
             self.assertIn(Path(asset["path"]).name, rows[0]["remedy"])
             self.assertIn(f"{asset['bytes']:,} bytes", rows[0]["remedy"])
         self.assertIn("never downloads", rows[0]["remedy"])
+        installed = {**catalog.models()["qwen4"], "install_state": "installed"}
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(paths, "ASSETS", Path(folder)), \
+                mock.patch.object(catalog, "models", return_value={"qwen4": installed}):
+            rows = [r for r in diagnostics._installation() if r["group"] == "Models" and r["name"] == installed["display_name"]]
+        self.assertEqual(rows[0]["level"], "error")  # once installed, a missing file is a real fault
 
 
 if __name__ == "__main__":
@@ -50,7 +55,7 @@ class AgentToolLinkTests(unittest.TestCase):
     def test_environment_roots_never_repoint_existing_links(self):
         import os
 
-        from dwarfstar import instance
+        from dsq4 import instance
 
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
@@ -60,8 +65,8 @@ class AgentToolLinkTests(unittest.TestCase):
             (code / "agent-tools" / "state").symlink_to(production / "state")
             with mock.patch.object(instance, "CODE", code), mock.patch.object(instance, "STATE", scratch / "state"), \
                     mock.patch.object(instance, "CACHE", scratch / "cache"), \
-                    mock.patch.dict(os.environ, {"DWARFSTAR_DATA": str(scratch)}), \
-                    mock.patch("dwarfstar.paths.omp_packages", return_value=root / "none"):
+                    mock.patch.dict(os.environ, {"DSQ4_DATA": str(scratch)}), \
+                    mock.patch("dsq4.paths.omp_packages", return_value=root / "none"):
                 instance.link_agent_tool_data()
             self.assertEqual(Path(os.readlink(code / "agent-tools" / "state")), production / "state")
 
@@ -70,21 +75,22 @@ class AppStatusTests(unittest.TestCase):
     def bundle(self, folder: Path, **info) -> Path:
         import plistlib
 
-        app = folder / "DwarfStar Workstation.app"
+        app = folder / "DwarfStar Q4.app"
         (app / "Contents").mkdir(parents=True)
         (app / "Contents" / "Info.plist").write_bytes(plistlib.dumps(info))
         return app
 
     def test_current_stale_and_missing(self):
-        from dwarfstar import __version__, paths, setup
+        from dsq4 import __version__, paths, setup
 
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             self.assertFalse(setup.app_status(root / "absent.app")["installed"])
-            good = self.bundle(root / "a", CFBundleShortVersionString=__version__, DwarfStarHome=str(paths.CODE), CFBundleIconFile="DwarfStar")
+            good = self.bundle(root / "a", CFBundleShortVersionString=__version__, DwarfStarQ4Home=str(paths.CODE), CFBundleIconFile="DwarfStar Q4",
+                               CFBundleIdentifier="local.dwarfstar-q4.workstation")
             self.assertTrue(setup.app_status(good)["current"])
-            old = self.bundle(root / "b", CFBundleShortVersionString="3.0", DwarfStarHome="/elsewhere")
+            old = self.bundle(root / "b", CFBundleShortVersionString="3.0", DwarfStarQ4Home="/elsewhere")
             status = setup.app_status(old)
             self.assertFalse(status["current"])
-            for reason in ("version 3.0", "another checkout", "icon"):
+            for reason in ("version 3.0", "another checkout", "icon", "bundle identifier"):
                 self.assertIn(reason, status["why"])

@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from dwarfstar import chats
+from dsq4 import chats
 
 
 class FakeAgent:
@@ -49,22 +49,22 @@ class ChatTests(unittest.TestCase):
         FakeAgent.total_tokens = 91000
 
     def turn(self, turns, chat_id, text):
-        turns.start(chat_id, text, ["cyber"], agent_factory=FakeAgent)
+        turns.start(chat_id, text, ["qwen4"], agent_factory=FakeAgent)
         deadline = time.time() + 5
         while turns.progress(chat_id) and time.time() < deadline:
             time.sleep(0.01)
         return chats.get(chat_id)
 
     def test_records_carry_the_required_metadata(self):
-        record = chats.create("cyber-low")
+        record = chats.create("qwen4-high")
         for key in ("id", "title", "created", "updated", "archived", "model", "reasoning", "context"):
             self.assertIn(key, record)
-        self.assertEqual((record["model"], record["reasoning"], record["context"]["window"]), ("cyber", "low", 131072))
+        self.assertEqual((record["model"], record["reasoning"], record["context"]["window"]), ("qwen4", "high", 131072))
         self.assertTrue((Path(self.directory.name) / record["id"] / "chat.json").is_file())
 
     def test_turns_resume_the_same_agent_session_and_never_store_reasoning(self):
         turns = chats.Turns()
-        chat = chats.create("cyber-low")
+        chat = chats.create("qwen4-high")
         first = self.turn(turns, chat["id"], "Please list the files in this folder")
         self.assertEqual(first["messages"][-1]["text"], "Hello there.")
         self.assertEqual(first["agent_session_id"], "agent-session-1")
@@ -80,10 +80,10 @@ class ChatTests(unittest.TestCase):
     def test_compaction_is_read_from_the_agents_own_session_record(self):
         """The agent compacts inside its session; the chat keeps its id, the session and the full transcript."""
         turns = chats.Turns()
-        chat = chats.create("cyber-low")
+        chat = chats.create("qwen4-high")
         first = self.turn(turns, chat["id"], "Inspect the logs and remember the error count")
         workspace = Path(self.directory.name) / chat["id"] / "workspace"
-        bank = workspace / ".omp-dwarfstar-cyber-low-agent" / "sessions" / "-chat"
+        bank = workspace / ".omp-dsq4-qwen4-high-agent" / "sessions" / "-chat"
         bank.mkdir(parents=True)
         record = bank / "2026-11-12T00-00-00-000Z_agent-session-1.jsonl"
         record.write_text("\n".join(json.dumps(e) for e in (
@@ -101,18 +101,18 @@ class ChatTests(unittest.TestCase):
         self.assertNotIn("secret reasoning", json.dumps(second))
 
     def test_the_agent_keeps_automatic_compaction_enabled(self):
-        from dwarfstar.profiles import BASE_AGENT_CONFIG
+        from dsq4.profiles import BASE_AGENT_CONFIG
 
         self.assertNotIn("compaction", BASE_AGENT_CONFIG)  # the agent's default (compaction.enabled: true) applies
 
     def test_manual_titles_are_never_overwritten(self):
         turns = chats.Turns()
-        chat = chats.create("cyber-low")
+        chat = chats.create("qwen4-high")
         chats.rename(chat["id"], "My research notes")
         self.assertEqual(self.turn(turns, chat["id"], "first message")["title"], "My research notes")
 
     def test_archive_search_and_confirmed_delete(self):
-        a, b = chats.create("cyber-low"), chats.create("scope-low")
+        a, b = chats.create("qwen4-high"), chats.create("qwen4-high")
         chats.rename(a["id"], "Packet capture review")
         chats.set_archived(b["id"], True)
         self.assertEqual([c["id"] for c in chats.list_chats()], [a["id"]])
@@ -127,13 +127,13 @@ class ChatTests(unittest.TestCase):
         self.assertTrue(any((Path(self.directory.name) / ".deleted").iterdir()))
 
     def test_a_chat_needs_its_own_model_running(self):
-        chat = chats.create("swift-medium")
+        chat = chats.create("qwen4-high")
         with self.assertRaises(chats.ChatError) as caught:
-            chats.Turns().start(chat["id"], "hello", ["cyber"], agent_factory=FakeAgent)
-        self.assertIn("Swift", str(caught.exception))
+            chats.Turns().start(chat["id"], "hello", ["another-model"], agent_factory=FakeAgent)
+        self.assertIn("Qwen4", str(caught.exception))
 
     def test_pins_stars_and_tags_organize_without_reordering_by_activity(self):
-        a, b = chats.create("cyber-low"), chats.create("scope-low")
+        a, b = chats.create("qwen4-high"), chats.create("qwen4-high")
         chats.organize(a["id"], pinned=True, starred=True, tags=["work", " work ", "pcap 2"])
         rows = chats.list_chats()
         self.assertEqual(rows[0]["id"], a["id"])  # pinned first although b is newer
@@ -147,7 +147,7 @@ class ChatTests(unittest.TestCase):
 
     def test_a_fork_copies_the_transcript_and_hands_it_to_a_fresh_agent_session(self):
         turns = chats.Turns()
-        chat = chats.create("cyber-low")
+        chat = chats.create("qwen4-high")
         self.turn(turns, chat["id"], "What is in the capture?")
         forked = chats.fork(chat["id"])
         self.assertEqual([m["role"] for m in forked["messages"]], ["user", "assistant"])
@@ -170,11 +170,11 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(chats.get(forked["id"])["messages"][2]["text"], "Go on")  # the stored message is what was typed
         self.assertEqual(len(chats.get(chat["id"])["messages"]), 2)  # the original is untouched
         blank = chats.fork(chat["id"], keep_messages=False)
-        self.assertEqual((blank["messages"], blank["profile"]), ([], "cyber-low"))
+        self.assertEqual((blank["messages"], blank["profile"]), ([], "qwen4-high"))
 
     def test_export_shows_messages_and_tools_but_no_reasoning(self):
         turns = chats.Turns()
-        chat = chats.create("cyber-low")
+        chat = chats.create("qwen4-high")
         self.turn(turns, chat["id"], "List files")
         name, media, body = chats.export(chat["id"], "md")
         self.assertTrue(name.endswith(".md"))
@@ -184,7 +184,7 @@ class ChatTests(unittest.TestCase):
         self.assertEqual(json.loads(chats.export(chat["id"], "json")[2])["id"], chat["id"])
 
     def test_bulk_delete_needs_the_exact_count_confirmation(self):
-        ids = [chats.create("cyber-low")["id"] for _ in range(3)]
+        ids = [chats.create("qwen4-high")["id"] for _ in range(3)]
         chats.bulk(ids[:2], "archive")
         self.assertEqual([c["id"] for c in chats.list_chats()], [ids[2]])
         with self.assertRaises(chats.ChatError):
@@ -204,8 +204,8 @@ class ChatTests(unittest.TestCase):
                 return super().request(method, params, timeout, on_update)
 
         turns = chats.Turns()
-        chat = chats.create("cyber-low")
-        turns.start(chat["id"], "clean up", ["cyber"], agent_factory=AskingAgent)
+        chat = chats.create("qwen4-high")
+        turns.start(chat["id"], "clean up", ["qwen4"], agent_factory=AskingAgent)
         deadline = time.time() + 5
         while not (turns.progress(chat["id"]) or {}).get("permission") and time.time() < deadline:
             time.sleep(0.01)
@@ -220,13 +220,13 @@ class ChatTests(unittest.TestCase):
 
     def test_a_moved_chat_keeps_its_agent_session(self):
         workspace = Path(self.directory.name) / "moved" / "workspace"
-        old = workspace / ".omp-dwarfstar-cyber-low-agent/sessions/-old-place-workspace"
+        old = workspace / ".omp-dsq4-qwen4-high-agent/sessions/-old-place-workspace"
         old.mkdir(parents=True)
         (old / "2026-11-13T02-05-59-248Z_sess-1.jsonl").write_text('{"type":"title","v":1}\n{"type":"session","id":"sess-1","cwd":"/old/place/workspace"}\n{"type":"message","x":1}\n')
         (old / ".2026-11-13T02-05-59-248Z_sess-1.jsonl.lock.os").write_text("")
         (old / "2026-11-13T00-00-00-000Z_other.jsonl").write_text("{}\n")
         self.assertEqual(chats.relocate_agent_session(workspace, "sess-1"), ["2026-11-13T02-05-59-248Z_sess-1.jsonl"])
-        target = workspace / ".omp-dwarfstar-cyber-low-agent/sessions" / chats.session_folder_name(workspace)
+        target = workspace / ".omp-dsq4-qwen4-high-agent/sessions" / chats.session_folder_name(workspace)
         lines = (target / "2026-11-13T02-05-59-248Z_sess-1.jsonl").read_text().splitlines()
         self.assertEqual(json.loads(lines[1])["cwd"], str(workspace))  # the header names the new place
         self.assertEqual((lines[0], lines[2]), ('{"type":"title","v":1}', '{"type":"message","x":1}'))  # the rest is untouched
@@ -245,12 +245,12 @@ class ChatTests(unittest.TestCase):
                 return super().request(method, params, timeout, on_update)
 
         turns = chats.Turns()
-        chat = chats.create("cyber-low")
+        chat = chats.create("qwen4-high")
         self.turn(turns, chat["id"], "What is in the capture?")
         record = chats.get(chat["id"])
         record["agent_session_id"] = "gone-session"
         chats._write(record)
-        turns.start(chat["id"], "Continue", ["cyber"], agent_factory=LostAgent)
+        turns.start(chat["id"], "Continue", ["qwen4"], agent_factory=LostAgent)
         deadline = time.time() + 5
         while turns.progress(chat["id"]) and time.time() < deadline:
             time.sleep(0.01)

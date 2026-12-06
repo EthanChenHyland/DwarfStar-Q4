@@ -14,28 +14,28 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from dwarfstar import approval_policy, service, telemetry
+from dsq4 import approval_policy, service, telemetry
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class LoopbackRequestTests(unittest.TestCase):
     def test_loopback_hosts_and_origins_are_accepted(self):
-        for host in ("127.0.0.1:8038", "localhost:8038", "127.0.0.1", "localhost"):
+        for host in ("127.0.0.1:8138", "localhost:8138", "127.0.0.1", "localhost"):
             self.assertTrue(service.loopback_request(host, None), host)
-        for origin in ("http://127.0.0.1:8038", "http://localhost:8038", "https://localhost"):
-            self.assertTrue(service.loopback_request("127.0.0.1:8038", origin), origin)
+        for origin in ("http://127.0.0.1:8138", "http://localhost:8138", "https://localhost"):
+            self.assertTrue(service.loopback_request("127.0.0.1:8138", origin), origin)
 
     def test_foreign_hosts_are_refused(self):
         # DNS rebinding: a page on evil.example resolves its own name to 127.0.0.1 and sends Host: evil.example.
-        for host in (None, "", "evil.example:8038", "127.0.0.1.evil.example", "10.0.0.5:8038", "[::1]:8038",
-                     "localhost.evil.example:8038", "0.0.0.0:8038"):
+        for host in (None, "", "evil.example:8138", "127.0.0.1.evil.example", "10.0.0.5:8138", "[::1]:8138",
+                     "localhost.evil.example:8138", "0.0.0.0:8138"):
             self.assertFalse(service.loopback_request(host, None), host)
 
     def test_foreign_and_opaque_origins_are_refused(self):
         for origin in ("https://evil.example", "http://127.0.0.1.evil.example", "null", "file://", "chrome-extension://abc",
-                       "http://localhost.evil.example:8038", "", "javascript:alert(1)"):
-            self.assertFalse(service.loopback_request("127.0.0.1:8038", origin), origin)
+                       "http://localhost.evil.example:8138", "", "javascript:alert(1)"):
+            self.assertFalse(service.loopback_request("127.0.0.1:8138", origin), origin)
 
 
 class StaticFileTests(unittest.TestCase):
@@ -65,7 +65,7 @@ class StaticFileTests(unittest.TestCase):
 
 class EveryMethodIsGuardedTests(unittest.TestCase):
     def test_each_request_method_checks_loopback_first(self):
-        tree = ast.parse((ROOT / "src/dwarfstar/service.py").read_text())
+        tree = ast.parse((ROOT / "src/dsq4/service.py").read_text())
         handler = next(n for n in ast.walk(tree) if isinstance(n, ast.ClassDef) and n.name == "Handler")
         methods = [n for n in handler.body if isinstance(n, ast.FunctionDef) and n.name.startswith("do_")]
         self.assertEqual(sorted(m.name for m in methods), ["do_GET", "do_POST"])  # a new method must be added here, guarded
@@ -75,10 +75,10 @@ class EveryMethodIsGuardedTests(unittest.TestCase):
             self.assertIn("self._local_only()", ast.unparse(first.test), method.name)
 
     def test_the_server_binds_loopback_only(self):
-        source = (ROOT / "src/dwarfstar/service.py").read_text()
+        source = (ROOT / "src/dsq4/service.py").read_text()
         self.assertIn('ThreadingHTTPServer(("127.0.0.1", self.port), Handler)', source)
         self.assertNotIn("0.0.0.0", source)
-        self.assertIn('"--host", "127.0.0.1"', (ROOT / "src/dwarfstar/instance.py").read_text())
+        self.assertIn('"--host", "127.0.0.1"', (ROOT / "src/dsq4/instance.py").read_text())
 
 
 class ApprovalEscalationTests(unittest.TestCase):
@@ -92,7 +92,7 @@ class ApprovalEscalationTests(unittest.TestCase):
         environment = mock.patch.dict(os.environ)
         environment.start()
         self.addCleanup(environment.stop)
-        os.environ.pop("DWARFSTAR_APPROVAL_MODE", None)
+        os.environ.pop("DSQ4_APPROVAL_MODE", None)
 
     def test_a_fresh_installation_is_not_full_auto(self):
         self.assertFalse(self.config.exists())
@@ -149,7 +149,7 @@ class WorkspaceSandboxTests(unittest.TestCase):
 
     def rules(self) -> str:
         with mock.patch.object(self.boundary, "mode", return_value="safe_auto"), \
-                mock.patch.dict(os.environ, {"DWARFSTAR_HTTP_PORT": str(self.port)}):
+                mock.patch.dict(os.environ, {"DSQ4_HTTP_PORT": str(self.port)}):
             return self.boundary.tooling_policy(self.workspace)
 
     def sandboxed(self, rules: str, *command: str) -> subprocess.CompletedProcess:

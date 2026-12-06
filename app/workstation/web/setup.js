@@ -1,18 +1,18 @@
-/* First-run setup: walks the doctor's checks (the same rows as `bin/dwarfstar doctor` and Diagnostics) one group at a
+/* First-run setup: walks the doctor's checks (the same rows as `bin/dsq4 doctor` and Diagnostics) one group at a
  * time, green / yellow / red, each problem with its remedy. It changes nothing on this Mac and never downloads:
  * every fix is a command the user runs or a file they place, then "Check again". The last steps choose the tool
  * approval preset (Full Auto still needs its own confirmation) and mark setup finished. */
 "use strict";
 (function () {
-  const D = window.DwarfStar, esc = D.esc;
+  const D = window.DwarfStarQ4, esc = D.esc;
   const GROUPS = [
-    ["Machine", "This Mac", "DwarfStar runs three local models on Apple Silicon with 64 GiB of unified memory."],
+    ["Machine", "This Mac", "DwarfStar Q4 runs one local model, Qwen4-35B-A3B, on Apple Silicon (target: M1 Max, 64 GiB)."],
     ["Software", "Software", "Tools the agent and the app run on. Nothing here is installed for you; each fix is a command to run in Terminal."],
-    ["Installation", "Folders and runtime", "Where DwarfStar keeps models, chats, caches and logs, and the pinned inference runtime."],
+    ["Installation", "Folders and runtime", "Where DwarfStar Q4 keeps models, chats, caches and logs, and the pinned inference runtime."],
     ["Models", "Models", "Model files are large and are never downloaded automatically. A missing model blocks only that model; the others still run."],
     ["Integrations", "Integrations", "Optional: Zed's agent entries, the agent's browser, computer use, and this app's bundle."],
   ];
-  const LEVEL = { ok: ["ready", "Ready"], warn: ["busy", "Optional"], error: ["bad", "Needs a fix"] };
+  const LEVEL = { ok: ["ready", "Ready"], pending: ["", "Expected: not installed yet"], warn: ["busy", "Optional"], error: ["bad", "Needs a fix"] };
   const W = { step: 0, doc: null, root: null, loading: false, confirmFullAuto: false };
   const steps = () => ["welcome", ...GROUPS.map((g) => g[0]), "approval", "done"];
 
@@ -51,11 +51,11 @@
   }
   function body() {
     const id = steps()[W.step], s = W.doc?.summary;
-    if (!W.doc) return `<p class="lead">${W.loading ? "Checking this Mac…" : "The DwarfStar service did not answer the setup checks."}</p>`;
+    if (!W.doc) return `<p class="lead">${W.loading ? "Checking this Mac…" : "The DwarfStar Q4 service did not answer the setup checks."}</p>`;
     if (id === "welcome") {
-      return `<div class="row about-row" style="margin-bottom:8px">${typeof PRODUCT_MARK === "undefined" ? "" : PRODUCT_MARK}<b>Set up DwarfStar</b></div><p class="lead">This checks what DwarfStar needs on this Mac, one area at a time. It only reads: nothing is installed, changed or downloaded. Where something is missing, it says exactly what to run or where to put a file, then you check again.</p>
+      return `<div class="row about-row" style="margin-bottom:8px">${typeof PRODUCT_MARK === "undefined" ? "" : PRODUCT_MARK}<b>Set up DwarfStar Q4</b></div><p class="lead">This checks what DwarfStar Q4 needs on this Mac, one area at a time. It only reads: nothing is installed, changed or downloaded. Where something is missing, it says exactly what to run or where to put a file, then you check again.</p>
         <div class="setup-summary"><span><span class="dot ready"></span>${s.ok} ready</span><span><span class="dot busy"></span>${s.warn} optional missing</span><span><span class="dot bad"></span>${s.error} need a fix</span></div>
-        <p class="small muted">The same checks run in a terminal with <code>bin/dwarfstar doctor</code>, and stay available under Diagnostics.</p>`;
+        <p class="small muted">The same checks run in a terminal with <code>bin/dsq4 doctor</code>, and stay available under Diagnostics.</p>`;
     }
     if (id === "approval") {
       const p = D.S.state?.permissions || {};
@@ -67,7 +67,7 @@
     }
     if (id === "done") {
       const blocking = (W.doc.checks || []).filter((c) => c.level === "error");
-      return `<p class="lead">${blocking.length ? `${blocking.length} check${blocking.length === 1 ? "" : "s"} still need a fix: ${esc(blocking.map((c) => c.name).join(", "))}. Models whose checks pass can start now; the rest stay unavailable until fixed.` : "Everything DwarfStar needs is in place."}</p>
+      return `<p class="lead">${blocking.length ? `${blocking.length} check${blocking.length === 1 ? "" : "s"} still need a fix: ${esc(blocking.map((c) => c.name).join(", "))}. Models whose checks pass can start now; the rest stay unavailable until fixed.` : "Everything DwarfStar Q4 needs is in place."}</p>
         <p class="small muted">${W.doc.completed ? "Setup was finished before on this Mac; finishing again only records the time." : "Finishing records that setup was seen, so this page does not open on its own again. Diagnostics keeps the same checks."}</p>
         <button class="primary" id="setup-finish">Finish and go to Run</button>`;
     }

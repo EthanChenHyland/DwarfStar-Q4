@@ -3,8 +3,8 @@ import {readFileSync,lstatSync,realpathSync} from 'node:fs';
 import {resolve,relative,dirname,isAbsolute} from 'node:path';
 import {ROOT,HOME} from './paths.ts';
 export function activeProfile(){
- const registry=JSON.parse(readFileSync(ROOT+'/acp/profiles.json','utf8')),id=process.env.DWARFSTAR_PROFILE_ID??registry.default;
- const profile=registry.profiles[id];if(!profile)throw Error('Unknown DwarfStar profile');return {id,...profile};
+ const registry=JSON.parse(readFileSync(ROOT+'/acp/profiles.json','utf8')),id=process.env.DSQ4_PROFILE_ID??registry.default;
+ const profile=registry.profiles[id];if(!profile)throw Error('Unknown DwarfStar Q4 profile');return {id,...profile};
 }
 export function infrastructureSettings(overrides:any={}){
  let value:any={recovery_enabled:true,telemetry_enabled:true};

@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from dwarfstar import backup, chats, migrations
+from dsq4 import backup, chats, migrations
 
 SESSION = "01a1aaaa-0000-7000-8000-00000000f01d"
 
@@ -22,29 +22,29 @@ class FolderTests(unittest.TestCase):
         self.addCleanup(patcher.stop)
 
     def chat(self, title="Chat", **fields):
-        record = chats.new_record("scope-low", now=time.time() - 3600)
+        record = chats.new_record("qwen4-high", now=time.time() - 3600)
         record.update(title=title, **fields)
         chats.add_message(record, "user", f"about {title}")
         return chats._write(record)["id"]
 
     def test_create_rename_nest_and_limits(self):
         projects = chats.create_folder("Projects")
-        dwarfstar = chats.create_folder("DwarfStar", projects["id"])
-        self.assertEqual(chats.folder_path(dwarfstar["id"]), "Projects / DwarfStar")
+        dsq4 = chats.create_folder("DwarfStar Q4", projects["id"])
+        self.assertEqual(chats.folder_path(dsq4["id"]), "Projects / DwarfStar Q4")
         with self.assertRaisesRegex(chats.ChatError, "2 levels"):
-            chats.create_folder("Too deep", dwarfstar["id"])
+            chats.create_folder("Too deep", dsq4["id"])
         with self.assertRaisesRegex(chats.ChatError, "already here"):
             chats.create_folder("projects")
         for bad in ("", "a/b", "x" * 41):
             with self.assertRaises(chats.ChatError):
                 chats.create_folder(bad)
         chats.rename_folder(projects["id"], "Work")
-        self.assertEqual(chats.folder_path(dwarfstar["id"]), "Work / DwarfStar")
+        self.assertEqual(chats.folder_path(dsq4["id"]), "Work / DwarfStar Q4")
 
     def test_moving_is_metadata_only(self):
         target = chats.create_folder("School")
         chat_id = self.chat("Logic", agent_session_id=SESSION, tags=["proofs"], pinned=True)
-        workspace = self.data / "chats" / chat_id / "workspace" / ".omp-dwarfstar-scope-low-agent" / "sessions" / "-ws"
+        workspace = self.data / "chats" / chat_id / "workspace" / ".omp-dsq4-qwen4-high-agent" / "sessions" / "-ws"
         workspace.mkdir(parents=True)
         session = workspace / f"2026_{SESSION}.jsonl"
         session.write_text('{"type":"session"}\n')
@@ -100,19 +100,19 @@ class FolderTests(unittest.TestCase):
 
     def test_filters_counts_search_and_orphans(self):
         projects = chats.create_folder("Projects")
-        dwarfstar = chats.create_folder("DwarfStar", projects["id"])
+        dsq4 = chats.create_folder("DwarfStar Q4", projects["id"])
         top, nested, loose = self.chat("Roadmap"), self.chat("Kernel notes"), self.chat("Groceries")
         chats.set_folder(top, projects["id"])
-        chats.set_folder(nested, dwarfstar["id"])
+        chats.set_folder(nested, dsq4["id"])
         self.assertEqual({r["id"] for r in chats.list_chats(folder=projects["id"])}, {top, nested})  # subfolders included
-        self.assertEqual([r["id"] for r in chats.list_chats(folder=dwarfstar["id"])], [nested])
+        self.assertEqual([r["id"] for r in chats.list_chats(folder=dsq4["id"])], [nested])
         self.assertEqual([r["id"] for r in chats.list_chats(folder="unfiled")], [loose])
         self.assertEqual([r["id"] for r in chats.list_chats(query="kernel")], [nested])  # search reaches nested chats
         tree = chats.folder_tree()
         counts = {f["name"]: (f["chats"], f["total"]) for f in tree["folders"]}
-        self.assertEqual((counts["Projects"], counts["DwarfStar"], tree["unfiled"]), ((1, 2), (1, 1), 1))
+        self.assertEqual((counts["Projects"], counts["DwarfStar Q4"], tree["unfiled"]), ((1, 2), (1, 1), 1))
         folders = json.loads((self.data / "chats" / "folders.json").read_text())
-        folders["folders"] = [f for f in folders["folders"] if f["id"] != dwarfstar["id"]]  # a folder vanishes underneath
+        folders["folders"] = [f for f in folders["folders"] if f["id"] != dsq4["id"]]  # a folder vanishes underneath
         (self.data / "chats" / "folders.json").write_text(json.dumps(folders))
         self.assertIn(nested, [r["id"] for r in chats.list_chats(folder="unfiled")])  # its chat reads as unfiled
 
@@ -128,9 +128,9 @@ class FolderTests(unittest.TestCase):
 
     def test_backup_restore_brings_back_organization(self):
         projects = chats.create_folder("Projects")
-        dwarfstar = chats.create_folder("DwarfStar", projects["id"])
+        dsq4 = chats.create_folder("DwarfStar Q4", projects["id"])
         chat_id = self.chat("Release notes", tags=["release"], pinned=True, starred=True)
-        chats.set_folder(chat_id, dwarfstar["id"])
+        chats.set_folder(chat_id, dsq4["id"])
         with mock.patch.object(backup, "CODE", Path(self.folder.name) / "code"):
             archive = Path(backup.create(out=Path(self.folder.name) / "out", data=self.data)["backup"])
             chats.delete_folder(projects["id"], subfolders=True)
@@ -139,8 +139,8 @@ class FolderTests(unittest.TestCase):
             self.assertTrue(backup.restore(archive, data=self.data, check_service=False)["ok"])
         restored = chats.get(chat_id)
         self.assertEqual((restored["folder"], restored["tags"], restored["pinned"], restored["starred"]),
-                         (dwarfstar["id"], ["release"], True, True))
-        self.assertEqual(chats.folder_path(dwarfstar["id"]), "Projects / DwarfStar")
+                         (dsq4["id"], ["release"], True, True))
+        self.assertEqual(chats.folder_path(dsq4["id"]), "Projects / DwarfStar Q4")
         self.assertIn(later["id"], {f["id"] for f in chats.load_folders()})  # folders made after the backup are kept
 
 

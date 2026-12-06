@@ -7,13 +7,13 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from dwarfstar import chats, paths, shared_sessions
+from dsq4 import chats, paths, shared_sessions
 
 SESSION = "01a1d2cf-7fbb-7498-82d6-158e93e1ac0b"
 
 
-def write_session(workspace: Path, session_id: str = SESSION, namespace: str = "cyber-low", rewound: bool = False) -> Path:
-    folder = workspace / f".omp-dwarfstar-{namespace}-agent/sessions/{chats.session_folder_name(workspace)}"
+def write_session(workspace: Path, session_id: str = SESSION, namespace: str = "qwen4-high", rewound: bool = False) -> Path:
+    folder = workspace / f".omp-dsq4-{namespace}-agent/sessions/{chats.session_folder_name(workspace)}"
     folder.mkdir(parents=True)
     rows = [
         {"type": "title", "title": ""},
@@ -82,24 +82,26 @@ class SharedSessionTests(unittest.TestCase):
 
     def test_zed_threads_states(self):
         write_session(self.workspace)
-        archived_old = Path.home() / "Library/Application Support/DwarfStar Workstation/scratch/x"
+        retired = self.root / "retired-workspace"
         database = zed_database(self.root / "zed.sqlite", [
-            (b"\x01", SESSION, "DwarfStar Cyber LOW", "Live", "2026-11-13", str(self.workspace)),
-            (b"\x02", "gone", "DwarfStar Cyber LOW", "Gone", "2026-11-12", str(self.root / "missing")),
-            (b"\x03", None, "DwarfStar Cyber MEDIUM", "", "2026-11-11", str(self.workspace)),
-            (b"\x04", "old", "DwarfStar Coding 128K", "Retired", "2026-10-01", str(archived_old)),
+            (b"\x01", SESSION, "Q4 · Qwen4-35B-A3B HIGH", "Live", "2026-11-13", str(self.workspace)),
+            (b"\x02", "gone", "Q4 · Qwen4-35B-A3B HIGH", "Gone", "2026-11-12", str(self.root / "missing")),
+            (b"\x03", None, "Q4 · Qwen4-35B-A3B XHIGH", "", "2026-11-11", str(self.workspace)),
+            (b"\x04", "old", "Q4 · Coding 128K", "Retired", "2026-10-01", str(retired)),
+            (b"\x05", SESSION, "DwarfStar Scope Vanilla LOW", "Production", "2026-11-14", str(self.workspace)),
         ])
         threads = {t["title"]: t for t in shared_sessions.zed_threads(database)}
         self.assertEqual(threads["Live"]["state"], "continuable")
-        self.assertEqual(threads["Live"]["profile"], "cyber-low")
+        self.assertEqual(threads["Live"]["profile"], "qwen4-high")
         self.assertEqual(threads["Gone"]["state"], "missing")
         self.assertEqual(threads["Untitled thread"]["state"], "empty")
         self.assertEqual(threads["Retired"]["state"], "missing")
-        self.assertTrue(threads["Retired"]["archived_workspace"])
+        self.assertFalse(threads["Retired"]["archived_workspace"])  # Q4 has no archived-workspace remap
+        self.assertNotIn("Production", threads)  # a production DwarfStar thread is never listed as Q4's
 
     def test_link_uses_the_same_session_and_workspace_without_copying(self):
         write_session(self.workspace)
-        database = zed_database(self.root / "zed.sqlite", [(b"\x01", SESSION, "DwarfStar Cyber LOW", "Live", "t", str(self.workspace))])
+        database = zed_database(self.root / "zed.sqlite", [(b"\x01", SESSION, "Q4 · Qwen4-35B-A3B HIGH", "Live", "t", str(self.workspace))])
         record = chats.link_zed_thread(SESSION, database)
         self.assertEqual(record["agent_session_id"], SESSION)
         self.assertEqual(chats.workspace_of(record), self.workspace)
@@ -114,7 +116,7 @@ class SharedSessionTests(unittest.TestCase):
         from tests.test_chats import FakeAgent
 
         write_session(self.workspace)
-        database = zed_database(self.root / "zed.sqlite", [(b"\x01", SESSION, "DwarfStar Cyber LOW", "Live", "t", str(self.workspace))])
+        database = zed_database(self.root / "zed.sqlite", [(b"\x01", SESSION, "Q4 · Qwen4-35B-A3B HIGH", "Live", "t", str(self.workspace))])
         record = chats.link_zed_thread(SESSION, database)
         seen = []
 
@@ -138,7 +140,7 @@ class SharedSessionTests(unittest.TestCase):
 
     def test_share_refuses_when_session_lacks_forked_messages(self):
         chat_workspace = self.root / "chats"
-        record = chats.new_record("cyber-low")
+        record = chats.new_record("qwen4-high")
         record["agent_session_id"] = SESSION
         for text in ("one", "two", "three"):
             chats.add_message(record, "user", text)
@@ -149,13 +151,13 @@ class SharedSessionTests(unittest.TestCase):
         self.assertTrue(chat_workspace.exists())
 
     def test_share_marks_chat_and_names_the_zed_agent(self):
-        record = chats.new_record("cyber-low")
+        record = chats.new_record("qwen4-high")
         record["agent_session_id"] = SESSION
         chats.add_message(record, "user", "Print the date")
         chats._write(record)
         write_session(chats.workspace_of(record))
         result = chats.share_with_zed(record["id"], launch=False)
-        self.assertEqual(result["zed_agent"], "DwarfStar Cyber LOW")
+        self.assertEqual(result["zed_agent"], "Q4 · Qwen4-35B-A3B HIGH")
         self.assertEqual(chats.get(record["id"])["transcript"], "agent_session")
 
 

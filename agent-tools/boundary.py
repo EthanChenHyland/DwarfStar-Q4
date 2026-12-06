@@ -1,4 +1,4 @@
-"""DwarfStar development boundary; no shared benchmark/runtime policy changes."""
+"""DwarfStar Q4 development boundary; no shared benchmark/runtime policy changes."""
 
 from pathlib import Path
 import json, os, sys
@@ -7,8 +7,8 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT.parent / "src"))
 sys.path.insert(0, str(ROOT))
 from policy.sandbox import policy, check_workspace as strict_check_workspace
-from dwarfstar import catalog, paths as ds_paths, telemetry
-from dwarfstar.approval_policy import mode
+from dsq4 import catalog, paths as ds_paths, telemetry
+from dsq4.approval_policy import mode
 
 # cache/ and state/ are links into the local data root; sandbox rules need the real locations.
 CACHE = (ROOT / "cache").resolve()
@@ -22,7 +22,7 @@ def check_workspace(workspace):
     import hashlib, re, shutil, tempfile
 
     root = Path(workspace).resolve()
-    for blobs in root.glob(".omp-dwarfstar-*-agent/blobs"):
+    for blobs in root.glob(".omp-dsq4-*-agent/blobs"):
         if blobs.is_symlink() or blobs.parent.is_symlink() or not blobs.is_dir():
             continue
         groups = {}
@@ -111,10 +111,10 @@ def environment(workspace, temp):
     optional = ":" + str(bundled_pnpm) if (bundled_pnpm / "pnpm").exists() else ""
     result = {
         **ds_paths.child_environment(),
-        "DWARFSTAR_TOOLING_ACTIVE": "1",
-        "DWARFSTAR_AGENT_TOOLS": str(ROOT),
-        "DWARFSTAR_WORKSPACE": str(workspace),
-        "DWARFSTAR_APPROVAL_MODE": mode(),
+        "DSQ4_TOOLING_ACTIVE": "1",
+        "DSQ4_AGENT_TOOLS": str(ROOT),
+        "DSQ4_WORKSPACE": str(workspace),
+        "DSQ4_APPROVAL_MODE": mode(),
         "V7_SEATBELT_ACTIVE": "0" if mode() == "full_auto" else "1",
         "PATH": str(ROOT / "bin") + ":" + str(Path.home() / ".bun/bin") + ":/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin" + optional,
         "NODE_PATH": str(ROOT / "node_modules"),
@@ -138,7 +138,7 @@ def environment(workspace, temp):
         "MAC_CHROMIUM_TMPDIR": str(temp),
     }
     if mode() == "full_auto":
-        # These are DwarfStar-imposed Safe Auto blocks, not OS authorization.
+        # These are DwarfStar Q4-imposed Safe Auto blocks, not OS authorization.
         # Full Auto must not silently substitute a failing SSH/askpass command.
         for key in ("GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL", "GIT_TERMINAL_PROMPT", "GIT_SSH_COMMAND", "GIT_ASKPASS"):
             result.pop(key, None)

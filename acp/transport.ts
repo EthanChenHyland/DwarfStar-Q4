@@ -5,7 +5,7 @@ import {AssistantMessageEventStream} from './vendor/omp/pi-ai/src/utils/event-st
 import {classify} from './latency.ts';
 import {observe} from './lifecycle.ts';
 import {getOpenAIStreamIdleTimeoutMs,getOpenAIStreamFirstEventTimeoutMs} from './vendor/omp/pi-ai/src/utils/idle-iterator.ts';
-export const API='dwarfstar-infrastructure-completions';
+export const API='dsq4-infrastructure-completions';
 export class Wire {
  buffer='';dataLines:string[]=[];decoder=new TextDecoder();calls=new Map<any,any>();finish:any=null;done=false;failure:any=null;normal=false;bytes=0;status:any=null;usage_observed=false;
  eof_received=false;consumer_cancelled=false;protocol_error=false;terminal_signal:any=null;connection_state='open';transport_exception:any=null;
@@ -34,8 +34,8 @@ export class Wire {
  complete(x:any){try{const a=JSON.parse(x.args);return !!x.name&&!!x.id&&a!==null&&typeof a==='object'&&!Array.isArray(a);}catch{return false;}}
  safe(){const partial=[...this.calls.values()].some(x=>!this.complete(x));return {stream_ended_normally:this.normal,finish:this.finish,done_sentinel:this.done,failure:this.failure,http_status:this.status,usage_observed:this.usage_observed,eof_received:this.eof_received,consumer_cancelled:this.consumer_cancelled,terminal_signal:this.terminal_signal,transport_exception:this.transport_exception,timeout_watchdog:this.timeout_watchdog,connection_state:this.connection_state,parser_state:partial?(this.connection_state==='open'?'tool_arguments_streaming':'terminal_incomplete_arguments'):this.normal?'terminal_envelope':'streaming_envelope',tool_calls:[...this.calls.values()].map(x=>({id:x.id,name:typeof x.name==='string'&&/^[\w./:-]{1,64}$/.test(x.name)?x.name:null,structurally_complete:this.complete(x),argument_bytes:x.bytes,execution_began:false}))};}
 }
-const HOLD='DwarfStar infrastructure hold; details are in the local scalar journal.';
-const INTERRUPTED='DwarfStar request interrupted; bounded recovery will inspect current state.';
+const HOLD='DwarfStar Q4 infrastructure hold; details are in the local scalar journal.';
+const INTERRUPTED='DwarfStar Q4 request interrupted; bounded recovery will inspect current state.';
 export function guardedStream(model:any,context:any,options:any={},latency:any,deps:any={}){
  const out=new AssistantMessageEventStream(),wire=new Wire(),originalFetch=options.fetch??deps.fetch??globalThis.fetch;
  const recoveryEnabled=deps.recoveryEnabled!==false,core=deps.lifecycle,request=core?.begin();
@@ -44,10 +44,10 @@ export function guardedStream(model:any,context:any,options:any={},latency:any,d
  const controlledFetch=async(input:any,init:any)=>{
   // Record request configuration without altering messages, payload, or response.
   try {
-   const receipt=process.env.DWARFSTAR_WIRE_RECEIPT;
+   const receipt=process.env.DSQ4_WIRE_RECEIPT;
    if(receipt && typeof init?.body==='string') {
     const payload=JSON.parse(init.body);
-    if(payload.model==='qwen3.8-flash-next') appendFileSync(receipt,JSON.stringify({
+    if(payload.model==='qwen4-35b-a3b') appendFileSync(receipt,JSON.stringify({
      model:payload.model,reasoning_effort:payload.reasoning_effort,chat_template_kwargs:payload.chat_template_kwargs,
      temperature:payload.temperature,top_p:payload.top_p,top_k:payload.top_k,min_p:payload.min_p,
      max_tokens:payload.max_tokens,max_completion_tokens:payload.max_completion_tokens,
@@ -57,7 +57,7 @@ export function guardedStream(model:any,context:any,options:any={},latency:any,d
   } catch {}
   // Opt-in test aid: save complete request bodies for exact replay. Off unless the directory is named.
   try {
-   const dump=process.env.DWARFSTAR_WIRE_DUMP_DIR;
+   const dump=process.env.DSQ4_WIRE_DUMP_DIR;
    if(dump && typeof init?.body==='string') writeFileSync(dump+'/request-'+Date.now()+'-'+Math.random().toString(36).slice(2,8)+'.json',init.body,{mode:0o600});
   } catch {}
 
@@ -133,7 +133,7 @@ export function guardedStream(model:any,context:any,options:any={},latency:any,d
    terminal=true;const m=e.type==='done'?e.message:e.error,kind=settle(m);
    if(recoveryEnabled&&['MODEL_STREAM_INTERRUPTED','TOOL_SCHEMA_ERROR','RUNTIME_PROCESS_ERROR'].includes(kind)){
     const raw=[...wire.calls.values()];let index=0;const content=m.content.filter((b:any)=>b.type!=='toolCall'||(raw[index]?wire.complete(raw[index++]):true));
-    const message=kind==='RUNTIME_PROCESS_ERROR'?HOLD:kind==='TOOL_SCHEMA_ERROR'?'DwarfStar tool arguments were incomplete at terminal completion.':INTERRUPTED;
+    const message=kind==='RUNTIME_PROCESS_ERROR'?HOLD:kind==='TOOL_SCHEMA_ERROR'?'DwarfStar Q4 tool arguments were incomplete at terminal completion.':INTERRUPTED;
     event(kind==='RUNTIME_PROCESS_ERROR'?'infrastructure_hold':kind==='TOOL_SCHEMA_ERROR'?'tool_schema_error':'terminal_interruption',{condition:kind==='RUNTIME_PROCESS_ERROR'?'explicit runtime failure':'provider terminal failure',classification:kind,...wire.safe()});
     out.push({type:'error',reason:'error',error:{...m,api:model.api,content,stopReason:'error',errorId:0,errorStatus:undefined,errorClassificationMessage:message,errorMessage:message}});
    }else out.push(e.type==='done'?{...e,message:{...m,api:model.api}}:{...e,error:{...m,api:model.api}});
@@ -147,4 +147,4 @@ export function guardedStream(model:any,context:any,options:any={},latency:any,d
  }})();return out;
 }
 function empty(model:any,stopReason:string){return {role:'assistant',api:model.api,provider:model.provider,model:model.id,content:[],usage:{input:0,output:0,cacheRead:0,cacheWrite:0,totalTokens:0,cost:{input:0,output:0,cacheRead:0,cacheWrite:0,total:0}},stopReason,errorMessage:INTERRUPTED,errorClassificationMessage:INTERRUPTED,errorId:0,timestamp:Date.now()};}
-function holdResponse(){return new Response(JSON.stringify({error:{message:HOLD,type:'dwarfstar_infrastructure_hold'}}),{status:400,headers:{'content-type':'application/json'}});}
+function holdResponse(){return new Response(JSON.stringify({error:{message:HOLD,type:'dsq4_infrastructure_hold'}}),{status:400,headers:{'content-type':'application/json'}});}

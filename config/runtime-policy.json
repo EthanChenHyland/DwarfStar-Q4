@@ -1,11 +1,11 @@
 {
   "schema": 1,
-  "version": "2026.11.5",
-  "description": "The one runtime policy every DwarfStar model uses. A model file in config/models may override a model_defaults key only with a reason in its override_reasons; repeating a default is rejected.",
+  "version": "q4.0.1",
+  "description": "DwarfStar Q4's runtime policy (one model: Qwen4-35B-A3B). A model file may override a model_defaults key only with a reason in its override_reasons; repeating a default is rejected. Nothing here is validated until Q4 measures it (M2-M4).",
   "model_defaults": {
-    "runtime": "splash-m1-1.6.1-ds3-gpu-telemetry",
+    "runtime": "splash-m1-1.7.7-m1",
     "context": 131072,
-    "max_output": 81920,
+    "max_output": 65536,
     "sampling": {
       "temperature": 1.0,
       "top_p": 0.95,
@@ -15,44 +15,50 @@
     "cache": {
       "k_cache_dtype": "INT8",
       "v_cache_dtype": "INT8",
-      "kv_bytes_per_token": 13248,
-      "policy": "Splash-m1's symmetric INT8 KV cache (per-token-head F32 scales), 32-token pages, a prefix cache in memory, and long requests' KV spilled to the SSD cache (<cache>/splash-kv)"
+      "kv_bytes_per_token": 11040,
+      "kv_bytes_per_token_source": "Phase 0 estimate: 10 full-attention layers x 1104 B (production's INT8 per-layer figure); replaced by Splash's /status plan at M4",
+      "policy": "Splash-m1's INT8 KV cache with prefix reuse; long requests' KV spills to a transient per-process SSD cache"
     },
-    "capabilities": [
-      "acp",
-      "full_auto",
-      "native_tool_calls",
-      "workspace",
-      "shell",
-      "browser",
-      "computer_use",
-      "vision",
-      "speculative_decoding",
-      "compaction",
-      "recovery",
-      "telemetry",
-      "chats"
-    ],
+    "capabilities": [],
     "agent": {
-      "policy": "Scope v1 only",
-      "prompt": "prompts/scope-first-system-prompt.md",
+      "policy": "inherited from DwarfStar 1.1.1; unvalidated on Qwen4",
+      "prompt": "prompts/agent-system-prompt.md",
       "prompt_mode": "template",
       "features": {
         "recovery_enabled": false,
         "tool_result_hygiene_enabled": false,
         "finish_nudge_enabled": false
       }
+    },
+    "planned_capabilities": [
+      "acp",
+      "full_auto",
+      "native_tool_calls",
+      "workspace",
+      "shell",
+      "browser",
+      "compaction",
+      "recovery",
+      "chats"
+    ],
+    "capability_status": {
+      "text_generation": "unvalidated (M2-M3)",
+      "reasoning": "unvalidated (M7); one planned effort",
+      "vision": "disabled (M10)",
+      "speculative_decoding": "unconfigured (M9); production DwarfStar's draft model is incompatible and never used",
+      "context": "131072 planned, unvalidated; 1M not advertised",
+      "telemetry": "request metrics only once a runtime exists; router, expert, PLE and draft detail unavailable"
     }
   },
   "runtime": {
-    "binding": "127.0.0.1 only; one port per model",
-    "engine": "Splash-m1 1.6.1-m1 with DwarfStar's patches (splash-m1-1.6.1-ds3-gpu-telemetry): Apple7 Metal kernels, exact BF16 planes, advanced telemetry with GPU router aggregates",
-    "weights": "the split GGUF prepared at start into Metal images; routed experts resident; the PLE table streamed from the SSD",
-    "gpu_offload": "full: every layer, the draft model and the vision projector run on the Metal GPU",
-    "speculative": "DFlash2 draft model; every drafted token is verified by the target model",
-    "vision": "BF16 projector loaded at start and resident",
-    "batch": "one model at a time; Splash schedules prefill and decode itself",
-    "telemetry": "request metrics and the memory plan from the runtime's /status; no per-token router, PLE or draft detail",
+    "binding": "127.0.0.1 only; model port 8130",
+    "engine": "Splash-m1 1.7.7-m1 (paperniuk/splash @ cfffd2a), stock: no DwarfStar patches. Not installed yet (M1/M2).",
+    "weights": "a published split GGUF (part 2 = the n-gram/PLE table, streamed from SSD); not installed yet",
+    "gpu_offload": "full Metal offload (to be measured)",
+    "speculative": "unconfigured",
+    "vision": "disabled (--language-only)",
+    "batch": "one model at a time",
+    "telemetry": "request metrics and the memory plan from the runtime's /status once installed; nothing else",
     "logging": "one server log per start in <logs>/<model>/ (newest 10 kept); lifecycle journal <logs>/lifecycle.jsonl"
   },
   "lifecycle": {

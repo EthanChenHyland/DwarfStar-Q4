@@ -7,7 +7,7 @@ Checks:
   artifact   model weights, checkpoints, archives, databases or backups by extension
   secret     private keys, API tokens and credential-shaped assignments
   home       a literal home-directory path (/Users/<name>/ or /home/<name>/) in a text file
-  chat       Workstation chat records or DwarfStar backups
+  chat       Workstation chat records or DwarfStar Q4 backups
 
 A line containing "hygiene: allow" is exempt: the marker is the review record, visible where the exemption is.
 """
@@ -32,7 +32,7 @@ SECRETS = [
     ("credential assignment", re.compile(r"(?i)\b(?:api[_-]?key|secret|password|passwd|token)\b\s*[:=]\s*['\"][A-Za-z0-9/+_.-]{20,}['\"]")),
 ]
 HOME_PATH = re.compile(r"/(?:Users|home)/(?!<|\{|\$|name\b|you\b|me\b|user\b|USER\b|runner\b)[A-Za-z0-9._-]+/")
-CHAT = re.compile(r"(^|/)chats/c\d{14}-[0-9a-f]{6}/|DwarfStar-Backup-\d{8}-\d{6}")
+CHAT = re.compile(r"(^|/)chats/c\d{14}-[0-9a-f]{6}/|(?:DwarfStarQ4|DwarfStar)-Backup-\d{8}-\d{6}")
 # Lines that document these patterns rather than contain them.
 SELF = {"scripts/validate/repo_hygiene.py", "tests/test_repo_hygiene.py"}
 

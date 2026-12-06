@@ -1,4 +1,4 @@
-/** Direct DwarfStar-owned MCP connection using the installed OMP MCP transport.
+/** Direct DwarfStar Q4-owned MCP connection using the installed OMP MCP transport.
  * No Pi subprocess/config/import. Live discovery supplies every tool schema.
  */
 import {readFileSync,writeFileSync,renameSync,mkdirSync,appendFileSync} from 'node:fs';
@@ -9,11 +9,11 @@ import {MCPTool} from './vendor/omp/pi-coding-agent/src/mcp/tool-bridge.ts';
 import {imageFacts} from './image-content.ts';
 import {HOME,PY,PYENV} from './paths.ts';
 const STATENAME='vision-kimicu.json';
-function scalar(event:string,facts:any={}){try{const path=process.env.DWARFSTAR_LATENCY_FILE;if(path){appendFileSync(path,JSON.stringify({schema:1,event,timestamp:Date.now()/1000,...facts})+'\n',{mode:0o600});}}catch{}}
+function scalar(event:string,facts:any={}){try{const path=process.env.DSQ4_LATENCY_FILE;if(path){appendFileSync(path,JSON.stringify({schema:1,event,timestamp:Date.now()/1000,...facts})+'\n',{mode:0o600});}}catch{}}
 function registerOwnedChildren(){
- const key=process.env.DWARFSTAR_TASK_ID;if(!key)return;
+ const key=process.env.DSQ4_TASK_ID;if(!key)return;
  const script=`import sys,subprocess,json
-sys.path.insert(0,sys.argv[1]);import dwarfstar.task_infrastructure as i
+sys.path.insert(0,sys.argv[1]);import dsq4.task_infrastructure as i
 pid=int(sys.argv[2]);key=sys.argv[3];parent=i.fingerprint(pid);rows=[]
 for line in subprocess.check_output(['/bin/ps','-axo','pid=,ppid=,command='],text=True).splitlines():
  v=line.strip().split(None,2)
@@ -35,7 +35,7 @@ export default async function installKimiCU(pi:any, dependencies:any={}){
   const started=performance.now();
   connection=await connect(config.name,{type:'stdio',command:config.command,args:config.args,timeout:30000});
   const owned=own();const definitions=await discover(connection);
-  status={...status,connected:true,tool_count:definitions.length,discovery_ms:performance.now()-started,owned_processes:owned,tools:definitions,transport:'stdio directly from DwarfStar; no Pi',image_content:'typed image blocks; no textual base64',image_session_save:'Native image-conditioned disk KV save remains unsupported; ACP transcript can retain typed images; replay re-encodes images.'};publish();scalar('kimicu_connected',{tool_count:definitions.length,discovery_ms:status.discovery_ms});
+  status={...status,connected:true,tool_count:definitions.length,discovery_ms:performance.now()-started,owned_processes:owned,tools:definitions,transport:'stdio directly from DwarfStar Q4; no Pi',image_content:'typed image blocks; no textual base64',image_session_save:'Native image-conditioned disk KV save remains unsupported; ACP transcript can retain typed images; replay re-encodes images.'};publish();scalar('kimicu_connected',{tool_count:definitions.length,discovery_ms:status.discovery_ms});
   for(const native of bridge(connection,definitions)){
    pi.registerTool({name:native.name,label:native.label,description:native.description,parameters:native.parameters,strict:false,loadMode:'essential',approval:'exec',mcpServerName:config.name,mcpToolName:native.mcpToolName,
     async execute(id:string,params:any,signal:any,onUpdate:any,ctx:any){

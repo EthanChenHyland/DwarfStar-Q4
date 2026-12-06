@@ -6,9 +6,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from dwarfstar import seal
+from dsq4 import seal
 
-FILES = {"src/dwarfstar/service.py": "a1", "config/profiles.json": "b1", "docs/WORKSTATION.md": "c1", "tests/test_x.py": "d1",
+FILES = {"src/dsq4/service.py": "a1", "config/profiles.json": "b1", "docs/WORKSTATION.md": "c1", "tests/test_x.py": "d1",
          "README.md": "e1", "app/workstation/web/app.js": "f1"}
 
 
@@ -19,9 +19,9 @@ def built(files: dict, tree: str = "tree-1", commit: str = "commit-1") -> tuple[
         "repository": {"tree": tree, "product_sha256": seal.text_sha(product), "baseline_sha256": seal.text_sha(files), "dirty": False,
                        "metadata": {"commit": commit, "branch": "main", "tag": None}},
         "schemas": {"seal": seal.SCHEMA, "data.chat": 2},
-        "catalog": {"default_profile": "scope-low"}, "launchers": {"l": 1}, "telemetry": {"t": 1}, "benchmark_index_sha256": "bench",
+        "catalog": {"default_profile": "qwen4-high"}, "launchers": {"l": 1}, "telemetry": {"t": 1},
         "workstation": {"executable_sha256": "app"}, "editor": {"installed_matches": True},
-        "models": {"scope": {k: k for k in ("assets", "runtime_binary_sha256", "shader_set_sha256", "adapter_sha256", "context", "cache",
+        "models": {"qwen4": {k: k for k in ("assets", "runtime_binary_sha256", "shader_set_sha256", "adapter_sha256", "context", "cache",
                                            "generated_config_sha256", "source", "overrides")} | {"generated_config_drift": []}},
     }
     return current, {"tracked_files": files}
@@ -49,9 +49,9 @@ class SealTests(unittest.TestCase):
             return seal.verify()
 
     def test_classification(self):
-        self.assertTrue(seal.is_product("src/dwarfstar/service.py"))
+        self.assertTrue(seal.is_product("src/dsq4/service.py"))
         self.assertTrue(seal.is_product("backends/splash-m1/patches/telemetry/0004-telemetry-server.patch"))
-        for name in ("docs/WORKSTATION.md", "tests/test_seal.py", "README.md", ".github/workflows/ci.yml", "research/benchmark-index.json",
+        for name in ("docs/WORKSTATION.md", "tests/test_seal.py", "README.md", ".github/workflows/ci.yml", 
                      "ADVANCED-TELEMETRY-REPORT.md"):
             self.assertFalse(seal.is_product(name), name)
 
@@ -76,11 +76,11 @@ class SealTests(unittest.TestCase):
     def test_product_differences_fail_and_are_named(self):
         recorded, _ = built(FILES)
         self.write(recorded, FILES)
-        later = {k: v for k, v in FILES.items() if k != "config/profiles.json"} | {"src/dwarfstar/service.py": "a2", "src/dwarfstar/new.py": "n"}
+        later = {k: v for k, v in FILES.items() if k != "config/profiles.json"} | {"src/dsq4/service.py": "a2", "src/dsq4/new.py": "n"}
         result = self.verify(later)
         self.assertFalse(result["ok"])
         problem = next(p for p in result["problems"] if "product files" in p)
-        for expected in ("changed: src/dwarfstar/service.py", "added: src/dwarfstar/new.py", "removed: config/profiles.json"):
+        for expected in ("changed: src/dsq4/service.py", "added: src/dsq4/new.py", "removed: config/profiles.json"):
             self.assertIn(expected, problem)
 
     def test_same_tree_on_another_commit_verifies(self):
@@ -100,7 +100,7 @@ class SealTests(unittest.TestCase):
         result = self.verify({**FILES, "docs/REPORT.md": "r"})
         self.assertTrue(result["ok"], result)  # the failure the old seal raised for a later report is now a note
         self.assertEqual(result["seal_schema"], 1)
-        self.assertFalse(self.verify({**FILES, "src/dwarfstar/service.py": "zz"})["ok"])
+        self.assertFalse(self.verify({**FILES, "src/dsq4/service.py": "zz"})["ok"])
 
     def test_a_newer_seal_is_refused(self):
         recorded, _ = built(FILES)
@@ -108,7 +108,7 @@ class SealTests(unittest.TestCase):
         self.write(recorded, FILES)
         result = self.verify(FILES)
         self.assertFalse(result["ok"])
-        self.assertIn("newer DwarfStar", result["problems"][0])
+        self.assertIn("newer DwarfStar Q4", result["problems"][0])
 
     def test_writing_a_seal_prints_its_summary(self):
         import contextlib

@@ -8,13 +8,13 @@ export function installEfficiency(pi:any,l:any,options:any={}){
  const flags=infrastructureSettings(options.settings),clock=options.clock??l.clock,wall=options.wall??l.wall,core=l.control;
  // Only newly loaded ACP extensions set this marker. Already-running ACP children
  // keep legacy browser output even though the shared helper source was updated.
- if(!options.noProcessMarker)process.env.DWARFSTAR_HARNESS_EFFICIENCY=flags.tool_result_hygiene_enabled===true||flags.finish_nudge_enabled===true?'1':'0';
+ if(!options.noProcessMarker)process.env.DSQ4_HARNESS_EFFICIENCY=flags.tool_result_hygiene_enabled===true||flags.finish_nudge_enabled===true?'1':'0';
  let task:any=null,nudge=new FinishNudge(),pending:string|null=null,sequence=0,benchmark:any=null;
  const event=(type:string,data:any={})=>observe(()=>l.event(type,{task_id:task?.id??null,...data}));
  // Each observer call is isolated from shaping, nudge decisions and persistence.
  const passive=(method:string,...args:any[])=>{if(!benchmark)return;try{return observePromise(benchmark[method](...args));}catch{event('benchmark_collection_error',{component:method,control_action:'none'});}};
  const observePromise=(value:any)=>{if(value?.catch)value.catch(()=>event('benchmark_collection_error',{component:'persistence',control_action:'none'}));return value;};
- const persist=options.persist??((summary:any)=>{const path=(options.env??process.env).DWARFSTAR_LATENCY_FILE;if(path)appendFileSync(path,JSON.stringify({schema:2,event:'task_summary',timestamp:wall(),session_id:summary.session_id,task_id:summary.task_id,summary})+'\n',{mode:0o600});});
+ const persist=options.persist??((summary:any)=>{const path=(options.env??process.env).DSQ4_LATENCY_FILE;if(path)appendFileSync(path,JSON.stringify({schema:2,event:'task_summary',timestamp:wall(),session_id:summary.session_id,task_id:summary.task_id,summary})+'\n',{mode:0o600});});
  const finish=(outcome:string)=>{
   if(!task||task.ended)return;task.ended=true;
   if(task.reasoningStart!==null){task.longestReasoning=Math.max(task.longestReasoning,clock()-task.reasoningStart);task.reasoningStart=null;}
@@ -30,7 +30,7 @@ export function installEfficiency(pi:any,l:any,options:any={}){
   if(restore)try{
    if(!c.sessionManager.getBranch)throw Error('History unavailable for resumed task');
    for(const entry of [...c.sessionManager.getBranch()].reverse()){
-    if(entry.type==='custom_message'&&entry.customType==='dwarfstar-late-finish'){
+    if(entry.type==='custom_message'&&entry.customType==='dsq4-late-finish'){
      nudge.sent=true;nudge.attempted=true;const stamp=Date.parse(entry.timestamp)/1000;nudge.sentAt=Number.isFinite(stamp)?stamp:null;task.restored=true;
      if(entry.details?.task_id)task.id=entry.details.task_id;break;
     }
@@ -41,7 +41,7 @@ export function installEfficiency(pi:any,l:any,options:any={}){
    }
   }catch{nudge.attempted=true;task.restoreUnavailable=true;event('efficiency_collection_error',{component:'resume_nudge_history_unavailable',control_action:'skip_nudge_only'});}
   benchmark=null;
-  if(flags.benchmark_observability_enabled===true)observe(()=>{const create=options.benchmarkFactory??((t:any,f:any,o:any)=>new BenchmarkObserver(t,f,o));benchmark=create(task,flags,{path:(options.env??process.env).DWARFSTAR_LATENCY_FILE,event,...options.benchmark});});
+  if(flags.benchmark_observability_enabled===true)observe(()=>{const create=options.benchmarkFactory??((t:any,f:any,o:any)=>new BenchmarkObserver(t,f,o));benchmark=create(task,flags,{path:(options.env??process.env).DSQ4_LATENCY_FILE,event,...options.benchmark});});
  };
  const on=(type:string,fn:any)=>pi.on(type,(e:any,c:any)=>{try{return fn(e,c);}catch{event('efficiency_collection_error',{component:type,control_action:'none'});}});
  const listener=(name:string)=>{if(!task||task.ended)return;if(name==='recovery_started')task.recoveries++;if(name==='infrastructure_hold')task.holds++;};
@@ -84,7 +84,7 @@ export function installEfficiency(pi:any,l:any,options:any={}){
   if(!eligible)return;
   // Reserve first: even an uncertain delivery exception must never cause a retry.
   nudge.attempted=true;
-  try{pi.sendMessage({customType:'dwarfstar-late-finish',display:false,content:FINISH_NUDGE,details:{task_id:task.id}},{deliverAs:'aside',triggerTurn:false});nudge.sent=true;nudge.sentAt=wall();event('finish_nudge_sent',{finish_nudge_eligible:true,revision:nudge.revision,validation_receipts:nudge.validations.length});passive('sent',nudge,wall());}
+  try{pi.sendMessage({customType:'dsq4-late-finish',display:false,content:FINISH_NUDGE,details:{task_id:task.id}},{deliverAs:'aside',triggerTurn:false});nudge.sent=true;nudge.sentAt=wall();event('finish_nudge_sent',{finish_nudge_eligible:true,revision:nudge.revision,validation_receipts:nudge.validations.length});passive('sent',nudge,wall());}
   catch{passive('deliveryFailed');event('efficiency_collection_error',{component:'finish_nudge_delivery',control_action:'none'});}
  });
  on('agent_end',()=>{if(core?.cancelled)finish('user_cancelled');else if(!l.recovering)finish(core?.request?.status==='NORMAL_COMPLETE'?'completed_turn':'interrupted_or_error');});

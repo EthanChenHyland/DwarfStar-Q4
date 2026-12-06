@@ -5,7 +5,7 @@
  * compaction apply. Only reply text and tool-call titles are shown; reasoning is never displayed. */
 "use strict";
 (function () {
-  const D = window.DwarfStar, S = D.S, esc = D.esc;
+  const D = window.DwarfStarQ4, S = D.S, esc = D.esc;
   const C = { mounted: false, root: null, list: [], tags: [], filter: "recent", tag: null, query: "", current: null, chat: null, progress: null,
               poll: 0, renaming: false, tagging: false, confirmDelete: 0, searchTimer: 0, startedModel: null, selecting: false, selected: new Set(),
               restored: false, folder: null, folders: [], unfiled: 0, collapsed: new Set(), folderEdit: null };
@@ -17,7 +17,7 @@
     if (s < 86400) return Math.round(s / 3600) + " h ago";
     return new Date(t * 1000).toLocaleDateString();
   };
-  const profileName = (id) => (S.catalog.profiles.find((p) => p.id === id)?.label || id).replace("DwarfStar ", "");
+  const profileName = (id) => (S.catalog.profiles.find((p) => p.id === id)?.label || id).replace("DwarfStar Q4 ", "");
   const tone = (model) => D.TONE[model] || "var(--accent)";
 
   const PIN = '<svg class="chat-mark" viewBox="0 0 16 16" aria-label="Pinned"><path d="M6 2.5h4l-.5 4 2 2v1h-7v-1l2-2zM8 9.5V14"/></svg>';
@@ -38,7 +38,7 @@
               <button class="chip selected" data-filter="recent" role="tab">Recent</button>
               <button class="chip" data-filter="starred" role="tab">Starred</button>
               <button class="chip" data-filter="archived" role="tab">Archived</button>
-              <button class="chip" data-filter="zed" role="tab" title="DwarfStar threads in Zed's agent panel">Zed</button>
+              <button class="chip" data-filter="zed" role="tab" title="DwarfStar Q4 threads in Zed's agent panel">Zed</button>
             </div>
             <nav class="chat-folders" id="chat-folders" aria-label="Folders"></nav>
             <div class="chat-tags" id="chat-tags"></div>
@@ -123,11 +123,11 @@
         loadList(); renderBulk();
       };
       // drag a chat onto a folder to move it (the menu's Move to folder… does the same)
-      r.ondragover = (event) => { if (event.dataTransfer.types.includes("text/x-dwarfstar-chat")) { event.preventDefault(); r.classList.add("drop"); } };
+      r.ondragover = (event) => { if (event.dataTransfer.types.includes("text/x-dsq4-chat")) { event.preventDefault(); r.classList.add("drop"); } };
       r.ondragleave = () => r.classList.remove("drop");
       r.ondrop = (event) => {
         event.preventDefault(); r.classList.remove("drop");
-        const id = event.dataTransfer.getData("text/x-dwarfstar-chat");
+        const id = event.dataTransfer.getData("text/x-dsq4-chat");
         if (id) moveChats([id], r.dataset.folder === "unfiled" || !r.dataset.folder ? null : r.dataset.folder);
       };
     });
@@ -219,13 +219,13 @@
     C.tags = [];
     renderTags();
     const node = C.root.querySelector("#chat-list");
-    if (!C.zed.length) { node.innerHTML = `<li class="chat-empty muted small">${result.ok ? "No DwarfStar threads in Zed." : esc(result.error)}</li>`; return; }
+    if (!C.zed.length) { node.innerHTML = `<li class="chat-empty muted small">${result.ok ? "No DwarfStar Q4 threads in Zed." : esc(result.error)}</li>`; return; }
     const action = (t) => t.chat ? `<button class="ghost small-button" data-open="${esc(t.chat)}">Open chat</button>`
       : t.state === "continuable" ? `<button class="ghost small-button" data-link="${esc(t.session_id)}">Continue here</button>`
       : t.state === "readable" ? `<button class="ghost small-button" data-read="${esc(t.session_id)}">Read</button>` : "";
     node.innerHTML = C.zed.map((t) => `<li><div class="chat-item zed-thread" title="${esc(t.why)}">
         <span class="chat-item-title">${esc(t.title)}</span>
-        <span class="chat-item-meta"><i></i>${esc(t.agent.replace("DwarfStar ", ""))} · ${esc(t.state)}${t.archived_workspace ? " · archived workspace" : ""}</span>
+        <span class="chat-item-meta"><i></i>${esc(t.agent.replace("DwarfStar Q4 ", ""))} · ${esc(t.state)}${t.archived_workspace ? " · archived workspace" : ""}</span>
         <span class="row small">${action(t)}</span></div></li>`).join("");
     node.querySelectorAll("[data-open]").forEach((b) => b.onclick = () => openChat(b.dataset.open, true));
     node.querySelectorAll("[data-link]").forEach((b) => b.onclick = async () => {
@@ -260,7 +260,7 @@
         <span class="chat-item-title">${esc(c.title)}${c.pinned ? PIN : ""}${c.starred ? STAR : ""}</span>
         <span class="chat-item-meta"><i></i>${C.query && c.folder && folderPath(c.folder) ? esc(folderPath(c.folder)) : esc(profileName(c.profile))} · ${when(c.updated)}${c.shared ? " · Zed" : ""}</span>
       </button></li>`).join("");
-    node.querySelectorAll(".chat-item").forEach((b) => b.ondragstart = (event) => { event.dataTransfer.setData("text/x-dwarfstar-chat", b.dataset.id); event.dataTransfer.effectAllowed = "move"; });
+    node.querySelectorAll(".chat-item").forEach((b) => b.ondragstart = (event) => { event.dataTransfer.setData("text/x-dsq4-chat", b.dataset.id); event.dataTransfer.effectAllowed = "move"; });
     node.querySelectorAll(".chat-item").forEach((b) => b.onclick = () => {
       if (C.selecting) { const box = node.querySelector(`[data-pick="${b.dataset.id}"]`); box.checked = !box.checked; box.onchange(); return; }
       openChat(b.dataset.id, true);
@@ -353,7 +353,7 @@
             <button id="chat-pin">${chat.pinned ? "Unpin" : "Pin to top"}</button>
             <button id="chat-tag">Edit tags</button>
             <button id="chat-move">Move to folder…</button>
-            <button id="chat-zed" title="Open this chat's workspace in Zed; the matching DwarfStar agent lists this conversation in its history">Open in Zed</button>
+            <button id="chat-zed" title="Open this chat's workspace in Zed; the matching DwarfStar Q4 agent lists this conversation in its history">Open in Zed</button>
             <hr>
             <button id="chat-fork" title="Copy this conversation into a new chat; the agent gets the transcript as context">Fork conversation</button>
             <button id="chat-same" title="A new, empty chat with ${esc(profileName(chat.profile))}">New chat, same settings</button>

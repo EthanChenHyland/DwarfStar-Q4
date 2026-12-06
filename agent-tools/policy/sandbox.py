@@ -8,8 +8,8 @@ user's home directory is unreadable except for the tool locations listed here.
 from pathlib import Path
 import json, os, sys
 
-sys.path.insert(0, os.environ.get("DWARFSTAR_HOME", str(Path(__file__).resolve().parents[2])) + "/src")
-from dwarfstar import paths
+sys.path.insert(0, os.environ.get("DSQ4_HOME", str(Path(__file__).resolve().parents[2])) + "/src")
+from dsq4 import paths
 
 
 def sb_quote(x):

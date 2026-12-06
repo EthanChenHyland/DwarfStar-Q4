@@ -20,8 +20,8 @@ function browserComponents(content:any){
 function browserReceipt(e:any){
  if(e.toolName!=='bash'||!browserCommand(String(e.input?.command??''))||e.details?.__synthetic||e.details?.executed===false)return null;
  const out=parse(e.content?.length===1&&e.content[0].type==='text'?e.content[0].text:null),r=parse(out?.output);
- const v=r?.validation??e.details?.dwarfstar_browser_validation;
- return r?.engine==='playwright'&&v?.source==='dwarfstar-browser-validation-v1'?{out,r,v}:null;
+ const v=r?.validation??e.details?.dsq4_browser_validation;
+ return r?.engine==='playwright'&&v?.source==='dsq4-browser-validation-v1'?{out,r,v}:null;
 }
 export function resultCategory(e:any,rule=''){
  const cmd=String(e.input?.command??''),r=browserReceipt(e);
@@ -66,7 +66,7 @@ export class BenchmarkObserver {
   const category=resultCategory(e,shaped?.meta?.rule),s=this.categories[category],raw=contentBytes(e.content??[]),visible=shaped?.result?contentBytes(shaped.result.content??e.content):raw;
   const outer=parse(e.content?.[0]?.text);
   const failed=!!(e.isError||outer?.exit_code!==undefined&&outer.exit_code!==0||/\b(?:FAIL\s|AssertionError|Traceback|error:|failed\s*[:=]\s*[1-9]|[1-9]\d*\s+(?:failed|failures))/i.test(outer?.output??''));
-  const expanded=!!(browserCommand(String(e.input?.command??''))?.full||e.toolName==='read'&&String(e.input?.path??'').split('/').includes('.dwarfstar-tooling-logs'));
+  const expanded=!!(browserCommand(String(e.input?.command??''))?.full||e.toolName==='read'&&String(e.input?.path??'').split('/').includes('.dsq4-tooling-logs'));
   accumulate(s,raw,visible,!!shaped?.result,failed,expanded);
   const receipt=browserReceipt(e);if(!receipt)return;
   const before=browserComponents(e.content),after=browserComponents(shaped?.result?.content??e.content);

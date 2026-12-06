@@ -1,4 +1,4 @@
-/* DwarfStar Workstation user interface.
+/* DwarfStar Q4 user interface.
  * Plain JavaScript, no dependencies, no network access beyond the local service. */
 "use strict";
 
@@ -9,7 +9,7 @@ const S = {
   source: null, connected: false,
   listeners: [],
 };
-const TONE = { scope: "var(--scope)", swift: "var(--swift)", cyber: "var(--cyber)" };
+const TONE = { qwen4: "var(--scope)" };
 const $ = (selector, root = document) => root.querySelector(selector);
 const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -20,7 +20,7 @@ const plain = (value, digits = 1) => value == null || Number.isNaN(value) ? "–
 const ktok = (tokens) => tokens == null ? "–" : Math.round(tokens / 1024) + "K";
 const modelOf = (id) => S.catalog.models.find((m) => m.id === id);
 const profileOf = (model, effort) => S.catalog.profiles.find((p) => p.model === model && p.reasoning_effort === effort);
-const profileLabel = (id) => id ? (S.catalog.profiles.find((p) => p.id === id)?.label || id).replace("DwarfStar ", "") : "";
+const profileLabel = (id) => id ? (S.catalog.profiles.find((p) => p.id === id)?.label || id).replace("DwarfStar Q4 ", "") : "";
 const runningModel = () => (S.state?.running_models || [])[0] || null;
 
 async function api(path, body) {
@@ -94,7 +94,7 @@ function renderNav() {
   const busy = S.state?.lifecycle?.busy;
   const state = running ? S.state.models[running] : null;
   dot.className = "dot " + (busy ? "busy" : running ? (state.healthy ? "ready" : "bad") : "");
-  $("#nav-model").textContent = running ? (profileLabel(S.state.active_profile) || modelOf(running).display_name.replace("DwarfStar ", "")) : "No model running";
+  $("#nav-model").textContent = running ? (profileLabel(S.state.active_profile) || modelOf(running).display_name.replace("DwarfStar Q4 ", "")) : "No model running";
   $("#nav-phase").textContent = busy ? "Switching…" : running ? (state.healthy ? "Ready" : "Not healthy") : (S.connected ? "Offline" : "Connecting…");
 }
 function show(view) {
@@ -113,9 +113,10 @@ function show(view) {
 
 /* -------------------------------------------------------------------- run */
 /* One-line guidance per model; the numbers next to it come from the catalog's measurements. */
-const GUIDE = { scope: "Dependable default for everyday work.", swift: "Fastest decode here; LOW or MEDIUM reasoning.",
-                cyber: "Security-focused and the heaviest; OFF through XHIGH reasoning." };
-const shortName = (text) => String(text || "").replace("DwarfStar ", "");
+const GUIDE = { qwen4: "DwarfStar Q4's only model. Text only; nothing is validated until Q4 measures it." };
+// A model is startable only when its weights and pinned runtime are installed (catalog install_state); in M0 nothing is.
+const installed = (m) => m && m.install_state === "installed";
+const shortName = (text) => String(text || "").replace("DwarfStar Q4 ", "");
 function runningLine() {
   const running = runningModel(), busy = S.state?.lifecycle?.busy;
   if (busy) return `<span class="status busy">Switching…</span>`;
@@ -137,7 +138,7 @@ function renderRun() {
     const measured = S.catalog.details[m.id].measured || {};
     const speed = measured.decode_range_tok_s ? measured.decode_range_tok_s.map((v) => Math.round(v)).join("–") + " tok/s" : "";
     return `<button class="model-card ${m.id === S.model ? "selected" : ""}" style="--tone:${TONE[m.id]}" data-model="${m.id}" aria-pressed="${m.id === S.model}">
-      <div class="name">${esc(shortName(m.display_name))}${running === m.id ? '<span class="badge live">Running</span>' : m.default ? '<span class="badge">Default</span>' : ""}</div>
+      <div class="name">${esc(shortName(m.display_name))}${running === m.id ? '<span class="badge live">Running</span>' : !installed(m) ? '<span class="badge">Not installed</span>' : m.default ? '<span class="badge">Default</span>' : ""}</div>
       <div class="guide">${esc(GUIDE[m.id] || "")}</div>
       <div class="meta">${[speed, m.memory_plan.planned_gib.toFixed(1) + " GiB memory", m.context_label + " context"].filter(Boolean).join(" · ")}</div>
     </button>`;
@@ -149,12 +150,15 @@ function renderRun() {
   const freed = running && !isRunning ? (S.state.requirements?.[running]?.planned_gib || 0) : 0;
   const short = available != null && !isRunning && available + freed < requirement.required_gib;
   const label = shortName(profile.label);
-  const action = isActive
+  const action = !installed(model) && !isRunning
+    ? `<button class="primary" id="launch" disabled title="Qwen4-35B-A3B and its Splash runtime are not installed yet">Not installed</button>`
+    : isActive
     ? `<button class="ghost" id="open-zed">Open in Zed</button><button class="danger" id="stop" ${busy ? "disabled" : ""}>Stop</button>`
     : isRunning
       ? `<button class="primary" id="launch" ${busy ? "disabled" : ""}>${busy ? "Working…" : "Use " + esc(label)}</button><button class="danger" id="stop" ${busy ? "disabled" : ""}>Stop</button>`
       : `<button class="primary" id="launch" ${busy ? "disabled" : ""}>${busy ? "Working…" : (running ? "Switch to " : "Start ") + esc(label)}</button>`;
-  const consequence = isActive ? "This profile is running."
+  const consequence = !installed(model) && !isRunning ? "Not installed: no model weights and no Splash runtime yet. Nothing can be started; installation is a later milestone and is never automatic."
+    : isActive ? "This profile is running."
     : isRunning ? "Same model: changes the reasoning level without a restart."
     : running ? `Stops ${esc(shortName(modelOf(running).display_name))}, then loads ${esc(shortName(model.display_name))} (about ${Math.round(S.catalog.details[S.model].measured?.start_s || 25)} s).`
     : `Loads ${esc(shortName(model.display_name))} in about ${Math.round(S.catalog.details[S.model].measured?.start_s || 25)} s.`;
@@ -183,15 +187,15 @@ function renderRun() {
           <dt>${isRunning ? "Process" : "Endpoint"}</dt><dd class="mono">${isRunning ? "pid " + state.pid + " · " : ""}${esc((state.endpoint || "–").replace("http://", ""))}</dd>
           <dt>Load time</dt><dd>${isRunning && state.load_seconds != null ? state.load_seconds.toFixed(1) + " s" : "–"}</dd>
           <dt>Memory</dt><dd>${requirement.planned_gib.toFixed(1)} GiB planned · start needs ${requirement.required_gib.toFixed(1)} GiB available</dd>
-          <dt>Draft</dt><dd>${esc(model.quantization.speculative || "DFlash2 draft model")}</dd>
+          <dt>Draft</dt><dd>${esc(model.quantization.speculative || "unconfigured")}</dd>
         </dl>
         ${steps ? `<details class="disclosure" style="margin-top:var(--sp-3)"><summary class="small">Last switch</summary><ul class="steps" style="margin-top:6px">${steps}</ul></details>` : ""}
       </div>
       <div class="panel"><h2>Agent</h2>
         <dl class="kv">
           <dt>In Zed</dt><dd>Agent panel → + → <b>${esc(profile.label)}</b></dd>
-          <dt>Launcher</dt><dd class="mono">dwarfstar-acp --profile ${esc(profile.id)}</dd>
-          <dt>Tools</dt><dd>Workspace, shell, browser, computer use, vision</dd>
+          <dt>Launcher</dt><dd class="mono">dsq4-acp --profile ${esc(profile.id)}</dd>
+          <dt>Tools</dt><dd>Workspace, shell, browser (vision disabled)</dd>
           <dt>Tool approval</dt><dd><b>${esc(permissions.label || "–")}</b> · <a href="#settings" id="run-approval">Change</a></dd>
         </dl>
         <p class="muted small" style="margin:var(--sp-3) 0 0">Each reasoning level is its own agent entry; choosing another level here does not restart the model.</p>
@@ -240,15 +244,15 @@ function stageBar() {
 function switchSummary(profile, running, requirement, available, freed) {
   const answering = (S.state.answering_chats || []).length;
   const runningLabel = running ? (profileLabel(S.state.active_profile) || modelOf(running).display_name) : null;
-  return `<div class="notice switch-summary" style="margin-top:14px"><b>Before switching to ${esc(profile.label.replace("DwarfStar ", ""))}</b>
-    <ul>${running && running !== S.model ? `<li>${esc(runningLabel.replace("DwarfStar ", ""))} will be stopped (pid ${S.state.models[running].pid}); Zed sessions on it lose their model until you switch back.</li>` : ""}
+  return `<div class="notice switch-summary" style="margin-top:14px"><b>Before switching to ${esc(profile.label.replace("DwarfStar Q4 ", ""))}</b>
+    <ul>${running && running !== S.model ? `<li>${esc(runningLabel.replace("DwarfStar Q4 ", ""))} will be stopped (pid ${S.state.models[running].pid}); Zed sessions on it lose their model until you switch back.</li>` : ""}
       ${answering ? `<li>${answering} chat${answering === 1 ? " is" : "s are"} still answering and will be interrupted.</li>` : ""}
       <li>Needs ${requirement.required_gib.toFixed(1)} GiB available${available != null ? `; ${(available + freed).toFixed(1)} GiB will be` : ""}.</li></ul>
     <div class="row"><button class="primary small-button" id="switch-confirm">Switch now</button><button class="ghost small-button" id="switch-cancel">Cancel</button></div></div>`;
 }
 /* The reasoning level last used with each model is remembered on this Mac. */
-function rememberEffort() { try { const all = JSON.parse(localStorage.getItem("dwarfstar.effort") || "{}"); all[S.model] = S.effort; localStorage.setItem("dwarfstar.effort", JSON.stringify(all)); } catch {} }
-function rememberedEffort(id) { try { return JSON.parse(localStorage.getItem("dwarfstar.effort") || "{}")[id]; } catch { return null; } }
+function rememberEffort() { try { const all = JSON.parse(localStorage.getItem("dsq4.effort") || "{}"); all[S.model] = S.effort; localStorage.setItem("dsq4.effort", JSON.stringify(all)); } catch {} }
+function rememberedEffort(id) { try { return JSON.parse(localStorage.getItem("dsq4.effort") || "{}")[id]; } catch { return null; } }
 function selectModel(id) {
   S.model = id; S.pendingSwitch = null;
   const efforts = modelOf(id).reasoning_efforts, remembered = rememberedEffort(id);
@@ -276,7 +280,7 @@ async function lifecycle(path, body) {
       }
     }
   } catch {
-    toast("Lost contact with the DwarfStar service; showing its current state.");
+    toast("Lost contact with the DwarfStar Q4 service; showing its current state.");
   } finally { S.busy = false; S.renderedKey = null; await refreshState(); refreshLiveSoon(); }
 }
 function fmtDuration(seconds) { const s = Math.round(seconds); return s < 90 ? s + " s" : s < 5400 ? Math.round(s / 60) + " min" : (s / 3600).toFixed(1) + " h"; }
@@ -495,19 +499,19 @@ function renderSettings() {
         <button class="ghost small-button" id="full-auto-no">Cancel</button></div></div>` : ""}
     </div>
     <div class="panel section"><h2>Zed</h2>
-      <dl class="kv"><dt>Agent entries</dt><dd>${S.catalog.profiles.length} DwarfStar agents, one per model and reasoning level, launched with <span class="mono">bin/dwarfstar-acp</span></dd>
-        <dt>Install or update</dt><dd class="mono">bin/dwarfstar zed --apply</dd>
-        <dt>Shared conversations</dt><dd>Chats → Zed lists DwarfStar threads from Zed; a chat's menu has Open in Zed. One client writes to a conversation at a time.</dd></dl>
+      <dl class="kv"><dt>Agent entries</dt><dd>${S.catalog.profiles.length} DwarfStar Q4 agents, one per model and reasoning level, launched with <span class="mono">bin/dsq4-acp</span></dd>
+        <dt>Install or update</dt><dd class="mono">bin/dsq4 zed --apply</dd>
+        <dt>Shared conversations</dt><dd>Chats → Zed lists DwarfStar Q4 threads from Zed; a chat's menu has Open in Zed. One client writes to a conversation at a time.</dd></dl>
     </div>
     <div class="panel section about"><h2>About</h2>
       <div class="row about-row">${PRODUCT_MARK}
-        <div><b>DwarfStar Workstation</b> <span class="muted">${esc(S.version?.dwarfstar || "")}</span>
-          <div class="small muted">Local inference on Apple Silicon: three models on one Splash runtime (${esc(S.version?.runtime || "…")})${S.version?.revision ? `, build ${esc(S.version.revision)}` : ""}.</div>
-          <div class="small faint">MIT License · <a href="https://github.com/EthanChenHyland/DwarfStar" rel="noopener">github.com/EthanChenHyland/DwarfStar</a></div></div></div>
+        <div><b>DwarfStar Q4</b> <span class="muted">${esc(S.version?.dsq4 || "")}</span>
+          <div class="small muted">Local inference on Apple Silicon: one model (Qwen4-35B-A3B) on a pinned Splash runtime (${esc(S.version?.runtime || "…")})${S.version?.revision ? `, build ${esc(S.version.revision)}` : ""}.</div>
+          <div class="small faint">MIT License · <a href="https://github.com/EthanChenHyland/DwarfStar Q4" rel="noopener">github.com/EthanChenHyland/DwarfStar Q4</a></div></div></div>
     </div>
     <div class="panel section"><h2>Data</h2>
       ${roots ? `<dl class="kv">${roots.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="mono small">${esc(v)}</dd>`).join("")}</dl>` : `<span class="muted">Loading…</span>`}
-      <p class="faint small" style="margin:var(--sp-3) 0 0">Disk use and safe cleanup: <span class="mono">bin/dwarfstar storage</span> and <span class="mono">bin/dwarfstar cache clean</span> (dry run unless --apply).</p>
+      <p class="faint small" style="margin:var(--sp-3) 0 0">Disk use and safe cleanup: <span class="mono">bin/dsq4 storage</span> and <span class="mono">bin/dsq4 cache clean</span> (dry run unless --apply).</p>
     </div>
     <div class="panel section"><h2>Deleted chats</h2>
       <div class="row small" id="trash-row"><span class="muted">${S.trash ? (S.trash.chats ? `${S.trash.chats} deleted chat${S.trash.chats === 1 ? "" : "s"} (${(S.trash.bytes / 2 ** 20).toFixed(1)} MB), kept until you empty the trash. Nothing is removed on a timer.` : "The chat trash is empty.") : "Loading…"}</span>
@@ -573,5 +577,5 @@ async function firstRun(requested) {
   banner.querySelector("button").onclick = () => window.Setup?.open();
   $("#main").prepend(banner);
 }
-window.DwarfStar = { S, api, esc, modelOf, runningModel, TONE, show, toast, gib, runningLine, liveModeSwitch, bindLiveModes, profileLabel };
+window.DwarfStarQ4 = { S, api, esc, modelOf, runningModel, TONE, show, toast, gib, runningLine, liveModeSwitch, bindLiveModes, profileLabel };
 boot();

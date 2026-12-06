@@ -2,7 +2,7 @@
  * arrows to move, Enter to run, Esc to close. Switching from here goes through the same pre-switch summary. */
 "use strict";
 (function () {
-  const D = window.DwarfStar, S = D.S, esc = D.esc;
+  const D = window.DwarfStarQ4, S = D.S, esc = D.esc;
   let node = null, items = [], index = 0;
 
   function commands() {
@@ -14,8 +14,8 @@
       ...(chat ? [{ group: "Chat", label: "Open this chat in Zed", run: () => document.querySelector("#chat-zed")?.click() }] : []),
     ];
     const profiles = (S.catalog?.profiles || []).map((p) => ({
-      group: "Model", label: (p.id === active ? "Running: " : running === p.model ? "Switch reasoning: " : running ? "Switch to " : "Start ") + p.label.replace("DwarfStar ", ""),
-      hint: p.id === active ? "active" : running === p.model ? "no restart" : running ? "stops " + D.modelOf(running).display_name.replace("DwarfStar ", "") : "",
+      group: "Model", label: (p.id === active ? "Running: " : running === p.model ? "Switch reasoning: " : running ? "Switch to " : "Start ") + p.label.replace("DwarfStar Q4 ", ""),
+      hint: p.id === active ? "active" : running === p.model ? "no restart" : running ? "stops " + D.modelOf(running).display_name.replace("DwarfStar Q4 ", "") : "",
       disabled: p.id === active,
       run: () => { S.model = p.model; S.effort = p.reasoning_effort; D.show("run"); document.querySelector("#launch")?.click(); },
     }));

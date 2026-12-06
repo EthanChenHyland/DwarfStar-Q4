@@ -31,8 +31,8 @@ export async function launchBrowser({engine='playwright',headed=false,viewport={
     // Record exact profile/PID ancestry in the existing host task registry.
     // Failure is an observability warning, never a reason to switch user profiles.
     let ownership={ok:false,error:'No registered task owner'};
-    if(process.env.DWARFSTAR_TASK_ID){
-      try{const r=spawnSync(process.env.DWARFSTAR_PYTHON??'python3',['-B','-m','dwarfstar.browser_ownership'],{input:JSON.stringify({task_id:process.env.DWARFSTAR_TASK_ID,parent:process.pid,profile,engine,headed}),env:process.env,encoding:'utf8',timeout:12000,maxBuffer:262144});ownership=JSON.parse(r.stdout||'{}');}catch(e){ownership={ok:false,error:String(e)};}
+    if(process.env.DSQ4_TASK_ID){
+      try{const r=spawnSync(process.env.DSQ4_PYTHON??'python3',['-B','-m','dsq4.browser_ownership'],{input:JSON.stringify({task_id:process.env.DSQ4_TASK_ID,parent:process.pid,profile,engine,headed}),env:process.env,encoding:'utf8',timeout:12000,maxBuffer:262144});ownership=JSON.parse(r.stdout||'{}');}catch(e){ownership={ok:false,error:String(e)};}
     }
     let closed=false;
     const close=async()=>{if(closed)return;closed=true;try{await (context??browser).close();}finally{rmSync(profile,{recursive:true,force:true});}};
@@ -40,7 +40,7 @@ export async function launchBrowser({engine='playwright',headed=false,viewport={
   }catch(error){try{await (context??browser)?.close();}finally{rmSync(profile,{recursive:true,force:true});}throw error;}
 }
 export function capture(page){
-  const enhanced=process.env.DWARFSTAR_HARNESS_EFFICIENCY==='1';
+  const enhanced=process.env.DSQ4_HARNESS_EFFICIENCY==='1';
   const optional=fn=>{try{return fn();}catch{return undefined;}};
   const events={console:[],pageErrors:[],failedRequests:[],responses:[],...(enhanced?{dropped:{console:0,pageErrors:0,failedRequests:0,responses:0}}:{})};
   // Bounded metadata only: no cookies, authorization headers or response bodies.
@@ -52,7 +52,7 @@ export function capture(page){
   return events;
 }
 export function workspacePath(path){
-  const root=realpathSync(process.env.DWARFSTAR_WORKSPACE??process.cwd());const target=resolve(root,path);
+  const root=realpathSync(process.env.DSQ4_WORKSPACE??process.cwd());const target=resolve(root,path);
   if(target!==root&&!target.startsWith(root+'/'))throw new Error('Artifact/input must be in current workspace');
   let parent=target;while(!existsSync(parent))parent=dirname(parent);
   const real=realpathSync(parent);if(real!==root&&!real.startsWith(root+'/'))throw new Error('External symlink blocked');

@@ -9,7 +9,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "agent-tools"))
 from policy import redaction  # noqa: E402
 
-from dwarfstar import approval_policy  # noqa: E402
+from dsq4 import approval_policy  # noqa: E402
 
 
 class RedactionTests(unittest.TestCase):
@@ -37,7 +37,7 @@ class ApprovalModeTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as folder, mock.patch.object(approval_policy, "CONFIG", Path(folder) / "approval.json"), \
              mock.patch.dict("os.environ", {}, clear=False) as env:
-            env.pop("DWARFSTAR_APPROVAL_MODE", None)
+            env.pop("DSQ4_APPROVAL_MODE", None)
             self.assertEqual(approval_policy.set_mode("ask")["approval_mode"], "ask")
             with self.assertRaises(ValueError):
                 approval_policy.set_mode("full_auto")

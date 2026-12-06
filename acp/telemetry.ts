@@ -1,4 +1,4 @@
-// Backward-compatible scalar status plus DwarfStar-only infrastructure hooks.
+// Backward-compatible scalar status plus DwarfStar Q4-only infrastructure hooks.
 import {installInfrastructure} from './infrastructure.ts';
 import {infrastructureSettings,activeProfile} from './lifecycle.ts';
 import {installEfficiency} from './efficiency.ts';
@@ -16,7 +16,7 @@ export default function installTelemetry(pi:any,options:any={}){
  const clock=options.clock??(()=>performance.now()/1000);
  const wall=options.wall??(()=>Date.now()/1000);
  const ledger=options.ledger??(()=>JSON.parse(readFileSync(ROOT+'/state/server.json','utf8')));
- const publish=options.publish??((value:any)=>{const file=env.DWARFSTAR_REQUEST_FILE;if(!file)return;const temp=file+'.tmp';writeFileSync(temp,JSON.stringify(value)+'\n',{mode:0o600});renameSync(temp,file);});
+ const publish=options.publish??((value:any)=>{const file=env.DSQ4_REQUEST_FILE;if(!file)return;const temp=file+'.tmp';writeFileSync(temp,JSON.stringify(value)+'\n',{mode:0o600});renameSync(temp,file);});
  const profile=activeProfile().name;
  let current:any=null,last:any=null,timer:any,ctxTimer:any,sequence=0;
  const toolNames=new Map<string,string>();
@@ -24,10 +24,10 @@ export default function installTelemetry(pi:any,options:any={}){
    const value=current?{...current,elapsed_s:clock()-current.clock}:last??{active:false,phase:'IDLE',profile};
    const {clock:unused,first,...safe}=value;
    let vision:any;try{const state=JSON.parse(readFileSync(join(env.PI_CODING_AGENT_DIR??'', 'vision-kimicu.json'),'utf8'));vision={kimicu_connected:state.connected,tool_count:state.tool_count,image_session:state.image_session,image_request_count:state.image_request_count,kv_save_supported:state.kv_save_supported,save_note:state.image_session_save};}catch{}
-   const published=publish({...safe,...(vision?{vision}:{}),session_timing:timing.summary(),client_pid:process.pid,client_birth:env.DWARFSTAR_CLIENT_BIRTH,observed_at:wall()});
+   const published=publish({...safe,...(vision?{vision}:{}),session_timing:timing.summary(),client_pid:process.pid,client_birth:env.DSQ4_CLIENT_BIRTH,observed_at:wall()});
    if(published?.catch)published.catch(()=>{});
  }catch{/* A telemetry sink must never fail a provider/tool operation. */}};
- const ours=(ctx:any)=>ctx?.model?.provider==='dwarfstar-local';
+ const ours=(ctx:any)=>ctx?.model?.provider==='dsq4-local';
  const finish=(outcome:string,usage?:any)=>{
    if(!current)return;
    // OMP normalizes prompt usage into input + cacheRead + cacheWrite.
