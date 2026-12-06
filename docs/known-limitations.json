@@ -1,10 +1,10 @@
 [
  {
-  "id": "m0-nothing-validated",
+  "id": "validation-scope",
   "models": [
    "qwen4"
   ],
-  "text": "Only basic text generation is exercised (M2). The tokenizer's fidelity to Qwen's reference encoder, reasoning efforts, long context, agent use, memory and speed under real work are not validated yet. 1M context is not advertised."
+  "text": "Validated through M3: text generation, tokenizer and chat-template fidelity, tool calls and a real agent session (Q4's Oh My Pi copy, sandboxed) with session persistence and Workstation chats. Not validated: vision, long context, memory and speed under sustained work. 1M context is not advertised."
  },
  {
   "id": "draft-required",
@@ -32,13 +32,20 @@
   "models": [
    "qwen4"
   ],
-  "text": "The 'Q4 \u00b7 ' Zed entry is generated but not written to the real Zed settings until M6."
+  "text": "The 'Q4 · ' Zed entry is generated and verified against a temporary settings file (production's entries are kept), but not written to the real Zed settings until that step is approved."
  },
  {
   "id": "tokenizer-compat",
   "models": [
    "qwen4"
   ],
-  "text": "Qwen4's reference chat encoder distinguishes control tokens from text at the ID level; Jinja-template tokenization can differ (for example '<think>' typed by a user). To be measured at M3."
+  "text": "Measured in M3: Splash's generation path produces exactly the token IDs of Qwen's official reference encoder (Qwen/Qwen4-35B-A3B @ 849378c) on 12 cases, and quotes control-looking text such as a typed '<think>' so it stays text. Splash's raw /tokenize endpoint does not quote; it is a debugging aid, not the generation path."
+ },
+ {
+  "id": "prefix-reuse-pages",
+  "models": [
+   "qwen4"
+  ],
+  "text": "Splash resumes Qwen4's recurrent state only at whole 32-token pages, so a follow-up re-reads up to 31 tokens (plus the reply's stop token). When the agent elides an old tool result from its history, the next request re-reads everything after that point (measured in M3: 4,832 of 6,810 tokens reused). Correct behavior, not a defect."
  }
 ]

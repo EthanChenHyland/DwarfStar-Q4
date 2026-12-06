@@ -15,6 +15,11 @@ def writable(path):
     return True
 
 
+def model_assets_present(files: dict) -> bool:
+    """Every model asset is a file, or a directory whose acquisition completed (DSQ4-COMPLETE.json is written last)."""
+    return bool(files) and all(Path(p).is_file() or (Path(p) / "DSQ4-COMPLETE.json").is_file() for p in files.values())
+
+
 def probe(command, timeout=4):
     from dsq4.task_infrastructure import fingerprint, matches, children
 
@@ -159,7 +164,7 @@ def check(workspace, profile="qwen4-high", require_model=True, browser_required=
     )
     add(
         "Model path",
-        lambda: all(Path(p).is_file() for p in c["model_files"].values()),  # every backend lists its files here
+        lambda: model_assets_present(c["model_files"]),
     )
     add("Runtime", lambda: Path(c["argv"][0]).is_file() and c["runtime_build"] == catalog.runtime_pin(c["model_key"])["id"])
     add("Context/output", lambda: 4096 <= c["context"] <= 262144 and 0 < c["max_output"] < c["context"])

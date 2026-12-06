@@ -4,14 +4,19 @@ DwarfStar Q4 is a one-model local coding-agent workstation for **Qwen4-35B-A3B**
 64 GiB). It reuses DwarfStar 1.1.1's generic infrastructure ([PROVENANCE.md](PROVENANCE.md)) and shares the Mac with a
 production DwarfStar installation it must never disturb.
 
-**State: milestone M1 complete (format study, [M1-FORMAT-STUDY.md](M1-FORMAT-STUDY.md)).** The model and its runtime are not
-installed; Splash's source is cloned at `cfffd2a`. Nothing is validated, so the catalog advertises no capabilities.
+**State: milestone M3 complete ([M3-AGENT.md](M3-AGENT.md)).**
+
+* The MLX 4-bit model, its draft and the packaged Splash runtime are installed and verified
+  ([M2-BRINGUP.md](M2-BRINGUP.md)).
+* Tokenizer, chat-template and tool-call fidelity are measured.
+* Q4's own agent works end to end, through `bin/dsq4-acp` and through Workstation chats.
+* The Zed entry is prepared, not applied. Vision and telemetry beyond request metrics are not validated.
 
 ```
   DwarfStar Q4.app ──▶ dsq4 serve (127.0.0.1:8138) ──▶ dsq4 runtime --model qwen4 ──▶ Splash-m1 1.7.7-m1 (:8130)
   (WebKit shell)        UI, lifecycle, telemetry hub      controller: pinned build,
                         UDP events on 127.0.0.1:8139       memory admission, ownership
-  Zed ── bin/dsq4-acp --profile qwen4-high ── Q4's own Oh My Pi 18.4.5 copy + Q4 tools        [Zed entry not applied in M0]
+  Zed ── bin/dsq4-acp --profile qwen4-high ── Q4's own Oh My Pi 18.4.5 copy + Q4 tools        [Zed entry prepared, not applied]
 ```
 
 ## Roots
@@ -128,6 +133,6 @@ fault.
 
 ## Milestones
 
-M0 isolation → M1 format and runtime study (done; recommends MLX 4-bit, packaged Splash, the RadixArk draft as required) → M2 load → M3 tokenizer and deterministic generation → M4
+M0 isolation → M1 format and runtime study (done; recommends MLX 4-bit, packaged Splash, the RadixArk draft as required) → M2 load (done) → M3 tokenizer, tool and agent fidelity (done; the Zed entry prepared, not applied) → M4
 performance and memory → M5 endpoint → M6 agent and Zed → M7 reasoning profiles → M8 telemetry → M9 speculative
 decoding (RadixArk DFlash2, Qwen4 MTP) → M10 vision. See [PHASE0-AUDIT.md](PHASE0-AUDIT.md).

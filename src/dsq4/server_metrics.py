@@ -13,6 +13,24 @@ import time
 from pathlib import Path
 
 
+# Splash keeps a recurrent model's (Qwen4's) state only at whole pages of the KV cache.
+SPLASH_PAGE_TOKENS = 32
+
+
+def expected_reuse(prior_prompt: int, prior_output: int, common_prefix: int | None = None, page: int = SPLASH_PAGE_TOKENS) -> int:
+    """Tokens Splash 1.7.x can resume from for a follow-up that repeats the previous request and its reply.
+
+    State is resumable only at whole pages. The reply's stop token is counted in the output but not kept, so the
+    deepest checkpoint is the last whole page of prompt + output - 1. Where the client rewrote history (an agent
+    eliding an old tool result, say), the follow-up matches the cache only up to its first changed token,
+    common_prefix, and resumes from the last whole page before it. Measured in M2 (45 + 44 -> 64) and over a whole
+    M3 agent session (docs/M3-AGENT.md)."""
+    kept = prior_prompt + prior_output - 1 if prior_output else prior_prompt
+    if common_prefix is not None:
+        kept = min(kept, common_prefix)
+    return max(0, kept) // page * page
+
+
 def atomic(path, value) -> None:
     path = Path(path)
     temp = path.with_suffix(".tmp")

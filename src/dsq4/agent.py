@@ -34,44 +34,26 @@ SERVED_MODEL = f"{AGENT_PROVIDER}/{SERVED_MODEL_ID}"
 AGENT_TOOLS = "read,write,edit,bash"
 
 
-def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(prog="dsq4 acp")
-    parser.add_argument("--profile", "--kind", dest="profile", choices=list(registry()["profiles"]), required=True)
-    parser.add_argument("--workspace", "--cwd")
-    args = parser.parse_args(argv)
-    workspace = Path(args.workspace or os.getcwd()).resolve()
-    assert workspace.is_dir() and workspace not in [Path.home(), Path("/"), CODE, paths.DATA]
-    check_workspace(workspace)
-
-    selected = profile(args.profile)
+def launch_plan(profile_id: str, workspace: Path, create: bool = True) -> dict:
+    """The exact command, environment and sandbox rules the agent for ``profile_id`` runs with in ``workspace``. With
+    create=False nothing is written (the configuration audit and tests read the plan alone)."""
+    selected = profile(profile_id)
     effort = selected["reasoning_effort"]
-    namespace = selected.get("state_namespace", args.profile)
+    namespace = selected.get("state_namespace", profile_id)
     selected_mode = approval_mode()
-
-    record = paths.SHARED_CONFIG / "permission-runtime.json"
-    assert record.is_file(), "The agent's approval scoping is not installed: run `bin/dsq4 agent-patch --apply`."
-    permission_runtime = json.loads(record.read_text())
-    cli_digest = hashlib.sha256(paths.omp().resolve().read_bytes()).hexdigest()
-    assert cli_digest == permission_runtime["cli_sha256"], (
-        "The agent CLI changed: verify the scoped ACP permission patch before enabling workspace-safe auto approval."
-    )
-    row = runtime_control.owned()
-    assert row and runtime_control.health()["ok"], "Start the model in DwarfStar Q4 first; ACP never loads a second model."
-
-    from dsq4.preflight import require
-
-    require(workspace, args.profile)
-
     agent = workspace / (AGENT_STATE_PREFIX + namespace + "-agent")
-    agent.mkdir(exist_ok=True)
-    shutil.copy2(ROOT / selected["provider_config"], agent / "models.yml")
-    (agent / "config.yml").write_text(agent_config(args.profile))
+    if create:
+        agent.mkdir(exist_ok=True)
+        shutil.copy2(ROOT / selected["provider_config"], agent / "models.yml")
+        (agent / "config.yml").write_text(agent_config(profile_id))
     metrics = ROOT / "state/clients" / ("request-" + str(os.getpid()) + ".json")
-    metrics.parent.mkdir(mode=0o700, exist_ok=True)
+    if create:
+        metrics.parent.mkdir(mode=0o700, exist_ok=True)
     temp = workspace / (WORKSPACE_STATE_PREFIX + namespace + "-tmp")
-    temp.mkdir(exist_ok=True)
     xdg = temp / "xdg"
-    xdg.mkdir(exist_ok=True)
+    if create:
+        temp.mkdir(exist_ok=True)
+        xdg.mkdir(exist_ok=True)
 
     search_path = [*paths.extra_tool_paths(), "/opt/homebrew/bin", "/usr/bin", "/bin"]
     env = {
@@ -96,7 +78,7 @@ def main(argv: list[str] | None = None) -> None:
     }
     env.update(environment(workspace, temp))
     env.update(paths.child_environment())
-    env["DSQ4_PROFILE_ID"] = args.profile
+    env["DSQ4_PROFILE_ID"] = profile_id
     env["DSQ4_TELEMETRY_PORT"] = str(telemetry.event_port())
     env["DSQ4_TELEMETRY"] = "1" if telemetry.enabled() else "0"
     env["DSQ4_APPROVAL_MODE"] = selected_mode
@@ -106,7 +88,8 @@ def main(argv: list[str] | None = None) -> None:
     env["V7_SEATBELT_ACTIVE"] = "0" if selected_mode == "full_auto" else "1"
     env["DSQ4_PERMISSION_JOURNAL"] = str(ROOT / "state/permissions" / ("client-" + str(os.getpid()) + ".jsonl"))
     latency = ROOT / "state/latency" / ("client-" + str(os.getpid()) + ".jsonl")
-    latency.parent.mkdir(mode=0o700, exist_ok=True)
+    if create:
+        latency.parent.mkdir(mode=0o700, exist_ok=True)
     env["DSQ4_LATENCY_FILE"] = str(latency)
 
     extensions = [
@@ -138,7 +121,36 @@ def main(argv: list[str] | None = None) -> None:
     for path in [metrics, Path(str(metrics) + ".tmp"), latency]:
         rules += "(allow file-write* (literal " + json.dumps(str(path)) + "))\n"
 
-    # Local version/path refresh only; connectivity probes are explicit, not per-turn.
+    return {"cmd": cmd, "env": env, "rules": rules, "effort": effort, "mode": selected_mode, "agent_dir": agent, "temp": temp,
+            "metrics": metrics, "latency": latency, "extensions": extensions, "read_extra": read_extra}
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = argparse.ArgumentParser(prog="dsq4 acp")
+    parser.add_argument("--profile", "--kind", dest="profile", choices=list(registry()["profiles"]), required=True)
+    parser.add_argument("--workspace", "--cwd")
+    args = parser.parse_args(argv)
+    workspace = Path(args.workspace or os.getcwd()).resolve()
+    assert workspace.is_dir() and workspace not in [Path.home(), Path("/"), CODE, paths.DATA]
+    check_workspace(workspace)
+
+    record = paths.SHARED_CONFIG / "permission-runtime.json"
+    assert record.is_file(), "The agent's approval scoping is not installed: run `bin/dsq4 agent-patch --apply`."
+    permission_runtime = json.loads(record.read_text())
+    cli_digest = hashlib.sha256(paths.omp().resolve().read_bytes()).hexdigest()
+    assert cli_digest == permission_runtime["cli_sha256"], (
+        "The agent CLI changed: verify the scoped ACP permission patch before enabling workspace-safe auto approval."
+    )
+    row = runtime_control.owned()
+    assert row and runtime_control.health()["ok"], "Start the model in DwarfStar Q4 first; ACP never loads a second model."
+
+    plan = launch_plan(args.profile, workspace)
+    cmd, env, rules, effort, selected_mode = plan["cmd"], plan["env"], plan["rules"], plan["effort"], plan["mode"]
+    metrics, latency = plan["metrics"], plan["latency"]
+
+    # Local version/path refresh only; connectivity probes are explicit, not per-turn. It runs before the preflight,
+    # which reads the inventory it writes (agent-tools/state/capabilities.json), so a first session on a new
+    # installation has one.
     try:
         sandbox = ["/usr/bin/sandbox-exec", "-p", rules] if selected_mode != "full_auto" else []
         subprocess.run(
@@ -147,6 +159,10 @@ def main(argv: list[str] | None = None) -> None:
         )
     except (OSError, subprocess.TimeoutExpired):
         pass  # Tool inventory failure never blocks an ACP session.
+
+    from dsq4.preflight import require
+
+    require(workspace, args.profile)
 
     # Host-side admission/ownership only. No added tools, model messages or sandbox grants.
     from dsq4.task_infrastructure import admit

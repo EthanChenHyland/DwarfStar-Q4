@@ -40,7 +40,7 @@ def _descendants(pid: int) -> list[str]:
     return [row for child, _, row in table if child in found]
 
 
-def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=None, task_id=None):
+def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=None, task_id=None, load_session=None):
     from dsq4.approval_policy import resolve_request
 
     out = Path(out)
@@ -127,8 +127,22 @@ def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=Non
         init = request("initialize", {"protocolVersion": 1, "clientCapabilities": capabilities,
                                       "clientInfo": {"name": "dsq4 test client", "version": "1"}}, 180)
         result["initialize_ok"] = "__error" not in init
-        session = request("session/new", {"cwd": str(workspace), "mcpServers": []}, 180)
-        session_id = session.get("sessionId")
+        result["agent_capabilities"] = init.get("agentCapabilities") if isinstance(init, dict) else None
+        if load_session:
+            before = len(updates)
+            session = request("session/load", {"sessionId": load_session, "cwd": str(workspace), "mcpServers": []}, 180)
+            time.sleep(1.0)
+            while not messages.empty():  # replayed history may still be queued behind the response
+                message = messages.get()
+                if message.get("method") == "session/update":
+                    updates.append((message["params"].get("update", {}), time.time()))
+            replay = [u.get("sessionUpdate") for u, _ in updates[before:]]
+            result["load"] = {"error": session.get("__error") if isinstance(session, dict) else None,
+                              "replayed_updates": {kind: replay.count(kind) for kind in sorted(set(replay))}}
+            session_id = load_session if "__error" not in session else None
+        else:
+            session = request("session/new", {"cwd": str(workspace), "mcpServers": []}, 180)
+            session_id = session.get("sessionId")
         result["session_id"] = session_id
         result["config_options"] = {o.get("id"): o.get("currentValue") for o in session.get("configOptions", []) or []}
         ps = subprocess.run(["/bin/ps", "eww", "-p", str(process.pid), "-o", "command="], capture_output=True, text=True).stdout
@@ -155,12 +169,13 @@ def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=Non
             for update in chunk:
                 if update.get("sessionUpdate") in ("tool_call", "tool_call_update"):
                     call = calls.setdefault(update.get("toolCallId"), {"toolCallId": update.get("toolCallId")})
-                    for key in ("title", "kind", "status"):
+                    for key in ("title", "kind", "status", "rawInput", "locations"):
                         if update.get(key) is not None:
                             call[key] = update[key]
             result["turns"].append({
-                "index": index, "prompt": turn["text"], "stop": stop, "elapsed_s": ended - started, "reply": text,
-                "thought_chars": len(thought), "thought_tail": thought[-400:], "tool_calls": list(calls.values()),
+                "index": index, "prompt": turn["text"], "stop": stop, "elapsed_s": ended - started, "started_at": started, "ended_at": ended,
+                "reply": text,
+                "thought_chars": len(thought), "tool_calls": list(calls.values()),
             })
             (out / "run.json").write_text(json.dumps(result, indent=1) + "\n")
     except Exception as error:  # the record is the result; never lose it

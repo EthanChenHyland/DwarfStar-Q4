@@ -42,13 +42,14 @@
       "chats"
     ],
     "capability_status": {
-      "text_generation": "basic (M2): loads, greedy output repeatable with --verify-rows all, short coding answer correct; not yet validated on real work",
+      "text_generation": "validated (M3): prompt tokens identical to Qwen's official reference encoder on 12 cases; greedy output repeatable with --verify-rows all; real two-turn coding task completed",
       "reasoning": "basic (M2): Splash reports efforts low/high/xhigh plus off; off and low accepted and change reasoning; not profiled",
       "vision": "installed in the target directory (BF16 tower), not validated; served --language-only",
       "speculative_decoding": "required by Splash: RadixArk DFlash2 draft loaded (license not stated; local use only); not tuned",
       "context": "131072 configured; long context not validated; 1M not advertised",
       "telemetry": "request metrics from Splash /status only; router, expert, n-gram and draft detail unavailable",
-      "agent": "deferred: not connected to the live model"
+      "tool_calls": "validated (M3): auto, required and named tool choice, byte-exact arguments, reasoning with tools; no rejected calls in a real agent session",
+      "agent": "validated (M3): Q4's Oh My Pi copy through bin/dsq4-acp, sandboxed (Workspace Auto), fixed a failing test project in two turns; sessions persist and resume; Workstation chats work; Zed entry prepared, not applied"
     }
   },
   "runtime": {

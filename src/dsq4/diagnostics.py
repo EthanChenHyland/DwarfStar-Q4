@@ -193,9 +193,14 @@ def _installation() -> list[dict]:
         rows.append(_check("Models", f"{model['short_name']} vision", "pending",
                            "installed in the target directory, not validated (served --language-only)" if not checked.get("target", {}).get("problems")
                            else "not installed", "A later milestone validates image input before vision is enabled."))
-        rows.append(_check("Models", f"{model['short_name']} agent integration", "pending",
-                           "deferred: the Q4 agent (Oh My Pi copy, tools) is not yet connected to the live model",
-                           "The milestone after basic inference connects the agent and Zed."))
+        agent_status = status.get("agent", "")
+        if agent_status.startswith("validated"):
+            rows.append(_check("Models", f"{model['short_name']} agent integration", "ok", agent_status,
+                               "Re-run scripts/validate/m3_agent_task.py with the model running to repeat the end-to-end check."))
+        else:
+            rows.append(_check("Models", f"{model['short_name']} agent integration", "pending",
+                               agent_status or "deferred: the Q4 agent (Oh My Pi copy, tools) is not yet connected to the live model",
+                               "The agent milestone connects the agent to the live model."))
         if status.get("telemetry"):
             rows.append(_check("Models", f"{model['short_name']} advanced telemetry", "pending", "unavailable by design: request metrics only",
                                "Not planned before the telemetry milestone."))
@@ -218,8 +223,8 @@ def _integrations() -> list[dict]:
             rows.append(_check("Integrations", "Zed agent entries", "ok" if entries["ok"] else "pending",
                                "the Q4 entry matches the catalog" if entries["ok"] else
                                f"deferred: not applied to the real Zed settings ({', '.join(entries['missing']) or 'entries differ'})",
-                               "The agent milestone applies the 'Q4 · ' entries. Until then `bin/dsq4 zed` prints them and the real Zed "
-                               "settings are never written."))
+                               "The entry is prepared and verified on a copy (M3); writing it to the real Zed settings waits for "
+                               "approval. Until then `bin/dsq4 zed` prints it and the real Zed settings are never written."))
         except (OSError, ValueError):
             rows.append(_check("Integrations", "Zed agent entries", "pending", "no Zed settings file", "Milestone M6."))
     capabilities = {}
