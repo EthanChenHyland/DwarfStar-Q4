@@ -4,6 +4,9 @@
     dsq4 generate [--model ID]        write per-model runtime configuration from the catalog
     dsq4 assets [--model ID] [--hash] verify model files against the catalog
     dsq4 runtime --model ID ACTION    start | stop | restart | status | health | logs | requirement
+    dsq4 runtime acquire [--yes]      the pinned packaged Splash runtime into <assets>/Runtimes (explicit; never in setup)
+    dsq4 model acquire [--yes]        the pinned model and draft into <assets>/Models (explicit; never in setup)
+    dsq4 model verify [--full]        installed model files against the catalog
     dsq4 acp --profile ID [--cwd DIR] run the ACP agent for a profile (what an editor launches)
     dsq4 zed [--check|--apply] [--settings PATH]  print, check or apply the editor entries (M0: never the real Zed settings)
     dsq4 serve                        Workstation service: API, telemetry hub and user interface
@@ -84,6 +87,14 @@ def main(argv: list[str] | None = None) -> int:
         print(json.dumps(results, indent=2))
         return 0 if all(r.get("verified", True) for r in results) else 1
 
+    if command == "runtime" and argv[1:2] == ["acquire"]:
+        from dsq4 import acquire
+
+        return acquire.runtime_main(argv[2:])
+    if command == "model" and argv[1:2] in (["acquire"], ["verify"]):
+        from dsq4 import acquire
+
+        return acquire.model_main(argv[1:])
     if command == "runtime":
         model_id = _option(rest, "--model")
         if not model_id:

@@ -12,7 +12,7 @@
     ["Models", "Models", "Model files are large and are never downloaded automatically. A missing model blocks only that model; the others still run."],
     ["Integrations", "Integrations", "Optional: Zed's agent entries, the agent's browser, computer use, and this app's bundle."],
   ];
-  const LEVEL = { ok: ["ready", "Ready"], pending: ["", "Expected: not installed yet"], warn: ["busy", "Optional"], error: ["bad", "Needs a fix"] };
+  const LEVEL = { ok: ["ready", "Ready"], pending: ["", "Not yet validated or deferred"], warn: ["busy", "Optional"], error: ["bad", "Needs a fix"] };
   const W = { step: 0, doc: null, root: null, loading: false, confirmFullAuto: false };
   const steps = () => ["welcome", ...GROUPS.map((g) => g[0]), "approval", "done"];
 

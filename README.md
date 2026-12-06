@@ -5,8 +5,8 @@ from DwarfStar 1.1.1 ([docs/PROVENANCE.md](docs/PROVENANCE.md)) and is an indepe
 production DwarfStar installation without sharing any path, port, app identity, editor entry, agent runtime, session or
 backup with it.
 
-**Status: milestone M0 (isolation).** The model and its runtime are not installed yet. The Workstation, setup and
-doctor run and say so.
+**Status: milestone M2 (first real bring-up).** The pinned MLX model, its required draft and the packaged Splash runtime
+are installed through explicit, verified acquisition. Text generation runs; vision is installed but not validated.
 
 | | DwarfStar Q4 |
 |---|---|
@@ -14,8 +14,8 @@ doctor run and say so.
 | Roots | `~/AI/DwarfStar-Q4`, `~/Library/Application Support/DwarfStar-Q4`, `~/Library/Caches/DwarfStar-Q4`, `~/Library/Logs/DwarfStar-Q4` |
 | Ports | model 8130, Workstation service 8138, telemetry 8139 (loopback only) |
 | CLI / environment | `bin/dsq4`, `bin/dsq4-acp`; `DSQ4_*` |
-| Model | `Qwen/Qwen4-35B-A3B` @ `849378c` (not installed) |
-| Runtime | Splash-m1 `1.7.7-m1` @ `cfffd2a`, stock (pinned, not installed) |
+| Model | `Qwen/Qwen4-35B-A3B` @ `849378c`, as `mlx-community/Qwen4-35B-A3B-4bit` @ `8f55c01` + draft `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2` (local use only) |
+| Runtime | Splash-m1 `1.7.7-m1` @ `cfffd2a`, packaged, stock (published hashes verified) |
 
 ## Set up
 
@@ -25,7 +25,9 @@ Zed is optional.
 ```bash
 bin/dsq4 agent-runtime import     # once: Q4's own copy of the pinned Oh My Pi agent (the global install is only read)
 bin/dsq4 setup                    # Q4 roots, configuration, Q4's agent patch, DwarfStar Q4.app; then the doctor
-bin/dsq4 doctor                   # Isolation checks first; the model and runtime show as expected, not installed
+bin/dsq4 runtime acquire --yes    # explicit: the pinned packaged Splash runtime (~0.13 GB), verified
+bin/dsq4 model acquire --yes      # explicit: the pinned MLX model and its draft (~33 GB), verified, resumable
+bin/dsq4 doctor                   # Isolation checks first; vision, agent, telemetry and Zed show as not yet validated
 ```
 
 `setup` never touches production DwarfStar, never writes the real Zed settings in M0, never downloads anything and never
@@ -39,7 +41,8 @@ runs Splash's global installer.
 | [Provenance](docs/PROVENANCE.md) | Ancestor, independence, push policy, pins |
 | [Phase 0 audit](docs/PHASE0-AUDIT.md) | The isolation and architecture audit that defined Q4 |
 | [M1 format study](docs/M1-FORMAT-STUDY.md) | GGUF vs MLX, Splash's Qwen4 paths, draft, memory, disk, recommendation |
-| [Acquisition](docs/ACQUISITION.md) | Design of the explicit, verified, Q4-only download commands |
+| [Acquisition](docs/ACQUISITION.md) | The explicit, verified, Q4-only download commands |
+| [M2 bring-up](docs/M2-BRINGUP.md) | First real load: Splash's measured memory plan, generation, guards, integrity |
 | [Known limitations](docs/known-limitations.json) | What is not installed or not validated yet |
 | [Changelog](CHANGELOG.md) | Q4 releases |
 

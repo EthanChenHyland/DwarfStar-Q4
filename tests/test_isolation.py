@@ -397,7 +397,7 @@ class ApplicationTests(unittest.TestCase):
             self.assertEqual(diagnostics.main([]), 1)
         text = "\n".join(str(c.args[0]) for c in printed.call_args_list)
         self.assertIn("○ Isolation", text)
-        self.assertIn("1 expected, not installed", text)
+        self.assertIn("1 not yet validated or deferred", text)
         self.assertEqual(diagnostics.summary(rows[:3])["ready"], True)  # pending is never blocking
 
     def test_bundle_identity_differs(self):

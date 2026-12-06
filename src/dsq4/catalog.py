@@ -20,6 +20,7 @@ Nothing else is a source of truth.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from functools import lru_cache
 from pathlib import Path
@@ -30,8 +31,10 @@ from dsq4.paths import ASSETS, CODE
 CONFIG = CODE / "config"
 # Qwen4's reasoning efforts (its chat encoder): off, low, high (its default) and xhigh.
 EFFORTS = ("off", "low", "high", "xhigh")
-REQUIRED_ASSET_ROLES = ("main", "ple")
-OPTIONAL_ASSET_ROLES = ("draft", "vision", "mtp")
+# Q4 installs an MLX model directory (language model, n-gram table and vision tower together) and the DFlash2 draft
+# directory Splash requires. Each lists every file it holds with its size and pinned hash (acquire.py).
+REQUIRED_ASSET_ROLES = ("target", "draft")
+OPTIONAL_ASSET_ROLES = ()
 ASSET_ROLES = REQUIRED_ASSET_ROLES + OPTIONAL_ASSET_ROLES
 INSTALL_STATES = ("not_installed", "installed")
 
@@ -91,6 +94,10 @@ def load() -> dict:
     models = {}
     for path in sorted((CONFIG / "models").glob("*.json")):
         model = _read(path)
+        for asset in model.get("assets", {}).values():
+            if asset.get("kind") == "directory":
+                # A directory's identity: its pinned listing (every file's name, size and hash) and revision.
+                asset["sha256"] = hashlib.sha256(json.dumps([asset.get("revision"), asset.get("files")], sort_keys=True).encode()).hexdigest()
         if model.get("id") != path.stem:
             raise CatalogError(f"{path.name}: id must equal the file name")
         models[model["id"]] = _apply_policy(model, policy_file["model_defaults"])
@@ -132,6 +139,18 @@ def _validate(catalog: dict) -> None:
             relative = Path(asset["path"])
             if relative.is_absolute() or ".." in relative.parts or str(relative).startswith("~"):
                 raise CatalogError(f"{model['id']}: asset {role} must be a path inside Q4's assets root")
+            if asset.get("kind") == "directory":
+                revision = str(asset.get("revision", ""))
+                if len(revision) != 40 or any(c not in "0123456789abcdef" for c in revision):
+                    raise CatalogError(f"{model['id']}: asset {role} must pin a full commit, not {revision!r}")
+                for spec in asset.get("files", []):
+                    name = Path(spec.get("name", ""))
+                    if not spec.get("name") or name.is_absolute() or ".." in name.parts:
+                        raise CatalogError(f"{model['id']}: asset {role} lists an unsafe file name {spec.get('name')!r}")
+                    if not (spec.get("sha256") or spec.get("git_blob_sha1")) or not isinstance(spec.get("bytes"), int):
+                        raise CatalogError(f"{model['id']}: {role} file {spec['name']} needs its size and a pinned hash")
+                if sum(s["bytes"] for s in asset.get("files", [])) != asset.get("bytes"):
+                    raise CatalogError(f"{model['id']}: asset {role} bytes differ from the sum of its files")
         if model.get("install_state", "not_installed") not in INSTALL_STATES:
             raise CatalogError(f"{model['id']}: unknown install_state {model.get('install_state')}")
         try:
@@ -188,10 +207,11 @@ def memory_plan(model_id: str) -> dict:
     """The one memory formula. Absolute numbers differ by model; the method does not."""
     memory = model(model_id)["memory"]
     reserve = float(policy()["memory"]["system_reserve_gib"])
-    planned = memory["resident_model_gib"] + memory["kv_gib"] + memory["buffers_gib"] + memory["projector_gib"]
+    planned = memory["resident_model_gib"] + memory.get("draft_gib", 0.0) + memory["kv_gib"] + memory["buffers_gib"] + memory["projector_gib"]
     metal, metal_source = metal_working_set_gib()
     return {
         "resident_model_gib": memory["resident_model_gib"],
+        "draft_gib": memory.get("draft_gib", 0.0),
         "kv_gib": memory["kv_gib"],
         "buffers_gib": memory["buffers_gib"],
         "projector_gib": memory["projector_gib"],
@@ -262,7 +282,8 @@ def disk_bytes(model_id: str) -> int:
 def install_state(model_id: str) -> dict:
     """Whether the model and its runtime are installed, from the files themselves (the catalog's install_state is the
     plan). Missing is the expected M0 state, reported as such, never as an error of production DwarfStar."""
-    present = {role: path.is_file() for role, path in asset_paths(model_id).items()}
+    present = {role: (path / "DSQ4-COMPLETE.json").is_file() if model(model_id)["assets"][role].get("kind") == "directory" else path.is_file()
+               for role, path in asset_paths(model_id).items()}
     pin = runtime_pin(model_id)
     runtime_dir = ASSETS / pin["directory"]
     runtime = runtime_dir.is_dir() and bool(pin.get("binary_sha256"))

@@ -22,24 +22,32 @@ class CatalogTests(unittest.TestCase):
             for token in ("32K", "64K", "128K", "1M"):
                 self.assertNotIn(token, profile["label"])
 
-    def test_the_model_is_the_official_qwen4_release_and_not_installed(self):
+    def test_the_model_is_the_pinned_mlx_conversion_of_the_official_release(self):
         model = catalog.model("qwen4")
         self.assertEqual(model["source"]["repository"], "Qwen/Qwen4-35B-A3B")
         self.assertEqual(model["source"]["revision"], "849378c8db0d4537b7c6731738147378729d8920")
-        self.assertEqual(model["install_state"], "not_installed")
+        self.assertEqual(model["format"], "mlx-affine")
+        target = model["assets"]["target"]
+        self.assertEqual((target["repository"], target["revision"]), ("mlx-community/Qwen4-35B-A3B-4bit", "8f55c0174eea7d6ee46ccaefdc1b59b219800209"))
+        self.assertEqual(target["bytes"], 32179115760)
+        self.assertEqual(len(target["files"]), 19)
+        self.assertIn("vision tower (BF16)", target["contains"])  # the vision-capable package, kept whole
+        self.assertTrue(any(f["name"] == "preprocessor_config.json" for f in target["files"]))
         self.assertEqual(model["port"], MODEL_PORT)
         self.assertEqual(model["served_model_id"], "qwen4-35b-a3b")
-        self.assertEqual(model["reasoning_efforts"], ["high"])
-        self.assertEqual(model["context"], 131072)  # moderate bring-up target; 1M is not advertised
-        self.assertIsNone(model["measured"])
+        self.assertEqual(model["context"], 131072)  # 1M is not advertised
 
-    def test_no_draft_vision_or_qwen38_values(self):
+    def test_the_draft_is_radixarks_pinned_qwen4_draft_and_never_qwen38(self):
         model = catalog.model("qwen4")
-        self.assertEqual(sorted(model["assets"]), ["main", "ple"])
-        self.assertEqual(model["backend"]["speculative"], "unconfigured")
+        self.assertEqual(sorted(model["assets"]), ["draft", "target"])
+        draft = model["assets"]["draft"]
+        self.assertEqual((draft["repository"], draft["revision"]), ("RadixArk/Qwen4-35B-A3B-Dflash2", "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7"))
+        self.assertEqual(draft["bytes"], 790333844)
+        self.assertIn("UNCLEAR", draft["license"])
+        self.assertIn("never redistributed", draft["license"])
         self.assertEqual(model["capabilities"], [])
         text = json.dumps(model).lower()
-        for qwen38 in ("qwen3.8", "dflash2", "flash-next", '"layers": 48', '"experts_per_layer": 512', '"experts_active": 10'):
+        for qwen38 in ("qwen3.8", "flash-next", '"layers": 48', '"experts_per_layer": 512', '"experts_active": 10'):
             self.assertNotIn(qwen38, text)
 
     def test_assets_are_q4_relative_paths_never_production(self):
@@ -47,6 +55,7 @@ class CatalogTests(unittest.TestCase):
             for asset in model["assets"].values():
                 self.assertFalse(asset["path"].startswith(("/", "~")), "asset paths are relative to Q4's assets root")
                 self.assertTrue(asset["path"].startswith("Models/Qwen4-35B-A3B/"))
+                self.assertTrue(asset["path"].endswith("@" + asset["revision"]))
                 for production in ("Models/Scope", "Models/Swift", "Models/Cyber", "Models/Shared", "AI/DwarfStar/"):
                     self.assertNotIn(production, asset["path"])
 
@@ -55,20 +64,32 @@ class CatalogTests(unittest.TestCase):
                                                                          catalog.CONFIG / "runtime-policy.json"]:
             self.assertNotIn("/Users/", path.read_text(), path.name)
 
-    def test_install_state_reports_missing_files_without_error(self):
-        state = catalog.install_state("qwen4")
+    def test_install_state_follows_the_completion_markers(self):
+        state = catalog.install_state("qwen4")  # temporary roots in tests: nothing installed there
         self.assertEqual(state["state"], "not_installed")
-        self.assertFalse(state["runtime"])
-        self.assertEqual(set(state["assets"]), {"main", "ple"})
+        self.assertEqual(set(state["assets"]), {"target", "draft"})
 
-    def test_a_production_port_or_model_id_is_rejected(self):
-        base = json.loads((catalog.CONFIG / "models/qwen4.json").read_text())
+    def test_every_pinned_file_has_a_size_and_hash_and_a_full_commit(self):
+        for role, asset in catalog.model("qwen4")["assets"].items():
+            self.assertEqual(len(asset["revision"]), 40, role)
+            for spec in asset["files"]:
+                self.assertTrue(spec.get("sha256") or spec.get("git_blob_sha1"), spec["name"])
+                self.assertIsInstance(spec["bytes"], int)
+            large = [s for s in asset["files"] if s["bytes"] > 50_000_000]
+            self.assertTrue(all(s.get("sha256") for s in large), "large files are pinned by LFS SHA-256")
+
+    def test_a_production_port_or_model_id_or_unpinned_asset_is_rejected(self):
+        import copy
+
+        base = catalog.model("qwen4")
+        bad_path = copy.deepcopy(base["assets"]); bad_path["target"]["path"] = str(Production.roots()["assets"] / "Models/Scope")
+        branch = copy.deepcopy(base["assets"]); branch["target"]["revision"] = "main"
+        unhashed = copy.deepcopy(base["assets"]); unhashed["draft"]["files"][0] = {"name": unhashed["draft"]["files"][0]["name"], "bytes": 1}
         for change in ({"port": 8030}, {"port": Production.SERVICE_PORT}, {"served_model_id": "qwen3.8-flash-next"},
-                       {"assets": {**base["assets"], "main": {**base["assets"]["main"], "path": str(Production.roots()["assets"] / "Models/Scope/a.gguf")}}}):
-            raw = {**catalog.load(), "models": {"qwen4": {**catalog.model("qwen4"), **change}}}
-            with self.assertRaises(catalog.CatalogError, msg=str(change)):
+                       {"assets": bad_path}, {"assets": branch}, {"assets": unhashed}):
+            raw = {**catalog.load(), "models": {"qwen4": {**copy.deepcopy(base), **change}}}
+            with self.assertRaises(catalog.CatalogError, msg=str(change)[:80]):
                 catalog._validate(raw)
-
 
 class GeneratedFilesTests(unittest.TestCase):
     def test_provider_pins_the_effort(self):
@@ -85,19 +106,25 @@ class GeneratedFilesTests(unittest.TestCase):
         for profile_id, row in registry["profiles"].items():
             self.assertEqual(row["provider_config"], f"acp/providers/{profile_id}.yml")
 
-    def test_server_command_is_text_only_without_a_draft(self):
-        from dsq4.paths import ASSETS, DATA
+    def test_server_command_serves_the_mlx_directory_text_only_with_its_draft(self):
+        from dsq4.paths import ASSETS, CACHE, DATA
 
         argv, env = instance.server_command("qwen4")
         joined = " ".join(argv)
+        model = catalog.model("qwen4")
+        self.assertEqual(argv[argv.index("--model-dir") + 1], str(ASSETS / model["assets"]["target"]["path"]))
+        self.assertEqual(argv[argv.index("--draft-model") + 1], str(ASSETS / model["assets"]["draft"]["path"]))
         self.assertIn("--language-only", argv)
         self.assertNotIn("--mmproj", argv)
-        self.assertNotIn("--draft-model", argv)
         self.assertIn(f"--port {MODEL_PORT}", joined)
         self.assertIn("--max-context 131072", joined)
-        self.assertEqual(argv[argv.index("--model-dir") + 1], str(ASSETS / catalog.model("qwen4")["assets"]["main"]["path"]))
+        self.assertIn("--verify-rows all", joined)
+        self.assertIn("--offline", argv)
         self.assertEqual(env["HOME"], str(DATA / "runtime/splash-home"))
-
+        self.assertEqual(env["SPLASH_DATA_DIR"], str(DATA / "runtime/splash-data"))
+        self.assertTrue(env["TMPDIR"].startswith(str(CACHE)))
+        self.assertTrue(env["HF_HOME"].startswith(env["HOME"]))
+        self.assertEqual(env["HF_HUB_OFFLINE"], "1")
 
 class EditorEntriesTests(unittest.TestCase):
     def test_one_entry_per_profile_with_the_q4_prefix(self):
@@ -132,8 +159,8 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(policy["runtime"], "splash-m1-1.7.7-m1")
         self.assertEqual((policy["cache"]["k_cache_dtype"], policy["cache"]["v_cache_dtype"]), ("INT8", "INT8"))
         self.assertEqual(policy["capabilities"], [])
-        self.assertIn("unconfigured", policy["capability_status"]["speculative_decoding"])
-        self.assertIn("disabled", policy["capability_status"]["vision"])
+        self.assertIn("required by Splash", policy["capability_status"]["speculative_decoding"])
+        self.assertIn("not validated", policy["capability_status"]["vision"])
 
     def test_an_override_without_a_reason_is_rejected(self):
         defaults = catalog.policy()["model_defaults"]
@@ -150,21 +177,25 @@ class PolicyTests(unittest.TestCase):
             for model_id, model in catalog.models().items():
                 plan = catalog.memory_plan(model_id)
                 memory = model["memory"]
-                expected = memory["resident_model_gib"] + memory["kv_gib"] + memory["buffers_gib"] + memory["projector_gib"]
+                expected = memory["resident_model_gib"] + memory.get("draft_gib", 0) + memory["kv_gib"] + memory["buffers_gib"] + memory["projector_gib"]
                 self.assertAlmostEqual(plan["planned_gib"], expected, places=2)
                 self.assertAlmostEqual(plan["required_gib"], expected + reserve, places=2)
                 self.assertGreater(plan["metal_headroom_gib"], 0)
 
 
 class RuntimeTests(unittest.TestCase):
-    def test_the_runtime_is_the_pinned_stock_splash_177_and_not_installed(self):
+    def test_the_runtime_is_the_pinned_packaged_splash_177(self):
         runtimes = catalog.load()["runtimes"]
         self.assertEqual(set(runtimes["runtimes"]), {"splash-m1-1.7.7-m1"})
         self.assertEqual(runtimes["source"]["commit"], "cfffd2a35c9794ef33eab85664c33eb8f177c944")
         self.assertEqual(runtimes["source"]["tag"], "1.7.7-m1")
         pin = runtimes["runtimes"]["splash-m1-1.7.7-m1"]
-        self.assertEqual(pin["install_state"], "not_installed")
-        self.assertIsNone(pin["binary_sha256"])
+        self.assertEqual(pin["install_state"], "installed")
+        self.assertEqual(pin["binary_sha256"], "2828572a72224143b3b9e64023895649a23b54fdcb1b0d5877547baea7d8358f")
+        self.assertEqual(pin["binary_sha256"], pin["published_hashes"]["engine/splash"])  # the packaged, published engine
+        self.assertEqual(pin["shader_sha256"]["splash.metallib"], pin["published_hashes"]["engine/splash.metallib"])
+        self.assertEqual(pin["release_artifacts"][pin["release_tarball"]]["sha256"],
+                         "81d82add18263a8cbe487519361edafbec955fb1344f58cb7a0fcbe5152704f2")
         self.assertTrue(pin["directory"].startswith("Runtimes/") and pin["source_directory"].startswith("Sources/splash-m1/"))
         self.assertEqual(pin["release_artifacts"]["install-m1.sh"]["use"], "forbidden: global installer")
         model = catalog.model("qwen4")

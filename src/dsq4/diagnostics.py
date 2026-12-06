@@ -173,23 +173,32 @@ def _installation() -> list[dict]:
                            f"{safe_path(root)} · engine, shaders and adapter {'match the pins' if not differ else 'differ: ' + ', '.join(differ)}",
                            "Reinstall Q4's pinned Splash runtime; the controller refuses an unpinned build."))
     for model_id, model in catalog.models().items():
-        missing, wrong = [], []
+        from dsq4 import acquire
+
+        checked = acquire.verify_model(model_id)["roles"]  # sizes and completion markers; `dsq4 model verify --full` re-hashes
         for role, asset in model["assets"].items():
-            path = paths.ASSETS / asset["path"]
-            if not path.is_file():
-                missing.append(role)
-            elif path.stat().st_size != asset["bytes"]:
-                wrong.append(role)
-        not_installed = model.get("install_state") == "not_installed" and not wrong and set(missing) == set(model["assets"])
-        level = "pending" if not_installed else "error" if missing or wrong else "ok"
-        detail = "every catalog asset present at catalog size" if level == "ok" else \
-            "expected: not installed yet (" + ", ".join(missing) + ")" if level == "pending" else \
-            "; ".join(filter(None, [("missing: " + ", ".join(missing)) if missing else "", ("wrong size: " + ", ".join(wrong)) if wrong else ""]))
-        expected = [f"{safe_path(paths.ASSETS / model['assets'][role]['path'])} ({model['assets'][role]['bytes']:,} bytes)"
-                    for role in missing + wrong]
-        rows.append(_check("Models", model["display_name"], level, detail,
-                           "Place " + "; ".join(expected) + f" (catalog: config/models/{model_id}.json, which also lists each "
-                           "file's SHA-256). DwarfStar Q4 never downloads models on its own; M1 selects and verifies them."))
+            problems = checked.get(role, {}).get("problems", ["not a directory asset"])
+            name = f"{model['display_name']} {role}"
+            if not problems:
+                detail = f"{asset['repository']}@{asset['revision'][:12]} · {asset['bytes'] / GIB:.2f} GiB · {len(asset['files'])} files verified"
+                rows.append(_check("Models", name, "ok", detail))
+                continue
+            absent = all(p.startswith("not complete") for p in problems)
+            level = "pending" if absent and model.get("install_state") == "not_installed" else "error"
+            rows.append(_check("Models", name, level, "; ".join(problems[:4]),
+                               f"Run `bin/dsq4 model acquire` to see the plan, then `--yes` to download {asset['repository']}@{asset['revision']} "
+                               f"({asset['bytes']:,} bytes) into {safe_path(paths.ASSETS / asset['path'])}. DwarfStar Q4 never downloads "
+                               "models on its own (not in setup)."))
+        status = model.get("capability_status", {})
+        rows.append(_check("Models", f"{model['short_name']} vision", "pending",
+                           "installed in the target directory, not validated (served --language-only)" if not checked.get("target", {}).get("problems")
+                           else "not installed", "A later milestone validates image input before vision is enabled."))
+        rows.append(_check("Models", f"{model['short_name']} agent integration", "pending",
+                           "deferred: the Q4 agent (Oh My Pi copy, tools) is not yet connected to the live model",
+                           "The milestone after basic inference connects the agent and Zed."))
+        if status.get("telemetry"):
+            rows.append(_check("Models", f"{model['short_name']} advanced telemetry", "pending", "unavailable by design: request metrics only",
+                               "Not planned before the telemetry milestone."))
         drift = instance.check(model_id)
         rows.append(_check("Models", f"{model['short_name']} generated configuration", "ok" if not drift else "error",
                            "matches the catalog" if not drift else "; ".join(drift), f"Run `bin/dsq4 generate --model {model_id}`."))
@@ -208,9 +217,9 @@ def _integrations() -> list[dict]:
             entries = zed.check()  # read-only
             rows.append(_check("Integrations", "Zed agent entries", "ok" if entries["ok"] else "pending",
                                "the Q4 entry matches the catalog" if entries["ok"] else
-                               f"not applied (by design in M0): {', '.join(entries['missing']) or 'entries differ'}",
-                               "Milestone M6 applies the 'Q4 · ' entries. Until then `bin/dsq4 zed` prints them and the real Zed settings "
-                               "are never written."))
+                               f"deferred: not applied to the real Zed settings ({', '.join(entries['missing']) or 'entries differ'})",
+                               "The agent milestone applies the 'Q4 · ' entries. Until then `bin/dsq4 zed` prints them and the real Zed "
+                               "settings are never written."))
         except (OSError, ValueError):
             rows.append(_check("Integrations", "Zed agent entries", "pending", "no Zed settings file", "Milestone M6."))
     capabilities = {}
@@ -351,5 +360,5 @@ def main(argv: list[str]) -> int:
         if row["remedy"]:
             print(f"  {'':<12} → {row['remedy']}")
     result = summary(rows)
-    print(f"\n{result['ok']} ready · {result['pending']} expected, not installed (○) · {result['warn']} optional missing · {result['error']} blocking")
+    print(f"\n{result['ok']} ready · {result['pending']} not yet validated or deferred (○) · {result['warn']} optional missing · {result['error']} blocking")
     return 0 if result["ready"] else 1

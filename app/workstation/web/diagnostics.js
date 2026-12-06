@@ -6,7 +6,7 @@
 (function () {
   const D = window.DwarfStarQ4, S = D.S, esc = D.esc;
   const GIB = 2 ** 30;
-  const level = { ok: ["ok", "Ready"], pending: ["", "Expected: not installed yet"], warn: ["warn", "Optional, missing"], error: ["bad", "Blocks a start"] };
+  const level = { ok: ["ok", "Ready"], pending: ["", "Not yet validated or deferred"], warn: ["warn", "Optional, missing"], error: ["bad", "Blocks a start"] };
   const f = (value, digits = 2, unit = " GiB") => value == null || Number.isNaN(value) ? '<span class="faint">Not measured</span>' : Number(value).toFixed(digits) + unit;
   let doc = null, busy = false;
 

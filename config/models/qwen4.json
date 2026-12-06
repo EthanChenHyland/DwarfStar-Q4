@@ -4,9 +4,9 @@
   "family": "Qwen4",
   "display_name": "Qwen4-35B-A3B",
   "short_name": "Qwen4-35B-A3B",
-  "summary": "DwarfStar Q4's only model. Not installed: no weights, runtime or measurements yet (M1-M4).",
+  "summary": "DwarfStar Q4's only model: Qwen4-35B-A3B as mlx-community's vision-capable MLX 4-bit conversion, served by Splash 1.7.7-m1 with RadixArk's DFlash2 draft. Text bring-up first; vision installed, not validated.",
   "default": true,
-  "install_state": "not_installed",
+  "install_state": "installed",
   "architecture": {
     "name": "Qwen4-35B-A3B",
     "gguf_architecture": "qwen4exp",
@@ -25,48 +25,190 @@
     "repository": "Qwen/Qwen4-35B-A3B",
     "revision": "849378c8db0d4537b7c6731738147378729d8920",
     "license": "Apache-2.0",
-    "derivation": "not chosen yet; M1 candidate: unsloth/Qwen4-35B-A3B-GGUF@85a51187d937d87d799be9a10fa30732ee31432c UD-Q4_K_M, used byte for byte once its provenance is checked"
+    "derivation": "mlx-community/Qwen4-35B-A3B-4bit@8f55c0174eea7d6ee46ccaefdc1b59b219800209 (mlx-lm PR #2141, MLX 0.32.5, 4-bit affine g64; router, norms and vision tower BF16). Provenance MODERATE (M1: unquantized tensors byte-identical to the official checkpoint; tokenizer, template and configs identical to the pinned revision).",
+    "fallbacks": [
+      "mlx-community/Qwen4-35B-A3B-6bit",
+      "unsloth/Qwen4-35B-A3B-GGUF UD-Q4_K_M + mmproj-BF16"
+    ]
   },
   "quantization": {
-    "label": "not selected",
-    "experts": "not selected",
-    "dense": "not selected",
-    "ple": "not selected",
-    "vision": "disabled",
-    "speculative": "unconfigured"
+    "label": "MLX 4-bit affine g64",
+    "experts": "4-bit affine g64",
+    "dense": "4-bit affine g64 (router gates BF16)",
+    "ple": "4-bit affine g64, streamed from SSD by Splash",
+    "vision": "BF16 tower in the checkpoint (installed, not validated)",
+    "speculative": "RadixArk DFlash2 draft (required by Splash; BF16)"
   },
   "assets": {
-    "main": {
-      "path": "Models/Qwen4-35B-A3B/Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
-      "bytes": 23664328800,
-      "sha256": "e726deb276e49404c7f4c9f9b095755f658504fc7a2debd81c23f50be45f7d76",
-      "status": "candidate, not installed",
-      "content": "candidate part 1 (every tensor but the n-gram table); size and SHA-256 from the Hugging Face LFS record"
+    "target": {
+      "kind": "directory",
+      "path": "Models/Qwen4-35B-A3B/mlx-community--Qwen4-35B-A3B-4bit@8f55c0174eea7d6ee46ccaefdc1b59b219800209",
+      "repository": "mlx-community/Qwen4-35B-A3B-4bit",
+      "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209",
+      "license": "apache-2.0 (card metadata)",
+      "contains": [
+        "language model",
+        "n-gram (PLE) table",
+        "vision tower (BF16)",
+        "tokenizer and chat template",
+        "image processor"
+      ],
+      "bytes": 32179115760,
+      "files": [
+        {
+          "name": ".gitattributes",
+          "bytes": 1570,
+          "git_blob_sha1": "52373fe24473b1aa44333d318f578ae6bf04b49b"
+        },
+        {
+          "name": "README.md",
+          "bytes": 1958,
+          "git_blob_sha1": "d358481e6c92770ab1bce6dceeafe84a2c288147"
+        },
+        {
+          "name": "chat_template.jinja",
+          "bytes": 11897,
+          "git_blob_sha1": "b197b4ac286fe3d94b5958305738eb4467f7fd0c"
+        },
+        {
+          "name": "config.json",
+          "bytes": 4765,
+          "git_blob_sha1": "5db7f48126571555a513fc3a2b60a577ca0d0027"
+        },
+        {
+          "name": "generation_config.json",
+          "bytes": 201,
+          "git_blob_sha1": "8fd7f7dbbded6006f8dd45e83fca0bafe48f4a04"
+        },
+        {
+          "name": "merges.txt",
+          "bytes": 3600846,
+          "git_blob_sha1": "082fa0b34cdf962184f3a67d538477c5dc2ee7d8"
+        },
+        {
+          "name": "model-00001-of-00007.safetensors",
+          "bytes": 4840536296,
+          "sha256": "5e92b2bce2d6d16b1109e88368a5a9719742e28a30ff00ebe3d8fa8715ffaa46"
+        },
+        {
+          "name": "model-00002-of-00007.safetensors",
+          "bytes": 5040107375,
+          "sha256": "6394247eb54b945dd0d29cd29fc77a26573575d419c73c8b8075d63b89e89cbd"
+        },
+        {
+          "name": "model-00003-of-00007.safetensors",
+          "bytes": 5309039490,
+          "sha256": "677267e5808516df50aacf7ea9b388156901aac6b70c77a781708c6fe4c421bd"
+        },
+        {
+          "name": "model-00004-of-00007.safetensors",
+          "bytes": 5269865294,
+          "sha256": "cab1e494c925968c31be7502034576f4046c26e71fc23ee6f59a40063317c229"
+        },
+        {
+          "name": "model-00005-of-00007.safetensors",
+          "bytes": 5266925558,
+          "sha256": "cce33105d02b5ce64e8d4d45ddda0e90c760be25c1c683255510d903691ba8c2"
+        },
+        {
+          "name": "model-00006-of-00007.safetensors",
+          "bytes": 5360164735,
+          "sha256": "27fecdee1a97dc43e943c2541e0989b3e23c1c977df691f3a7332986e0ce62bc"
+        },
+        {
+          "name": "model-00007-of-00007.safetensors",
+          "bytes": 1068319037,
+          "sha256": "dc74cdf43a2e5f072801154001fe05b290117a73d8d6def012bfe8b3ade488a3"
+        },
+        {
+          "name": "model.safetensors.index.json",
+          "bytes": 251324,
+          "git_blob_sha1": "2ce82d6978e082662316ee581408b9d5ef6b5077"
+        },
+        {
+          "name": "preprocessor_config.json",
+          "bytes": 348,
+          "git_blob_sha1": "dd2ec73d9ed74b0d90b5db1a4bb0114e8a3ce600"
+        },
+        {
+          "name": "tokenizer.json",
+          "bytes": 13305274,
+          "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+        },
+        {
+          "name": "tokenizer_config.json",
+          "bytes": 8645,
+          "git_blob_sha1": "3d4cff7c4b6ccdd4b1eecebdd23568b6508997ca"
+        },
+        {
+          "name": "video_preprocessor_config.json",
+          "bytes": 343,
+          "git_blob_sha1": "3fa9225863807683f66050c9e1a39406bc524837"
+        },
+        {
+          "name": "vocab.json",
+          "bytes": 6970804,
+          "git_blob_sha1": "c36b3f76fb349636411f482a284d25df1bf7fdd1"
+        }
+      ]
     },
-    "ple": {
-      "path": "Models/Qwen4-35B-A3B/Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf",
-      "bytes": 11520258240,
-      "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4",
-      "status": "candidate, not installed",
-      "content": "candidate part 2: the n-gram (PLE) table, streamed from disk"
+    "draft": {
+      "kind": "directory",
+      "path": "Models/Qwen4-35B-A3B/RadixArk--Qwen4-35B-A3B-Dflash2@cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7",
+      "repository": "RadixArk/Qwen4-35B-A3B-Dflash2",
+      "revision": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7",
+      "license": "UNCLEAR: not explicitly stated by the draft repository. Local use only; never redistributed or packaged; fetched only from the original repository.",
+      "contains": [
+        "DFlash2 draft (5 layers, target taps 19/23/27/31/35, block 8)"
+      ],
+      "bytes": 790333844,
+      "files": [
+        {
+          "name": ".gitattributes",
+          "bytes": 1519,
+          "git_blob_sha1": "a6344aac8c09253b3b630fb776ae94478aa0275b"
+        },
+        {
+          "name": "README.md",
+          "bytes": 3901,
+          "git_blob_sha1": "dca082222ad56bde07ba321dde0adfa718d82777"
+        },
+        {
+          "name": "config.json",
+          "bytes": 2072,
+          "git_blob_sha1": "b2daeb1fd1a7ba4cd3949be7a999338747fe97ee"
+        },
+        {
+          "name": "model.safetensors",
+          "bytes": 790326352,
+          "sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d"
+        }
+      ]
     }
   },
-  "splash_model_name": "unsloth/Qwen4-35B-A3B-GGUF:UD-Q4_K_M",
+  "splash_model_name": "mlx-community/Qwen4-35B-A3B-4bit",
   "port": 8130,
   "served_model_id": "qwen4-35b-a3b",
   "reasoning_efforts": [
     "high"
   ],
   "memory": {
-    "resident_model_gib": 22.04,
-    "kv_gib": 1.35,
-    "buffers_gib": 3.5,
+    "resident_model_gib": 18.41,
+    "kv_gib": 1.4,
+    "buffers_gib": 4.0,
     "projector_gib": 0.0,
+    "draft_gib": 0.74,
     "status": "estimate",
-    "note": "Phase 0 estimate for UD-Q4_K_M at 128K, text only, no draft, n-gram table streamed. Replaced by Splash's own /status plan at M4."
+    "note": "M1 estimate for MLX 4-bit at 128K, language-only, draft loaded, n-gram table streamed. Replaced by Splash's own /status plan at M2."
   },
   "state_namespaces": {
     "high": "qwen4-high"
   },
-  "measured": null
+  "measured": null,
+  "format": "mlx-affine",
+  "serve": {
+    "language_only": true,
+    "verify_rows": "all",
+    "why": "M2 text bring-up: vision is installed but not loaded until validated; --verify-rows all makes greedy output repeatable"
+  }
 }

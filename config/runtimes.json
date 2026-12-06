@@ -15,7 +15,7 @@
     "splash-m1-1.7.7-m1": {
       "kind": "splash",
       "release": "1.7.7-m1",
-      "install_state": "not_installed",
+      "install_state": "installed",
       "description": "Stock Splash-m1 1.7.7-m1, which serves Qwen4-35B-A3B (family kQwen4_35BLayout of the qwen4exp GGUF architecture). directory is relative to the assets root, source_directory too, home to the data root.",
       "directory": "Runtimes/splash-m1-1.7.7-m1",
       "source_directory": "Sources/splash-m1/splash-1.7.7-m1",
@@ -24,16 +24,22 @@
         "splash-1.7.7-m1-arm64-macos26.tar.gz": {
           "bytes": 131607815,
           "sha256": "81d82add18263a8cbe487519361edafbec955fb1344f58cb7a0fcbe5152704f2",
-          "source": "verified 2026-12-06 from three sources: the release notes' table, GitHub's asset digest and the published .sha256 asset (tarball not downloaded)"
+          "source": "verified 2026-12-06 from three sources: the release notes' table, GitHub's asset digest and the published .sha256 asset (tarball not downloaded)",
+          "url": "https://github.com/paperniuk/splash/releases/download/1.7.7-m1/splash-1.7.7-m1-arm64-macos26.tar.gz"
         },
         "install-m1.sh": {
           "sha256": "cba91396882652c69135a5630879dcf7956b086f38b2aa8c7bf8b0cf7a7b6478",
           "use": "forbidden: global installer"
         }
       },
-      "binary_sha256": null,
-      "shader_sha256": {},
-      "adapter_sha256": {},
+      "binary_sha256": "2828572a72224143b3b9e64023895649a23b54fdcb1b0d5877547baea7d8358f",
+      "shader_sha256": {
+        "host-step.metallib": "dc7d6916fbae274bdcff3f3dcf16838a777ae6772f2457c926d839f13833967d",
+        "splash.metallib": "ace0a76440e8c6ba891387c24e22f199dcd10a9fa7a55e94703dc50c3d5e4224"
+      },
+      "adapter_sha256": {
+        "install/gguf.py": "23c3f5756ea37717a5eeab31f307bc543f95e41453830815142c321bee11a406"
+      },
       "advanced_telemetry": {
         "dflash": "none",
         "routing": "unavailable",
@@ -44,8 +50,7 @@
       },
       "published_hashes": {
         "engine/splash": "2828572a72224143b3b9e64023895649a23b54fdcb1b0d5877547baea7d8358f",
-        "engine/splash.metallib": "ace0a76440e8c6ba891387c24e22f199dcd10a9fa7a55e94703dc50c3d5e4224",
-        "source": "release notes of 1.7.7-m1; compare after unpacking (M2)"
+        "engine/splash.metallib": "ace0a76440e8c6ba891387c24e22f199dcd10a9fa7a55e94703dc50c3d5e4224"
       },
       "source_state": {
         "state": "cloned",
@@ -54,7 +59,11 @@
         "push": "disabled",
         "local_engine_build": "builds with Xcode 26.6 (M1 model checks only); not bit-identical to the packaged engine, so the packaged runtime is the intended one"
       },
-      "requires_draft": "yes: Splash 1.7.7-m1 has no draftless mode (engine requires target/ and draft/); the Qwen4 family's draft is RadixArk/Qwen4-35B-A3B-Dflash2"
+      "requires_draft": "yes: Splash 1.7.7-m1 has no draftless mode (engine requires target/ and draft/); the Qwen4 family's draft is RadixArk/Qwen4-35B-A3B-Dflash2",
+      "release_tarball": "splash-1.7.7-m1-arm64-macos26.tar.gz",
+      "tarball_directory": "Sources/splash-m1/releases",
+      "published_hashes_source": "release notes of paperniuk/splash 1.7.7-m1 (M1 evidence)",
+      "installed_by": "dsq4 runtime acquire (packaged tarball; published engine and metallib hashes matched)"
     }
   }
 }

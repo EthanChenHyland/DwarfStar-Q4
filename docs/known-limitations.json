@@ -1,17 +1,10 @@
 [
  {
-  "id": "m0-not-installed",
-  "models": [
-   "qwen4"
-  ],
-  "text": "Milestone M0: Qwen4-35B-A3B and Q4's pinned Splash 1.7.7-m1 runtime are not installed. The Workstation shows the model as not installed and cannot start it; installation (M1/M2) is never automatic."
- },
- {
   "id": "m0-nothing-validated",
   "models": [
    "qwen4"
   ],
-  "text": "No capability is validated yet: text generation, the tokenizer, reasoning efforts, context length, memory and speed are planned values or estimates until Q4 measures them (M2-M7). 1M context is not advertised."
+  "text": "Only basic text generation is exercised (M2). The tokenizer's fidelity to Qwen's reference encoder, reasoning efforts, long context, agent use, memory and speed under real work are not validated yet. 1M context is not advertised."
  },
  {
   "id": "draft-required",
@@ -21,11 +14,11 @@
   "text": "Splash 1.7.7-m1 cannot serve without the Qwen4 family's DFlash2 draft (its engine requires a draft beside the target; verification keeps the target's output distribution, and --verify-rows all makes greedy output repeatable). Q4 will load RadixArk/Qwen4-35B-A3B-Dflash2 from M2; its license is not stated by its repository, so it is used locally only and never redistributed. Production DwarfStar's Qwen3.8 draft is refused by Splash's own check."
  },
  {
-  "id": "no-vision",
+  "id": "vision-not-validated",
   "models": [
    "qwen4"
   ],
-  "text": "Vision is disabled (the server is started with --language-only) until M10."
+  "text": "The vision tower is installed with the model (BF16, official bytes) but not validated; Splash is started with --language-only until image input is tested."
  },
  {
   "id": "telemetry-request-level-only",

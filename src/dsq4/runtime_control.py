@@ -261,9 +261,9 @@ def pinned() -> dict:
     if hashlib.sha256((engine / "splash").read_bytes()).hexdigest() != c["server_sha256"] or any(
             hashlib.sha256((engine / name).read_bytes()).hexdigest() != digest for name, digest in c["shader_sha256"].items()) or any(
             hashlib.sha256((RUNTIME_DIR / name).read_bytes()).hexdigest() != digest for name, digest in c["adapter_sha256"].items()):
-        raise RuntimeError("Splash engine, shaders or metadata adapter differ from the pinned build; rebuild it "
-                           "(scripts/backends/build_splash.sh) before starting.")
-    missing = [f"{role}: {path}" for role, path in c["model_files"].items() if not Path(path).is_file()]
+        raise RuntimeError("Splash engine, shaders or metadata adapter differ from the pinned build; reinstall Q4's pinned "
+                           "runtime (`dsq4 runtime acquire`) before starting. Nothing was started.")
+    missing = [f"{role}: {path}" for role, path in c["model_files"].items() if not Path(path).exists()]
     if missing:
         raise RuntimeError("Model files are missing; nothing was started: " + "; ".join(missing))
     instance.assets_current(MODEL)
@@ -282,9 +282,13 @@ def serve_owned() -> None:
     c = pinned()
     env = dict(os.environ)
     for key in list(env):
-        if key.startswith(("DS4_", "DSTAR_", "MOESPRESSO_", "MTPLX_", "LLAMA_ARG_")):
+        # Nothing inherited may point Splash at another state, cache or Hub directory: Q4 sets each explicitly.
+        if key.startswith(("DS4_", "DSTAR_", "MOESPRESSO_", "MTPLX_", "LLAMA_ARG_", "SPLASH_", "HF_", "HUGGINGFACE_", "DWARFSTAR_")):
             del env[key]
     env.update(c["environment"])
+    for key in ("HOME", "SPLASH_DATA_DIR", "TMPDIR"):
+        if env.get(key):
+            paths.require_isolated(Path(env[key]), f"Splash's {key}").mkdir(parents=True, exist_ok=True)
     os.chdir(RUNTIME_DIR)
     os.execve(str(SERVER), c["argv"], env)
 

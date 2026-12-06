@@ -129,7 +129,7 @@ def run(dry_run: bool = False, rebuild_app: bool = False) -> dict:
 
 def status_lines(result: dict) -> list[str]:
     rows = {r["name"]: r for r in result["checks"]}
-    level = lambda row: {"ok": "ready", "pending": "expected: not installed", "warn": "optional", "error": "needs a fix"}[row["level"]] if row else "unknown"  # noqa: E731
+    level = lambda row: {"ok": "ready", "pending": "not yet validated or deferred", "warn": "optional", "error": "needs a fix"}[row["level"]] if row else "unknown"  # noqa: E731
     lines = [f"DwarfStar Q4 {result['version']}" + (f" ({result['revision']})" if result["revision"] else "")]
     isolation = [r for r in result["checks"] if r["group"] == "Isolation"]
     lines.append(f"  {'Isolation':<13} " + ("ready" if all(r["level"] == "ok" for r in isolation) else
@@ -153,7 +153,7 @@ def status_lines(result: dict) -> list[str]:
         lines.append(f"  {'Chats':<13} none yet")
     summary = result["summary"]
     lines.append(f"  {'Doctor':<13} {summary['ok']}/{summary['ok'] + summary.get('pending', 0) + summary['warn'] + summary['error']} ready"
-                 + (f", {summary.get('pending', 0)} expected not installed" if summary.get("pending") else "")
+                 + (f", {summary.get('pending', 0)} not yet validated or deferred" if summary.get("pending") else "")
                  + (f", {summary['warn']} optional missing" if summary["warn"] else "") + (f", {summary['error']} blocking" if summary["error"] else ""))
     return lines
 

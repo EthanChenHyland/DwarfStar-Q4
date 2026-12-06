@@ -42,21 +42,22 @@
       "chats"
     ],
     "capability_status": {
-      "text_generation": "unvalidated (M2-M3)",
-      "reasoning": "unvalidated (M7); one planned effort",
-      "vision": "disabled (M10)",
-      "speculative_decoding": "unconfigured (M9); production DwarfStar's draft model is incompatible and never used",
-      "context": "131072 planned, unvalidated; 1M not advertised",
-      "telemetry": "request metrics only once a runtime exists; router, expert, PLE and draft detail unavailable"
+      "text_generation": "basic (M2): loads, greedy output repeatable with --verify-rows all, short coding answer correct; not yet validated on real work",
+      "reasoning": "basic (M2): Splash reports efforts low/high/xhigh plus off; off and low accepted and change reasoning; not profiled",
+      "vision": "installed in the target directory (BF16 tower), not validated; served --language-only",
+      "speculative_decoding": "required by Splash: RadixArk DFlash2 draft loaded (license not stated; local use only); not tuned",
+      "context": "131072 configured; long context not validated; 1M not advertised",
+      "telemetry": "request metrics from Splash /status only; router, expert, n-gram and draft detail unavailable",
+      "agent": "deferred: not connected to the live model"
     }
   },
   "runtime": {
     "binding": "127.0.0.1 only; model port 8130",
-    "engine": "Splash-m1 1.7.7-m1 (paperniuk/splash @ cfffd2a), stock: no DwarfStar patches. Not installed yet (M1/M2).",
-    "weights": "a published split GGUF (part 2 = the n-gram/PLE table, streamed from SSD); not installed yet",
+    "engine": "Splash-m1 1.7.7-m1 (paperniuk/splash @ cfffd2a), packaged and stock: published engine and metallib hashes verified at install",
+    "weights": "MLX 4-bit directory; routed experts resident; the n-gram table streamed from the SSD (198 MiB row cache)",
     "gpu_offload": "full Metal offload (to be measured)",
-    "speculative": "unconfigured",
-    "vision": "disabled (--language-only)",
+    "speculative": "RadixArk/Qwen4-35B-A3B-Dflash2 (required by Splash); every drafted token verified by the target",
+    "vision": "installed, not loaded (--language-only) until validated",
     "batch": "one model at a time",
     "telemetry": "request metrics and the memory plan from the runtime's /status once installed; nothing else",
     "logging": "one server log per start in <logs>/<model>/ (newest 10 kept); lifecycle journal <logs>/lifecycle.jsonl"

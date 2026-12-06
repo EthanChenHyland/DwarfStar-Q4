@@ -1,4 +1,4 @@
-# Model and runtime acquisition (design, M1; not implemented)
+# Model and runtime acquisition (implemented in M2: `src/dsq4/acquire.py`)
 
 Large downloads in DwarfStar Q4 are always explicit commands, never part of `dsq4 setup`. They write only under Q4's
 roots, never use a shared cache, and never run a global installer.

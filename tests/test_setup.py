@@ -30,19 +30,26 @@ class SetupDocumentTests(unittest.TestCase):
 
 
 class MissingModelRemedyTests(unittest.TestCase):
-    def test_the_remedy_names_each_expected_file_and_never_downloads(self):
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(paths, "ASSETS", Path(folder)):
-            rows = [r for r in diagnostics._installation() if r["group"] == "Models" and r["name"] == catalog.models()["qwen4"]["display_name"]]
-        self.assertEqual(rows[0]["level"], "pending")  # expected in M0: not installed, never an error
-        for asset in catalog.models()["qwen4"]["assets"].values():
-            self.assertIn(Path(asset["path"]).name, rows[0]["remedy"])
-            self.assertIn(f"{asset['bytes']:,} bytes", rows[0]["remedy"])
-        self.assertIn("never downloads", rows[0]["remedy"])
-        installed = {**catalog.models()["qwen4"], "install_state": "installed"}
-        with tempfile.TemporaryDirectory() as folder, mock.patch.object(paths, "ASSETS", Path(folder)), \
-                mock.patch.object(catalog, "models", return_value={"qwen4": installed}):
-            rows = [r for r in diagnostics._installation() if r["group"] == "Models" and r["name"] == installed["display_name"]]
-        self.assertEqual(rows[0]["level"], "error")  # once installed, a missing file is a real fault
+    def rows(self, folder):
+        with mock.patch.object(paths, "ASSETS", Path(folder)):
+            return [r for r in diagnostics._installation() if r["group"] == "Models"]
+
+    def test_a_missing_model_names_the_explicit_acquisition_and_never_downloads(self):
+        with tempfile.TemporaryDirectory() as folder:
+            rows = {r["name"]: r for r in self.rows(folder)}
+        target = rows["Qwen4-35B-A3B target"]
+        self.assertEqual(target["level"], "error")  # the catalog says installed; missing files are a real fault
+        self.assertIn("bin/dsq4 model acquire", target["remedy"])
+        self.assertIn("8f55c0174eea7d6ee46ccaefdc1b59b219800209", target["remedy"])
+        self.assertIn("never downloads", target["remedy"])
+        self.assertEqual(rows["Qwen4-35B-A3B vision"]["level"], "pending")
+
+    def test_a_model_planned_but_not_installed_is_pending(self):
+        planned = {**catalog.models()["qwen4"], "install_state": "not_installed"}
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(catalog, "models", return_value={"qwen4": planned}):
+            rows = {r["name"]: r for r in self.rows(folder)}
+        self.assertEqual(rows["Qwen4-35B-A3B target"]["level"], "pending")
+        self.assertEqual(rows["Qwen4-35B-A3B draft"]["level"], "pending")
 
 
 if __name__ == "__main__":

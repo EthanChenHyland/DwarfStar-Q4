@@ -59,32 +59,42 @@ def runtime_manifest(model_id: str) -> dict:
 # ------------------------------------------------------------- generated files
 
 
-def server_command(model_id: str) -> tuple[list[str], dict[str, str]]:
-    """Splash-m1 serving one model: its split GGUF (and, once enabled, draft model and projector) from Q4's assets root,
-    its port, served id and context. HOME is the runtime's own state directory under Q4's data root, so Splash's
-    calibration and caches never mix with production DwarfStar's."""
-    model = catalog.model(model_id)
+def splash_environment(model_id: str) -> dict[str, str]:
+    """Where the packaged Splash keeps every piece of its state, all inside Q4's roots and set explicitly:
+    HOME (its locks and serve records live under ~/Library/Application Support/Splash/runtime, relative to HOME, which
+    SPLASH_DATA_DIR never moves), SPLASH_DATA_DIR (prepared models and the thinking key), TMPDIR (preparation scratch
+    and the transient SSD KV cache), and a Hugging Face home inside HOME with the Hub offline."""
     pin = catalog.runtime_pin(model_id)
+    home = DATA / pin["home"]
+    return {"HOME": str(home), "SPLASH_DATA_DIR": str(DATA / "runtime/splash-data"), "TMPDIR": str(CACHE / "splash-tmp") + "/",
+            "HF_HOME": str(home / ".cache/huggingface"), "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
+
+
+def server_command(model_id: str) -> tuple[list[str], dict[str, str]]:
+    """Splash-m1 serving one model from Q4's assets root: the MLX target directory and the DFlash2 draft directory
+    Splash requires (never production DwarfStar's Qwen3.8 draft), its port, served id and context. Text only until
+    vision is validated (the tower is installed in the target directory and simply not loaded)."""
+    model = catalog.model(model_id)
     root = runtime_directory(model_id)
     assets = catalog.asset_paths(model_id)
+    serve = model.get("serve", {})
     argv = [
         str(root / "python/bin/python3"), "-u", str(root / "install/launcher.py"), "serve",
         "--model", model["splash_model_name"],
-        "--model-dir", str(assets["main"]),  # part 1; Splash finds part 2 beside it by its -00002-of-00002 name
+        "--model-dir", str(assets["target"]),
+        "--draft-model", str(assets["draft"]),
     ]
-    # Vision and speculative decoding only once Q4 enables them (M10, M9); never the Qwen3.8 draft or projector.
-    argv += ["--mmproj", str(assets["vision"])] if "vision" in assets else ["--language-only"]
-    if "draft" in assets:
-        argv += ["--draft-model", str(assets["draft"].parent)]
+    if serve.get("language_only", True):
+        argv += ["--language-only"]
     argv += [
         "--offline", "--no-webui",
         "--host", "127.0.0.1", "--port", str(model["port"]),
         "--max-context", str(model["context"]),
         "--served-model-name", model["served_model_id"],
-        # Splash keeps long requests' KV in a transient SSD cache in the per-user temp folder, removed when it exits
-        # (a fixed --cache-dir needs --persistent-cache, which would change that behaviour).
     ]
-    return argv, {"HOME": str(DATA / pin["home"])}
+    if serve.get("verify_rows"):
+        argv += ["--verify-rows", serve["verify_rows"]]
+    return argv, splash_environment(model_id)
 
 
 def runtime_config(model_id: str) -> dict:
@@ -294,6 +304,17 @@ def verify_assets(model_id: str, full_hash: bool = False) -> dict:
     rows, errors = [], []
     for role, asset in model["assets"].items():
         path = ASSETS / asset["path"]
+        if asset.get("kind") == "directory":
+            from dsq4 import acquire
+
+            checked = acquire.verify_model(model_id, full=full_hash)["roles"][role]
+            if checked["problems"]:
+                errors.extend(f"{role}: {problem}" for problem in checked["problems"])
+                continue
+            marker = (path / acquire.COMPLETE).stat()
+            rows.append({"role": role, "path": str(path), "bytes": asset["bytes"], "mtime_ns": marker.st_mtime_ns,
+                         "marker": str(path / acquire.COMPLETE), "sha256": asset["sha256"]})
+            continue
         if not path.is_file():
             errors.append(f"{role}: missing {asset['path']}")
             continue
@@ -328,6 +349,10 @@ def assets_current(model_id: str) -> None:
     if sorted(row["path"] for row in manifest["files"]) != configured:
         raise RuntimeError("Verified model files differ from the catalog; verify again.")
     for row in manifest["files"]:
+        if row.get("marker"):
+            if os.stat(row["marker"]).st_mtime_ns != row["mtime_ns"]:
+                raise RuntimeError(f"Model directory changed since verification: {row['path']}")
+            continue
         info = os.stat(row["path"])
         if info.st_size != row["bytes"] or info.st_mtime_ns != row["mtime_ns"]:
             raise RuntimeError(f"Model file changed since verification: {row['path']}")

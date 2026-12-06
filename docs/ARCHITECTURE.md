@@ -8,7 +8,7 @@ production DwarfStar installation it must never disturb.
 installed; Splash's source is cloned at `cfffd2a`. Nothing is validated, so the catalog advertises no capabilities.
 
 ```
-  DwarfStar Q4.app ──▶ dsq4 serve (127.0.0.1:8138) ──▶ dsq4 runtime --model qwen4 ──▶ Splash-m1 1.7.7-m1 (:8130)  [not installed]
+  DwarfStar Q4.app ──▶ dsq4 serve (127.0.0.1:8138) ──▶ dsq4 runtime --model qwen4 ──▶ Splash-m1 1.7.7-m1 (:8130)
   (WebKit shell)        UI, lifecycle, telemetry hub      controller: pinned build,
                         UDP events on 127.0.0.1:8139       memory admission, ownership
   Zed ── bin/dsq4-acp --profile qwen4-high ── Q4's own Oh My Pi 18.4.5 copy + Q4 tools        [Zed entry not applied in M0]
@@ -45,7 +45,7 @@ Every name below is defined once in `src/dsq4/identity.py`, next to production's
 | Served model | `qwen3.8-flash-next`, provider `dwarfstar-local` | `qwen4-35b-a3b`, provider `dsq4-local` |
 | Backups | `DwarfStar-Backup-*.zip`, `kind: "DwarfStar backup"` | `DwarfStarQ4-Backup-*.zip`, `kind: "DwarfStar Q4 backup"`, **`product: "dwarfstar-q4"`**. Each product refuses the other's backups by identity, never by version. There is no chat import |
 | Model admission lock | `<production data>/state/admission.lock` | `<q4 data>/state/admission.lock` (separate). Cross-product exclusion comes from the process scan below |
-| Splash runtime and source | `~/AI/DwarfStar/Runtimes/splash-m1-1.6.1-*`, `~/AI/DwarfStar/Sources/splash-m1` | `<assets>/Runtimes/splash-m1-1.7.7-m1`, `<assets>/Sources/splash-m1/splash-1.7.7-m1` (scaffold only in M0). DwarfStar's build script, which reset the checkout it was given, was not carried over |
+| Splash runtime and source | `~/AI/DwarfStar/Runtimes/splash-m1-1.6.1-*`, `~/AI/DwarfStar/Sources/splash-m1` | `<assets>/Runtimes/splash-m1-1.7.7-m1`, `<assets>/Sources/splash-m1/splash-1.7.7-m1` (packaged runtime installed by `dsq4 runtime acquire`; source clone for audit). DwarfStar's build script, which reset the checkout it was given, was not carried over |
 | Splash home (calibration, caches) | `<production data>/runtime/splash-home` | `<q4 data>/runtime/splash-home` |
 | Git | `origin` = EthanChenHyland/DwarfStar | no remote; tracked push guard refuses DwarfStar |
 
@@ -70,19 +70,43 @@ the new hash in `<data>/config/permission-runtime.json`. `dsq4 agent-runtime ver
 
 ## Catalog
 
-`config/models/qwen4.json` holds the one model, with `install_state: "not_installed"`. It records:
+`config/models/qwen4.json` holds the one model, `install_state: "installed"` once acquired. Its two assets are
+directories, each pinned to a full commit, with every file's size and hash (LFS SHA-256, or git blob SHA-1 for small Hub
+files):
 
-* facts from the official `config.json` (40 layers, 256 experts, 8 active plus 1 shared);
-* the M1 candidate GGUF (Unsloth UD-Q4_K_M, sizes and LFS SHA-256), marked as a candidate;
-* one planned profile, `qwen4-high`;
-* 131,072 tokens of context;
-* a Phase 0 memory estimate, marked as an estimate.
+* `target`: `mlx-community/Qwen4-35B-A3B-4bit` @ `8f55c0174eea7d6ee46ccaefdc1b59b219800209` (19 files, 32,179,115,760
+  bytes). The vision-capable package is kept whole: language model, n-gram table, BF16 vision tower, tokenizer and image
+  processor.
+* `draft`: `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7` (4 files, 790,333,844 bytes).
+  Splash requires it. Its license is **not stated by its repository**, so it is used locally only, never redistributed,
+  and fetched only from the original repository.
 
-There is no draft model, no vision projector and no MTP head, and none of the Qwen3.8 numbers. `config/runtimes.json` pins
-the intended Splash 1.7.7-m1 build with every hash still unset and its global installer marked forbidden.
-`config/runtime-policy.json` advertises **no capabilities**. `capability_status` says what each one is waiting for. The
-model-specific numbers the UI shows come from the catalog or, later, from the runtime. Telemetry beyond request metrics is
-reported as unavailable, never estimated.
+Splash is started text-only (`--language-only`) at 131,072 tokens with `--verify-rows all`, from the MLX directory and the
+draft directory. Vision is installed but **not validated**. Reasoning has basic support only. Telemetry is unavailable
+beyond request metrics. 1M context is not validated. `config/runtime-policy.json` still advertises **no capabilities**;
+`capability_status` says what each one is waiting for.
+
+## Acquisition
+
+`bin/dsq4 runtime acquire` and `bin/dsq4 model acquire` are the only download paths ([ACQUISITION.md](ACQUISITION.md)):
+
+* explicit `--yes`, with a dry-run plan by default;
+* pinned URLs and a disk gate;
+* resumable `.partial` files, verified before an atomic rename, and a completion marker written last;
+* Q4 roots only.
+
+The packaged runtime is promoted only when its engine and metallib match the published hashes. `bin/dsq4 model verify
+--full` re-hashes everything. Setup never downloads.
+
+## Splash's state
+
+The controller starts Splash with every location set explicitly, all inside Q4's roots, and drops inherited `SPLASH_*`
+and `HF_*` variables:
+
+* `HOME` = `<q4 data>/runtime/splash-home` (its locks and serve records);
+* `SPLASH_DATA_DIR` = `<q4 data>/runtime/splash-data` (prepared models);
+* `TMPDIR` = `<q4 cache>/splash-tmp` (scratch and the transient SSD KV cache);
+* `HF_HOME` inside the Splash home, with the Hub offline.
 
 ## Setup and doctor
 
