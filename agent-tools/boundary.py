@@ -97,10 +97,16 @@ def tooling_policy(workspace, read_extra=()):
     ]:
         rules += "(deny file-read* file-write* (subpath " + json.dumps(str(Path.home() / path)) + "))\n"
     rules += '(deny file-read* file-write* (subpath "/Library/Keychains"))\n'
+    # Production DwarfStar is never the Q4 agent's to read or write: its checkout, roots, app and the global agent
+    # install it patched (dsq4.identity.Production), whatever the workspace.
+    from dsq4.identity import Production
+
+    for path in Production.all_roots():
+        rules += "(deny file-read* file-write* (subpath " + json.dumps(str(path)) + "))\n"
     rules += '(deny process-exec (literal "/usr/bin/security") (literal "/opt/homebrew/bin/brew"))\n'
     # The Workstation service controls approval mode, models and chats. A sandboxed agent must not reach it,
     # or a Workspace Auto chat could switch the installation to Full Auto. Later rules win in seatbelt.
-    for port in sorted({telemetry.DEFAULT_HTTP_PORT, telemetry.http_port()}):
+    for port in sorted({telemetry.DEFAULT_HTTP_PORT, telemetry.http_port(), *Production.PORTS}):
         rules += '(deny network-outbound (remote tcp "localhost:' + str(int(port)) + '"))\n'
     return rules
 

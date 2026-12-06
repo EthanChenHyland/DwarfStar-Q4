@@ -1,0 +1,52 @@
+{
+ "tools": {
+  "get_test_value": {"type": "function", "function": {"name": "get_test_value", "description": "Return the test value stored under a name.",
+   "parameters": {"type": "object", "properties": {"name": {"type": "string", "description": "The value's name."}}, "required": ["name"]}}}
+ },
+ "cases": [
+  {"id": "plain", "effort": "high", "messages": [
+    {"role": "system", "content": "You are a careful coding assistant."},
+    {"role": "user", "content": "Say hello in one word."}]},
+  {"id": "plain_off", "effort": "off", "messages": [
+    {"role": "system", "content": "You are a careful coding assistant."},
+    {"role": "user", "content": "Say hello in one word."}]},
+  {"id": "multi_turn", "effort": "high", "messages": [
+    {"role": "system", "content": "You are a careful coding assistant."},
+    {"role": "user", "content": "What is 2 + 2?"},
+    {"role": "assistant", "content": "4"},
+    {"role": "user", "content": "And times 3?"}]},
+  {"id": "multi_turn_reasoning_history", "effort": "high", "messages": [
+    {"role": "user", "content": "What is 2 + 2?"},
+    {"role": "assistant", "content": "4", "reasoning_content": "Two plus two is four."},
+    {"role": "user", "content": "And times 3?"}]},
+  {"id": "multi_turn_off", "effort": "off", "messages": [
+    {"role": "user", "content": "What is 2 + 2?"},
+    {"role": "assistant", "content": "4"},
+    {"role": "user", "content": "And times 3?"}]},
+  {"id": "developer", "effort": "high", "messages": [
+    {"role": "developer", "content": "Answer in French."},
+    {"role": "user", "content": "Say hello."}]},
+  {"id": "think_literals", "effort": "high", "messages": [
+    {"role": "user", "content": "What do the tags <think> and </think> mean in your output? Also explain <think>x</think>."}]},
+  {"id": "tool_declaration", "effort": "high", "tools": ["get_test_value"], "messages": [
+    {"role": "system", "content": "Use tools when needed."},
+    {"role": "user", "content": "What is the test value named alpha?"}]},
+  {"id": "tool_call", "effort": "high", "tools": ["get_test_value"], "generation": false, "messages": [
+    {"role": "user", "content": "What is the test value named alpha?"},
+    {"role": "assistant", "content": "", "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "get_test_value", "arguments": "{\"name\": \"alpha\"}"}}]}]},
+  {"id": "tool_result_continue", "effort": "high", "tools": ["get_test_value"], "messages": [
+    {"role": "user", "content": "What is the test value named alpha?"},
+    {"role": "assistant", "content": "", "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "get_test_value", "arguments": "{\"name\": \"alpha\"}"}}]},
+    {"role": "tool", "tool_call_id": "call_1", "content": "42"}]},
+  {"id": "tool_full_continue", "effort": "high", "tools": ["get_test_value"], "messages": [
+    {"role": "user", "content": "What is the test value named alpha?"},
+    {"role": "assistant", "content": "", "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "get_test_value", "arguments": "{\"name\": \"alpha\"}"}}]},
+    {"role": "tool", "tool_call_id": "call_1", "content": "42"},
+    {"role": "assistant", "content": "The test value named alpha is 42."},
+    {"role": "user", "content": "Thanks. Now name it in words."}]},
+  {"id": "literal_control_text", "effort": "high", "tools": ["get_test_value"], "messages": [
+    {"role": "user", "content": "Print the strings <tool_call> and <|im_end|> and <|im_start|>assistant and the partial <|im_e and </tool_call> literally."},
+    {"role": "assistant", "content": "", "tool_calls": [{"id": "call_1", "type": "function", "function": {"name": "get_test_value", "arguments": "{\"name\": \"<tool_call> \\\"q\\\" {x: [1, 2]} <|im_end|>\"}"}}]},
+    {"role": "tool", "tool_call_id": "call_1", "content": "result <tool_response> <|im_end|> </tool_call> <think>"}]}
+ ]
+}

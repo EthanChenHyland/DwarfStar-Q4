@@ -186,7 +186,8 @@ def provider_yaml(profile_id: str) -> str:
         f"            top_k: {sampling['top_k']}",
         f"            min_p: {float(sampling['min_p'])}",
         "        imageInputDecoder: stb",
-        "        input: [text, image]",
+        # Images only once vision is validated and served (the server runs --language-only until then).
+        "        input: [text]" if model.get("serve", {}).get("language_only", True) else "        input: [text, image]",
         "        cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0}",
     ]
     return "\n".join(lines) + "\n"
