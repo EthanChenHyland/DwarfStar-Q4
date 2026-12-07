@@ -106,7 +106,7 @@ class GeneratedFilesTests(unittest.TestCase):
         for profile_id, row in registry["profiles"].items():
             self.assertEqual(row["provider_config"], f"acp/providers/{profile_id}.yml")
 
-    def test_server_command_serves_the_mlx_directory_text_only_with_its_draft(self):
+    def test_server_command_serves_the_mlx_directory_with_its_tower_and_draft(self):
         from dsq4.paths import ASSETS, CACHE, DATA
 
         argv, env = instance.server_command("qwen4")
@@ -114,8 +114,8 @@ class GeneratedFilesTests(unittest.TestCase):
         model = catalog.model("qwen4")
         self.assertEqual(argv[argv.index("--model-dir") + 1], str(ASSETS / model["assets"]["target"]["path"]))
         self.assertEqual(argv[argv.index("--draft-model") + 1], str(ASSETS / model["assets"]["draft"]["path"]))
-        self.assertIn("--language-only", argv)
-        self.assertNotIn("--mmproj", argv)
+        self.assertNotIn("--language-only", argv)  # M4: the BF16 tower in the target directory is served
+        self.assertNotIn("--mmproj", argv)  # an MLX target keeps its tower in its checkpoint
         self.assertIn(f"--port {MODEL_PORT}", joined)
         self.assertIn("--max-context 131072", joined)
         self.assertIn("--verify-rows all", joined)
@@ -160,7 +160,7 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual((policy["cache"]["k_cache_dtype"], policy["cache"]["v_cache_dtype"]), ("INT8", "INT8"))
         self.assertEqual(policy["capabilities"], [])
         self.assertIn("required by Splash", policy["capability_status"]["speculative_decoding"])
-        self.assertIn("not validated", policy["capability_status"]["vision"])
+        self.assertTrue(policy["capability_status"]["vision"].startswith("validated (M4)"))
 
     def test_an_override_without_a_reason_is_rejected(self):
         defaults = catalog.policy()["model_defaults"]

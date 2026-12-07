@@ -11,6 +11,7 @@ transcript kept here is never compacted.
 Storage, under the data root and never in the repository:
 
     <data>/chats/<id>/chat.json     the chat record (schema 1, see `new_record`)
+    <data>/chats/<id>/images/       images the user attached, content-addressed (<sha256>.<ext>, mode 0600)
     <data>/chats/<id>/workspace/    the agent's workspace and session bank for this chat (or the record's
                                     `workspace`, for a chat continuing a Zed thread in its project folder)
     <data>/chats/.deleted/          deleted chats, moved aside rather than erased
@@ -24,6 +25,9 @@ record keeps only Workstation-side state (title, tags, errors and notices).
 """
 from __future__ import annotations
 
+import base64
+import binascii
+import hashlib
 import json
 import os
 import queue
@@ -271,6 +275,11 @@ def fork(chat_id: str, upto: int | None = None, keep_messages: bool = True) -> d
         record.update(title=(source["title"] + " (fork)")[:120], title_manual=True,
                       messages=[{k: v for k, v in m.items() if k != "source"} for m in messages],
                       forked_from={"id": chat_id, "title": source["title"], "messages": len(messages)})
+        for item in (i for m in messages for i in m.get("images") or []):  # the fork keeps its own copy of each image
+            images_dir(record["id"]).mkdir(parents=True, exist_ok=True)
+            target = images_dir(record["id"]) / item["file"]
+            if not target.exists():
+                shutil.copy2(image_path(chat_id, item["file"]), target)
     return _write(record)
 
 
@@ -553,6 +562,73 @@ def add_message(record: dict, role: str, text: str, **fields) -> dict:
     return record
 
 
+# --------------------------------------------------------------------- images
+
+# What a chat accepts: the formats Splash decodes, each recognised by its own signature, not by the name it was sent with.
+IMAGE_TYPES = {"image/png": ("png", b"\x89PNG\r\n\x1a\n"), "image/jpeg": ("jpg", b"\xff\xd8\xff"),
+               "image/webp": ("webp", b"RIFF"), "image/gif": ("gif", b"GIF8")}
+MAX_IMAGES = 4
+MAX_IMAGE_BYTES = 8 << 20
+IMAGE_NAME = re.compile(r"^[0-9a-f]{64}\.(png|jpg|webp|gif)$")
+
+
+def images_dir(chat_id: str) -> Path:
+    return _path(chat_id).parent / "images"
+
+
+def store_images(chat_id: str, images) -> list[dict]:
+    """Validate the attached images ({"mimeType", "data" (base64)}) and keep each once in the chat's own folder.
+    Returns what the message records: the file name, type and size; never the bytes."""
+    if not images:
+        return []
+    if not isinstance(images, list) or len(images) > MAX_IMAGES:
+        raise ChatError(f"Attach at most {MAX_IMAGES} images")
+    stored = []
+    for image in images:
+        mime = image.get("mimeType") if isinstance(image, dict) else None
+        if mime not in IMAGE_TYPES:
+            raise ChatError("Images must be PNG, JPEG, WebP or GIF")
+        encoded = str(image.get("data", ""))
+        if len(encoded) > (MAX_IMAGE_BYTES * 4) // 3 + 4:
+            raise ChatError("Each image must be at most 8 MB")
+        try:
+            data = base64.b64decode(encoded, validate=True)
+        except (ValueError, binascii.Error) as error:
+            raise ChatError("Invalid image data") from error
+        extension, signature = IMAGE_TYPES[mime]
+        if not data.startswith(signature) or (mime == "image/webp" and data[8:12] != b"WEBP"):
+            raise ChatError("The image does not match its type")
+        if len(data) > MAX_IMAGE_BYTES:
+            raise ChatError("Each image must be at most 8 MB")
+        name = f"{hashlib.sha256(data).hexdigest()}.{extension}"
+        folder = images_dir(chat_id)
+        folder.mkdir(parents=True, exist_ok=True)
+        target = folder / name
+        if not target.exists():
+            temporary = folder / (name + ".tmp")
+            temporary.write_bytes(data)
+            os.chmod(temporary, 0o600)
+            temporary.replace(target)
+        stored.append({"file": name, "mime_type": mime, "bytes": len(data)})
+    return stored
+
+
+def image_path(chat_id: str, name: str) -> Path:
+    """An attached image of this chat, by its stored name only (never a path the caller chose)."""
+    if not isinstance(name, str) or not IMAGE_NAME.match(name):
+        raise ChatError("Unknown image")
+    path = images_dir(chat_id) / name
+    if not path.is_file():
+        raise ChatError("Unknown image")
+    return path
+
+
+def image_blocks(chat_id: str, stored: list[dict]) -> list[dict]:
+    """ACP image content blocks for the agent (it advertises promptCapabilities.image)."""
+    return [{"type": "image", "mimeType": item["mime_type"], "data": base64.b64encode(image_path(chat_id, item["file"]).read_bytes()).decode()}
+            for item in stored]
+
+
 # --------------------------------------------------------------------- turns
 
 
@@ -799,7 +875,7 @@ class Turns:
             value = self.active.get(chat_id)
             return dict(value) if value else None
 
-    def start(self, chat_id: str, text: str, running_models: list[str], agent_factory=AgentSession) -> dict:
+    def start(self, chat_id: str, text: str, running_models: list[str], agent_factory=AgentSession, images=None) -> dict:
         text = str(text).strip()
         if not text:
             raise ChatError("Write a message first")
@@ -807,13 +883,22 @@ class Turns:
         if record["model"] not in running_models:
             name = catalog.model(record["model"])["display_name"]
             raise ChatError(f"This chat uses {name}. Start it from the Run view to continue.")
+        if images and not catalog.image_input(record["model"]):
+            name = catalog.model(record["model"])["display_name"]
+            raise ChatError(f"{name} does not take images in DwarfStar Q4 yet")
         with self.lock:
             if chat_id in self.active:
                 raise ChatError("This chat is already answering")
             self.active[chat_id] = {"started": time.time(), "text": "", "tools": [], "phase": "starting"}
-        record = _write(add_message(record, "user", text))
+        try:
+            stored = store_images(chat_id, images)
+        except ChatError:
+            with self.lock:
+                self.active.pop(chat_id, None)
+            raise
+        record = _write(add_message(record, "user", text, **({"images": stored} if stored else {})))
         prompt = fork_preface(record) + text
-        threading.Thread(target=self._run, args=(chat_id, prompt, agent_factory), name=f"chat-{chat_id}", daemon=True).start()
+        threading.Thread(target=self._run, args=(chat_id, prompt, agent_factory, stored), name=f"chat-{chat_id}", daemon=True).start()
         return {"ok": True, "accepted": True}
 
     def ask_permission(self, chat_id: str, params: dict) -> str | None:
@@ -868,7 +953,7 @@ class Turns:
             elif kind and "compact" in kind.lower():
                 live["compacted"] = live.get("compacted", 0) + 1
 
-    def _run(self, chat_id: str, text: str, agent_factory) -> None:
+    def _run(self, chat_id: str, text: str, agent_factory, images: list | tuple = ()) -> None:
         record = get(chat_id)
         workspace = workspace_of(record)
         agent = None
@@ -892,7 +977,8 @@ class Turns:
                 text = preface + text
             with self.lock:
                 self.active[chat_id]["phase"] = "thinking"
-            result = agent.request("session/prompt", {"sessionId": session_id, "prompt": [{"type": "text", "text": text}]},
+            prompt = [{"type": "text", "text": text}, *image_blocks(chat_id, list(images))]
+            result = agent.request("session/prompt", {"sessionId": session_id, "prompt": prompt},
                                    TURN_TIMEOUT_S, on_update=lambda update: self._update(chat_id, update))
             record = get(chat_id)
             record["agent_session_id"] = session_id

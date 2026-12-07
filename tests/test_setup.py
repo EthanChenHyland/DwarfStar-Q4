@@ -42,7 +42,8 @@ class MissingModelRemedyTests(unittest.TestCase):
         self.assertIn("bin/dsq4 model acquire", target["remedy"])
         self.assertIn("8f55c0174eea7d6ee46ccaefdc1b59b219800209", target["remedy"])
         self.assertIn("never downloads", target["remedy"])
-        self.assertEqual(rows["Qwen4-35B-A3B vision"]["level"], "pending")
+        for layer in ("vision (model)", "vision in Workstation chats", "vision in the agent", "vision in Zed"):
+            self.assertEqual(rows[f"Qwen4-35B-A3B {layer}"]["level"], "pending")  # nothing is ready while the model is missing
 
     def test_a_model_planned_but_not_installed_is_pending(self):
         planned = {**catalog.models()["qwen4"], "install_state": "not_installed"}

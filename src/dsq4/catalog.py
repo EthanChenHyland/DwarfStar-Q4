@@ -319,6 +319,7 @@ def summary() -> dict:
             "source": {k: item["source"][k] for k in ("repository", "revision", "derivation") if k in item["source"]},
             "capabilities": item["capabilities"],
             "capability_status": item.get("capability_status", {}),
+            "image_input": image_input(item["id"]),
             "install_state": install_state(item["id"])["state"],
             "cache": item["cache"],
             "backend": {k: item["backend"][k] for k in ("id", "kind", "release", "telemetry", "speculative")},
@@ -328,3 +329,10 @@ def summary() -> dict:
     return {"default_profile": default_profile()["id"], "models": rows, "profiles": profiles(),
             "policy": {"version": shared["version"], "model_defaults": {k: v for k, v in shared["model_defaults"].items() if k not in ("agent",)},
                        "runtime": shared["runtime"], "lifecycle": shared["lifecycle"], "memory": shared["memory"]}}
+
+
+def image_input(model_id: str) -> bool:
+    """Whether clients (the agent, Zed, Workstation chats) are offered image input: only when Splash loads the vision
+    tower (serve.language_only false) and image input was validated live (serve.image_input true)."""
+    serve = model(model_id).get("serve", {})
+    return not serve.get("language_only", True) and serve.get("image_input", False) is True

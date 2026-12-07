@@ -190,9 +190,23 @@ def _installation() -> list[dict]:
                                f"({asset['bytes']:,} bytes) into {safe_path(paths.ASSETS / asset['path'])}. DwarfStar Q4 never downloads "
                                "models on its own (not in setup)."))
         status = model.get("capability_status", {})
-        rows.append(_check("Models", f"{model['short_name']} vision", "pending",
-                           "installed in the target directory, not validated (served --language-only)" if not checked.get("target", {}).get("problems")
-                           else "not installed", "A later milestone validates image input before vision is enabled."))
+        # Vision, one row per layer: ready only where it is configured AND its live validation is recorded.
+        tower_installed = not checked.get("target", {}).get("problems")
+        serving_vision = not model.get("serve", {}).get("language_only", True)
+        offered = catalog.image_input(model_id)
+        for label, key, configured, hint in (
+                ("vision (model)", "vision", serving_vision, "Splash loads the tower unless serve.language_only; validate with scripts/validate/vision/direct_vision.py."),
+                ("vision in Workstation chats", "vision_workstation", offered, "Validate with scripts/validate/vision/workstation_image.py."),
+                ("vision in the agent", "vision_agent", offered, "Validate with an image-assisted agent task (docs/M4-VISION.md)."),
+                ("vision in Zed", "vision_zed", offered, "Paste an image into a 'Q4 · ' thread in Zed's agent panel and ask about it.")):
+            text = status.get(key, "")
+            if not tower_installed:
+                level, detail = "pending", "not installed"
+            elif configured and text.startswith("validated"):
+                level, detail = "ok", text
+            else:
+                level, detail = "pending", (text if configured else "not offered (text only)") or "not validated"
+            rows.append(_check("Models", f"{model['short_name']} {label}", level, detail, hint))
         agent_status = status.get("agent", "")
         if agent_status.startswith("validated"):
             rows.append(_check("Models", f"{model['short_name']} agent integration", "ok", agent_status,

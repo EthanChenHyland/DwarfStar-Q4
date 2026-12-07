@@ -382,8 +382,11 @@
       <div class="chat-notice" id="chat-notice"></div>
       <form class="chat-composer" id="chat-composer">
         <div class="chat-input-wrap">
+          <div class="chat-attachments" id="chat-attachments"></div>
           <textarea id="chat-input" rows="3" placeholder="Message ${esc(profileName(chat.profile))}" aria-label="Message"></textarea>
           <div class="chat-input-foot"><span><i style="background:var(--tone)"></i>${esc(profileName(chat.profile))}</span>
+            ${takesImages(chat) ? `<button type="button" class="quiet small-button" id="chat-attach" title="Attach PNG, JPEG, WebP or GIF images (or paste one)">Attach image</button>
+            <input type="file" id="chat-file" accept="image/png,image/jpeg,image/webp,image/gif" multiple hidden>` : ""}
             <a href="#settings" id="chat-approval" title="Tool approval for agent sessions; change in Settings">${esc(S.state?.permissions?.label || "")}</a>
             <span class="spacer"></span><span class="faint">Enter to send · Shift+Enter for a new line</span></div>
         </div>
@@ -434,6 +437,17 @@
     main.querySelectorAll(".chat-menu-list > button").forEach((b) => b.addEventListener("click", () => { if (b.id !== "chat-delete") main.querySelector(".chat-menu").open = false; }));
     const input = main.querySelector("#chat-input");
     input.onkeydown = (event) => { if (event.key === "Enter" && !event.shiftKey && !event.isComposing) { event.preventDefault(); send(); } };
+    C.attachments = [];
+    renderAttachments();
+    if (takesImages(chat)) {
+      const file = main.querySelector("#chat-file");
+      main.querySelector("#chat-attach").onclick = () => file.click();
+      file.onchange = () => { attach([...file.files]); file.value = ""; };
+      input.onpaste = (event) => {
+        const images = [...(event.clipboardData?.files || [])].filter((f) => IMAGE_TYPES.includes(f.type));
+        if (images.length) { event.preventDefault(); attach(images); }
+      };
+    }
     main.querySelector("#chat-composer").onsubmit = (event) => { event.preventDefault(); send(); };
   }
 
@@ -527,15 +541,45 @@
       ? `<details class="chat-tool-group"><summary>${list.length} tool calls${failed ? ` · <span style="color:var(--bad)">${failed} failed</span>` : ""}</summary><div class="chat-tools">${list.map(toolChip).join("")}</div></details>`
       : list.length ? `<div class="chat-tools">${list.map(toolChip).join("")}</div>` : "";
     const forkHere = m.role === "assistant" && !C.progress && C.chat ? `<button class="chat-fork-here" data-fork="${index + 1}" title="New chat with the conversation up to here">Fork from here</button>` : "";
+    const pictures = (m.images || []).length && C.chat
+      ? `<div class="chat-images">${m.images.map((i) => `<img src="${esc(i.url || `/api/chats/${C.chat.id}/images/${i.file}`)}" alt="Attached image" loading="lazy">`).join("")}</div>` : "";
     return `<div class="chat-msg ${m.role}"><div class="chat-msg-head">${esc(who)} <span class="faint">${time}</span>${forkHere}</div>
-      ${tools}<div class="chat-msg-text">${m.role === "assistant" ? richText(m.text) : esc((m.text || "").trim())}</div></div>`;
+      ${tools}${pictures}<div class="chat-msg-text">${m.role === "assistant" ? richText(m.text) : esc((m.text || "").trim())}</div></div>`;
+  }
+
+  /* Image input: offered only for a model whose catalog entry says it takes images (vision validated live). */
+  const IMAGE_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+  const MAX_IMAGES = 4, MAX_IMAGE_BYTES = 8 << 20;
+  function takesImages(chat) { return Boolean(S.catalog.models.find((m) => m.id === chat.model)?.image_input); }
+
+  function attach(files) {
+    for (const f of files) {
+      if (!IMAGE_TYPES.includes(f.type)) { D.toast("Images must be PNG, JPEG, WebP or GIF"); continue; }
+      if (f.size > MAX_IMAGE_BYTES) { D.toast("Each image must be at most 8 MB"); continue; }
+      if ((C.attachments || []).length >= MAX_IMAGES) { D.toast(`Attach at most ${MAX_IMAGES} images`); break; }
+      const item = { mimeType: f.type, data: null, url: URL.createObjectURL(f), name: f.name || "pasted image" };
+      C.attachments.push(item);
+      const reader = new FileReader();
+      reader.onload = () => { item.data = String(reader.result).split(",", 2)[1]; renderAttachments(); };
+      reader.readAsDataURL(f);
+    }
+    renderAttachments();
+  }
+
+  function renderAttachments() {
+    const box = C.root?.querySelector("#chat-attachments");
+    if (!box) return;
+    box.innerHTML = (C.attachments || []).map((a, i) => `<span class="chat-attachment"><img src="${esc(a.url)}" alt="${esc(a.name)}">
+      <button type="button" class="quiet" data-remove="${i}" title="Remove" aria-label="Remove ${esc(a.name)}">×</button></span>`).join("");
+    box.querySelectorAll("[data-remove]").forEach((b) => { b.onclick = () => { C.attachments.splice(Number(b.dataset.remove), 1); renderAttachments(); }; });
+    if (C.chat) renderComposerState();
   }
 
   function renderComposerState() {
     const chat = C.chat, notice = C.root.querySelector("#chat-notice"), send = C.root.querySelector("#chat-send"), input = C.root.querySelector("#chat-input");
     if (!notice) return;
     const running = modelRunning(chat), busy = Boolean(C.progress), switching = S.state?.lifecycle?.busy;
-    send.disabled = busy || !running || switching;
+    send.disabled = busy || !running || switching || (C.attachments || []).some((a) => !a.data);  // images still reading
     input.disabled = !running;
     if (running) { notice.innerHTML = ""; return; }
     const profile = chat.profile;
@@ -553,11 +597,14 @@
   async function send() {
     const input = C.root.querySelector("#chat-input"), text = input.value.trim(), chat = C.chat;
     if (!text || C.progress || !modelRunning(chat)) return;
-    const result = await D.api(`/api/chats/${chat.id}/messages`, { text });
+    const attached = C.attachments || [];
+    const body = attached.length ? { text, images: attached.map(({ mimeType, data }) => ({ mimeType, data })) } : { text };
+    const result = await D.api(`/api/chats/${chat.id}/messages`, body);
     if (!result.ok) { D.toast(result.error); return; }
     input.value = "";
+    C.attachments = []; renderAttachments();
     C.progress = { phase: "starting", text: "", tools: [] };
-    C.chat.messages.push({ role: "user", text, t: Date.now() / 1000 });
+    C.chat.messages.push({ role: "user", text, t: Date.now() / 1000, images: attached.map(({ url }) => ({ url })) });
     renderMessages(); renderComposerState();
     follow();
   }

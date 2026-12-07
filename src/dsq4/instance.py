@@ -72,8 +72,8 @@ def splash_environment(model_id: str) -> dict[str, str]:
 
 def server_command(model_id: str) -> tuple[list[str], dict[str, str]]:
     """Splash-m1 serving one model from Q4's assets root: the MLX target directory and the DFlash2 draft directory
-    Splash requires (never production DwarfStar's Qwen3.8 draft), its port, served id and context. Text only until
-    vision is validated (the tower is installed in the target directory and simply not loaded)."""
+    Splash requires (never production DwarfStar's Qwen3.8 draft), its port, served id and context. The vision tower
+    lives in the target directory; serve.language_only (true until M4) leaves it unloaded."""
     model = catalog.model(model_id)
     root = runtime_directory(model_id)
     assets = catalog.asset_paths(model_id)
@@ -186,8 +186,8 @@ def provider_yaml(profile_id: str) -> str:
         f"            top_k: {sampling['top_k']}",
         f"            min_p: {float(sampling['min_p'])}",
         "        imageInputDecoder: stb",
-        # Images only once vision is validated and served (the server runs --language-only until then).
-        "        input: [text]" if model.get("serve", {}).get("language_only", True) else "        input: [text, image]",
+        # Images only when Splash serves the tower AND image input was validated live (serve.image_input).
+        "        input: [text, image]" if catalog.image_input(profile["model"]) else "        input: [text]",
         "        cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0}",
     ]
     return "\n".join(lines) + "\n"

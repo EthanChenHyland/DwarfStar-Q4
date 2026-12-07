@@ -4,7 +4,7 @@
   "family": "Qwen4",
   "display_name": "Qwen4-35B-A3B",
   "short_name": "Qwen4-35B-A3B",
-  "summary": "DwarfStar Q4's only model: Qwen4-35B-A3B as mlx-community's vision-capable MLX 4-bit conversion, served by Splash 1.7.7-m1 with RadixArk's DFlash2 draft. Text bring-up first; vision installed, not validated.",
+  "summary": "DwarfStar Q4's only model: Qwen4-35B-A3B as mlx-community's vision-capable MLX 4-bit conversion, served by Splash 1.7.7-m1 with RadixArk's DFlash2 draft. Text, tools, agent and vision (images) validated through M4.",
   "default": true,
   "install_state": "installed",
   "architecture": {
@@ -36,7 +36,7 @@
     "experts": "4-bit affine g64",
     "dense": "4-bit affine g64 (router gates BF16)",
     "ple": "4-bit affine g64, streamed from SSD by Splash",
-    "vision": "BF16 tower in the checkpoint (installed, not validated)",
+    "vision": "BF16 tower in the checkpoint, loaded by Splash and validated (M4)",
     "speculative": "RadixArk DFlash2 draft (required by Splash; BF16)"
   },
   "assets": {
@@ -196,10 +196,10 @@
     "resident_model_gib": 18.41,
     "kv_gib": 1.4,
     "buffers_gib": 4.0,
-    "projector_gib": 0.0,
+    "projector_gib": 0.83,
     "draft_gib": 0.74,
     "status": "estimate",
-    "note": "M1 estimate for MLX 4-bit at 128K, language-only, draft loaded, n-gram table streamed. Replaced by Splash's own /status plan at M2."
+    "note": "M1 estimate for MLX 4-bit at 128K, language-only, draft loaded, n-gram table streamed. Replaced by Splash's own /status plan at M2. M4: the vision tower (333 BF16 tensors, 893,142,496 bytes) is counted as projector_gib."
   },
   "state_namespaces": {
     "high": "qwen4-high"
@@ -207,8 +207,9 @@
   "measured": null,
   "format": "mlx-affine",
   "serve": {
-    "language_only": true,
+    "language_only": false,
+    "image_input": true,
     "verify_rows": "all",
-    "why": "M2 text bring-up: vision is installed but not loaded until validated; --verify-rows all makes greedy output repeatable"
+    "why": "M4: the installed BF16 vision tower is loaded (no --language-only) and was validated live directly against Splash (text, spatial and code-screenshot images), so clients are offered image input. --verify-rows all makes greedy output repeatable."
   }
 }

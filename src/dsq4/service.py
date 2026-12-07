@@ -34,6 +34,7 @@ WEB_ROOT = CODE / "app" / "workstation" / "web"
 STATE_FILE = DATA / "state" / "workstation.json"
 PORT_CLOSE_TIMEOUT_S = catalog.policy()["lifecycle"]["port_close_timeout_s"]
 CONTROLLER_TIMEOUT_S = 700
+MAX_REQUEST_BYTES = 48 << 20  # largest POST body: a chat message with its images (at most 4 of 8 MB, base64)
 
 
 # ------------------------------------------------------------------ controller
@@ -621,6 +622,21 @@ class Service:
                             return self._json({"ok": False, "error": "That thread's session file is not on this Mac"}, 404)
                         return self._json({"ok": True, "read_only": True, "thread": thread,
                                            "messages": shared_sessions.visible_transcript(Path(thread["source"]))})
+                    if path.startswith("/api/chats/") and path.count("/") == 5 and path.split("/")[4] == "images":
+                        from dsq4 import chats
+
+                        parts = path.split("/")
+                        image = chats.image_path(parts[3], parts[5])  # a stored name of this chat only
+                        data = image.read_bytes()
+                        self.send_response(200)
+                        self.send_header("Content-Type", {"png": "image/png", "jpg": "image/jpeg", "webp": "image/webp",
+                                                          "gif": "image/gif"}[image.suffix[1:]])
+                        self.send_header("Content-Length", str(len(data)))
+                        self.send_header("Cache-Control", "private, max-age=86400")
+                        self.send_header("X-Content-Type-Options", "nosniff")
+                        self.end_headers()
+                        self.wfile.write(data)
+                        return
                     if path.startswith("/api/chats/") and path.endswith("/export"):
                         from dsq4 import chats
 
@@ -660,6 +676,8 @@ class Service:
                 if not self._local_only():
                     return
                 length = int(self.headers.get("Content-Length") or 0)
+                if length > MAX_REQUEST_BYTES:  # a chat message with its images fits well inside this
+                    return self._json({"ok": False, "error": "Request too large"}, 413)
                 try:
                     body = json.loads(self.rfile.read(length) or b"{}")
                 except ValueError:
@@ -723,7 +741,8 @@ class Service:
                         parts = path.split("/")
                         chat_id, action = parts[3], (parts[4] if len(parts) > 4 else "")
                         if action == "messages":
-                            result = service.turns.start(chat_id, body.get("text", ""), service.state()["running_models"])
+                            result = service.turns.start(chat_id, body.get("text", ""), service.state()["running_models"],
+                                                         images=body.get("images"))
                         elif action == "rename":
                             result = {"ok": True, "chat": chats.summary(chats.rename(chat_id, body.get("title", "")))}
                         elif action == "archive":

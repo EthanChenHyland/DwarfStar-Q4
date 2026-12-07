@@ -4,7 +4,7 @@
   "models": [
    "qwen4"
   ],
-  "text": "Validated through M3: text generation, tokenizer and chat-template fidelity, tool calls and a real agent session (Q4's Oh My Pi copy, sandboxed) with session persistence and Workstation chats. Not validated: vision, long context, memory and speed under sustained work. 1M context is not advertised."
+  "text": "Validated through M4: text generation, tokenizer and chat-template fidelity, tool calls, a real agent session (Q4's Oh My Pi copy, sandboxed) with session persistence, Workstation chats, Zed, and still-image vision in the model, Workstation, agent and Zed. Not validated: long context, memory and speed under sustained work. 1M context is not advertised."
  },
  {
   "id": "draft-required",
@@ -14,11 +14,11 @@
   "text": "Splash 1.7.7-m1 cannot serve without the Qwen4 family's DFlash2 draft (its engine requires a draft beside the target; verification keeps the target's output distribution, and --verify-rows all makes greedy output repeatable). Q4 will load RadixArk/Qwen4-35B-A3B-Dflash2 from M2; its license is not stated by its repository, so it is used locally only and never redistributed. Production DwarfStar's Qwen3.8 draft is refused by Splash's own check."
  },
  {
-  "id": "vision-not-validated",
+  "id": "vision-scope",
   "models": [
    "qwen4"
   ],
-  "text": "The vision tower is installed with the model (BF16, official bytes) but not validated; Splash is started with --language-only until image input is tested."
+  "text": "Vision is validated for still images (PNG, JPEG, WebP, GIF) only: Splash reads them as base64 data URLs, resized within 4,194,304 pixels, costing (H/32)*(W/32)+2 tokens each. Video, PDFs as images, many-image requests, image-heavy long contexts and image speed are not validated. Splash does not report image preprocessing time on its own; it is part of prefill."
  },
  {
   "id": "telemetry-request-level-only",

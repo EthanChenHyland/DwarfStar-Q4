@@ -5,11 +5,12 @@ from DwarfStar 1.1.1 ([docs/PROVENANCE.md](docs/PROVENANCE.md)) and is an indepe
 production DwarfStar installation without sharing any path, port, app identity, editor entry, agent runtime, session or
 backup with it.
 
-**Status: milestone M3.5 (tokenizer, tool and agent fidelity; Zed connected).** The pinned MLX model, its required draft and the packaged
+**Status: milestone M4 (vision).** The pinned MLX model, its required draft and the packaged
 Splash runtime are installed through explicit, verified acquisition. Prompt tokens match Qwen's official reference
 encoder, tool calls round-trip exactly, and Q4's own sandboxed agent completes real coding turns in a terminal client
 and in the Workstation. The `Q4 · Qwen4-35B-A3B HIGH` Zed entry is applied beside production's entries and was
-smoke-tested from Zed. Vision is installed but not validated.
+smoke-tested from Zed. Vision works for still images directly, in Workstation chats (attach or paste), in the agent
+and in Zed.
 
 | | DwarfStar Q4 |
 |---|---|
@@ -30,7 +31,7 @@ bin/dsq4 agent-runtime import     # once: Q4's own copy of the pinned Oh My Pi a
 bin/dsq4 setup                    # Q4 roots, configuration, Q4's agent patch, DwarfStar Q4.app; then the doctor
 bin/dsq4 runtime acquire --yes    # explicit: the pinned packaged Splash runtime (~0.13 GB), verified
 bin/dsq4 model acquire --yes      # explicit: the pinned MLX model and its draft (~33 GB), verified, resumable
-bin/dsq4 doctor                   # Isolation checks first; vision and telemetry show as not yet validated
+bin/dsq4 doctor                   # Isolation checks first; telemetry shows as deferred
 ```
 
 `setup` never touches production DwarfStar, never writes the Zed settings (only `bin/dsq4 zed --apply` does), never downloads anything and never
@@ -46,6 +47,7 @@ runs Splash's global installer.
 | [M1 format study](docs/M1-FORMAT-STUDY.md) | GGUF vs MLX, Splash's Qwen4 paths, draft, memory, disk, recommendation |
 | [Acquisition](docs/ACQUISITION.md) | The explicit, verified, Q4-only download commands |
 | [M2 bring-up](docs/M2-BRINGUP.md) | First real load: Splash's measured memory plan, generation, guards, integrity |
+| [M4 vision](docs/M4-VISION.md) | Splash's vision path, image tests, memory, Workstation, agent and Zed image input |
 | [M3.5 Zed](docs/M3.5-ZED.md) | App rebuild, the real Zed entry, coexistence with production's entries, the Zed smoke test |
 | [M3 agent](docs/M3-AGENT.md) | Tokenizer and tool fidelity, prefix reuse, the first real agent session, Workstation chats, Zed dry run |
 | [Known limitations](docs/known-limitations.json) | What is not installed or not validated yet |

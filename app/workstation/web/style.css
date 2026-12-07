@@ -344,3 +344,12 @@ td.bad { color: var(--bad); }
 .about-row { gap: 14px; align-items: center; flex-wrap: nowrap; }
 .about-row svg { flex: none; }
 .about a { color: var(--muted); }
+
+/* Attached images: previews in the composer, thumbnails in the transcript (M4). */
+.chat-attachments:empty { display: none; }
+.chat-attachments { display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 12px 0; }
+.chat-attachment { position: relative; display: inline-block; }
+.chat-attachment img { height: 56px; max-width: 120px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); display: block; }
+.chat-attachment button { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; padding: 0; border-radius: 50%; line-height: 16px; background: var(--panel-2); }
+.chat-images { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 6px; }
+.chat-images img { max-width: 260px; max-height: 180px; border-radius: 8px; border: 1px solid var(--line); }

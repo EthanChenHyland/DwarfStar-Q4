@@ -1,0 +1,29 @@
+{
+ "text.png": {
+  "width": 640,
+  "height": 160,
+  "bytes": 7252,
+  "expected": {
+   "text": "Q4 VISION TEST 731"
+  }
+ },
+ "shapes.png": {
+  "width": 480,
+  "height": 320,
+  "bytes": 1463,
+  "expected": {
+   "left": "red circle",
+   "above_square": "green triangle",
+   "count": 3
+  }
+ },
+ "code.png": {
+  "width": 640,
+  "height": 288,
+  "bytes": 16272,
+  "expected": {
+   "TIMEOUT_MS": 4500,
+   "bug": "result = p assigns instead of adding (should be result += p)"
+  }
+ }
+}

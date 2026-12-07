@@ -4,14 +4,15 @@ DwarfStar Q4 is a one-model local coding-agent workstation for **Qwen4-35B-A3B**
 64 GiB). It reuses DwarfStar 1.1.1's generic infrastructure ([PROVENANCE.md](PROVENANCE.md)) and shares the Mac with a
 production DwarfStar installation it must never disturb.
 
-**State: milestone M3.5 complete ([M3-AGENT.md](M3-AGENT.md), [M3.5-ZED.md](M3.5-ZED.md)).**
+**State: milestone M4 complete ([M3-AGENT.md](M3-AGENT.md), [M3.5-ZED.md](M3.5-ZED.md), [M4-VISION.md](M4-VISION.md)).**
 
 * The MLX 4-bit model, its draft and the packaged Splash runtime are installed and verified
   ([M2-BRINGUP.md](M2-BRINGUP.md)).
 * Tokenizer, chat-template and tool-call fidelity are measured.
 * Q4's own agent works end to end, through `bin/dsq4-acp` and through Workstation chats.
 * The `Q4 · ` Zed entry is applied beside production's (only `bin/dsq4 zed --apply` writes Zed's settings).
-* Vision and telemetry beyond request metrics are not validated.
+* Vision (still images) works in the model, Workstation chats, the agent and Zed.
+* Telemetry beyond request metrics is not validated.
 
 ```
   DwarfStar Q4.app ──▶ dsq4 serve (127.0.0.1:8138) ──▶ dsq4 runtime --model qwen4 ──▶ Splash-m1 1.7.7-m1 (:8130)
@@ -87,10 +88,11 @@ files):
   Splash requires it. Its license is **not stated by its repository**, so it is used locally only, never redistributed,
   and fetched only from the original repository.
 
-Splash is started text-only (`--language-only`) at 131,072 tokens with `--verify-rows all`, from the MLX directory and the
-draft directory. Vision is installed but **not validated**. Reasoning has basic support only. Telemetry is unavailable
-beyond request metrics. 1M context is not validated. `config/runtime-policy.json` still advertises **no capabilities**;
-`capability_status` says what each one is waiting for.
+Splash is started with its vision tower (no `--language-only`, since M4) at 131,072 tokens with `--verify-rows all`,
+from the MLX directory and the draft directory. Clients are offered image input only when the tower is served and image
+input was validated (`serve.image_input`, `catalog.image_input`). Reasoning has basic support only. Telemetry is
+unavailable beyond request metrics. 1M context is not validated. `capability_status` in `config/runtime-policy.json`
+records each capability's validation, and the doctor reports vision per layer (model, Workstation, agent, Zed).
 
 ## Acquisition
 
@@ -134,6 +136,7 @@ fault.
 
 ## Milestones
 
-M0 isolation → M1 format and runtime study (done; recommends MLX 4-bit, packaged Splash, the RadixArk draft as required) → M2 load (done) → M3 tokenizer, tool and agent fidelity (done) → M3.5 app rebuild and Zed entry (done) → M4
-performance and memory → M5 endpoint → M6 agent and Zed → M7 reasoning profiles → M8 telemetry → M9 speculative
-decoding (RadixArk DFlash2, Qwen4 MTP) → M10 vision. See [PHASE0-AUDIT.md](PHASE0-AUDIT.md).
+Done: M0 isolation → M1 format and runtime study (MLX 4-bit, packaged Splash, the RadixArk draft as required) → M2 load →
+M3 tokenizer, tool and agent fidelity → M3.5 app rebuild and Zed entry → M4 vision (still images; ahead of the Phase 0
+order, which had vision last). Not started: performance and memory, endpoint, reasoning profiles, telemetry, speculative
+decoding tuning (RadixArk DFlash2, Qwen4 MTP), long context. See [PHASE0-AUDIT.md](PHASE0-AUDIT.md).

@@ -44,11 +44,14 @@
     "capability_status": {
       "text_generation": "validated (M3): prompt tokens identical to Qwen's official reference encoder on 12 cases; greedy output repeatable with --verify-rows all; real two-turn coding task completed",
       "reasoning": "basic (M2): Splash reports efforts low/high/xhigh plus off; off and low accepted and change reasoning; not profiled",
-      "vision": "installed in the target directory (BF16 tower), not validated; served --language-only",
+      "tool_calls": "validated (M3): auto, required and named tool choice, byte-exact arguments, reasoning with tools; no rejected calls in a real agent session",
+      "vision": "validated (M4): Splash loads the installed BF16 tower (no --language-only); text, spatial and code-screenshot images answered correctly; images cost (H/32)*(W/32)+2 tokens",
+      "vision_workstation": "validated (M4): attach or paste PNG, JPEG, WebP or GIF; images kept in the chat's own Q4 folder; answered correctly and resumed after a service restart",
+      "vision_agent": "validated (M4): native ACP image blocks and the read tool on workspace images, through Q4's Oh My Pi copy",
+      "vision_zed": "validated (M4): an image pasted into a 'Q4 · ' thread in Zed 1.22 reached Qwen4 as a native ACP image and was read correctly; the session stayed in the workspace's .omp-dsq4-* folder",
       "speculative_decoding": "required by Splash: RadixArk DFlash2 draft loaded (license not stated; local use only); not tuned",
       "context": "131072 configured; long context not validated; 1M not advertised",
       "telemetry": "request metrics from Splash /status only; router, expert, n-gram and draft detail unavailable",
-      "tool_calls": "validated (M3): auto, required and named tool choice, byte-exact arguments, reasoning with tools; no rejected calls in a real agent session",
       "agent": "validated (M3): Q4's Oh My Pi copy through bin/dsq4-acp, sandboxed (Workspace Auto), fixed a failing test project in two turns; sessions persist and resume; Workstation chats work; Zed entry applied and smoke-tested from Zed (M3.5)"
     }
   },
@@ -58,7 +61,7 @@
     "weights": "MLX 4-bit directory; routed experts resident; the n-gram table streamed from the SSD (198 MiB row cache)",
     "gpu_offload": "full Metal offload (to be measured)",
     "speculative": "RadixArk/Qwen4-35B-A3B-Dflash2 (required by Splash); every drafted token verified by the target",
-    "vision": "installed, not loaded (--language-only) until validated",
+    "vision": "the BF16 tower in the target directory, loaded resident (0.84 GiB); images arrive as base64 data URLs only, resized to multiples of 32 px within 4,194,304 pixels",
     "batch": "one model at a time",
     "telemetry": "request metrics and the memory plan from the runtime's /status once installed; nothing else",
     "logging": "one server log per start in <logs>/<model>/ (newest 10 kept); lifecycle journal <logs>/lifecycle.jsonl"

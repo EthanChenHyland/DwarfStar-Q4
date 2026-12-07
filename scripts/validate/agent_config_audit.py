@@ -32,7 +32,8 @@ def audit(workspace: Path) -> dict:
         "no_production_model_id": not any(m in provider + " ".join(cmd) for m in Production.SERVED_MODEL_IDS),
         "context_128k": "contextWindow: 131072" in provider,
         "reasoning_is_qwen4": f"efforts: [{plan['effort']}]" in provider and plan["effort"] in ("off", "low", "high", "xhigh"),
-        "text_only_while_language_only": ("input: [text]" in provider) == model.get("serve", {}).get("language_only", True),
+        "image_input_only_when_validated": ("input: [text, image]" in provider) == catalog.image_input("qwen4")
+                                           and ("input: [text, image]" not in provider or not model.get("serve", {}).get("language_only", True)),
         "session_namespace_q4": Path(env["PI_CODING_AGENT_DIR"]).name.startswith(identity.AGENT_STATE_PREFIX)
                                 and Path(env["PI_CODING_AGENT_DIR"]).parent == workspace,
         "temp_namespace_q4": Path(env["TMPDIR"]).name.startswith(identity.WORKSPACE_STATE_PREFIX),
