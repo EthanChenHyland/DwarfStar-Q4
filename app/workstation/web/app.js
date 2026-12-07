@@ -344,7 +344,7 @@ function renderModels() {
         ${metric("First token", num(measured.ttft_s, 2, "s"), "short prompt")}
         ${metric("Prefill", num(measured.prefill_tok_s, 0, "tok/s"), measured.prefill_32k_tok_s ? `8K prompt · ${measured.prefill_32k_tok_s} at 32K` : "8K prompt")}
         ${metric("Start", num(measured.start_s, 0, "s"), "idle to ready")}
-        ${metric("Memory", plan.planned_gib.toFixed(1) + "<small>GiB</small>", measured.peak_wired_gib ? `peak ${measured.peak_wired_gib.toFixed(1)} GiB wired` : "planned")}
+        ${metric("Memory", plan.planned_gib.toFixed(1) + "<small>GiB</small>", measured.peak_device_gib ? `peak ${measured.peak_device_gib.toFixed(1)} GiB in Splash at 128K` : measured.peak_wired_gib ? `peak ${measured.peak_wired_gib.toFixed(1)} GiB wired` : "planned")}
         ${metric("Reasoning", m.reasoning_efforts.length + (m.reasoning_efforts.length === 1 ? "<small>level</small>" : "<small>levels</small>"), m.reasoning_efforts.map((e) => e.toUpperCase()).join(" · "))}
       </div>
       <p class="faint small" style="margin:var(--sp-3) 0 0">Measured on this Mac with Splash-m1. ${esc(measured.evidence?.["speed and memory"] ? "Source: " + measured.evidence["speed and memory"].split("(")[0].trim() + "." : "")}</p>

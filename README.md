@@ -5,12 +5,12 @@ from DwarfStar 1.1.1 ([docs/PROVENANCE.md](docs/PROVENANCE.md)) and is an indepe
 production DwarfStar installation without sharing any path, port, app identity, editor entry, agent runtime, session or
 backup with it.
 
-**Status: milestone M5 (reasoning profiles).** The pinned MLX model, its required draft and the packaged
+**Status: milestone M6 (performance characterization).** The pinned MLX model, its required draft and the packaged
 Splash runtime are installed through explicit, verified acquisition. Prompt tokens match Qwen's official reference
 encoder, tool calls round-trip exactly, and Q4's own sandboxed agent completes real coding turns in a terminal client
 and in the Workstation. The `Q4 · Qwen4-35B-A3B HIGH` Zed entry is applied beside production's entries and was
 smoke-tested from Zed. Vision works for still images directly, in Workstation chats (attach or paste), in the agent
-and in Zed. Four reasoning profiles (OFF, LOW, HIGH, XHIGH; LOW by default) each have a Zed entry.
+and in Zed. Four reasoning profiles (OFF, LOW, HIGH, XHIGH; LOW by default) each have a Zed entry. M6 measured cold prefill from 8K to 1M tokens (Q4 serves 128K), memory, prefix reuse, images and real agent work.
 
 | | DwarfStar Q4 |
 |---|---|
@@ -47,6 +47,7 @@ runs Splash's global installer.
 | [M1 format study](docs/M1-FORMAT-STUDY.md) | GGUF vs MLX, Splash's Qwen4 paths, draft, memory, disk, recommendation |
 | [Acquisition](docs/ACQUISITION.md) | The explicit, verified, Q4-only download commands |
 | [M2 bring-up](docs/M2-BRINGUP.md) | First real load: Splash's measured memory plan, generation, guards, integrity |
+| [M6 performance](docs/M6-PERFORMANCE.md) | Cold prefill 8K–1M, prefix reuse, memory and the prefix cache, images, draft acceptance, agent workloads |
 | [M5 reasoning](docs/M5-REASONING.md) | The four reasoning profiles, their comparison, the default, Workstation and Zed |
 | [M4 vision](docs/M4-VISION.md) | Splash's vision path, image tests, memory, Workstation, agent and Zed image input |
 | [M3.5 Zed](docs/M3.5-ZED.md) | App rebuild, the real Zed entry, coexistence with production's entries, the Zed smoke test |

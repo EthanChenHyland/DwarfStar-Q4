@@ -50,7 +50,7 @@
       "vision_agent": "validated (M4): native ACP image blocks and the read tool on workspace images, through Q4's Oh My Pi copy",
       "vision_zed": "validated (M4): an image pasted into a 'Q4 · ' thread in Zed 1.22 reached Qwen4 as a native ACP image and was read correctly; the session stayed in the workspace's .omp-dsq4-* folder",
       "speculative_decoding": "required by Splash: RadixArk DFlash2 draft loaded (license not stated; local use only); not tuned",
-      "context": "131072 configured; long context not validated; 1M not advertised",
+      "context": "131072 served (default); measured in M6: correct to 996,783 tokens on a measurement-only launch (peak 31.7 GiB, no SSD spill), cold prefill 687 tok/s at 8K falling to 367 tok/s at 1M (TTFT 4 min at 128K, 9 min at 256K, 21 min at 512K, 45 min at 1M); follow-ups reuse the prefix (0.2-0.3 s). Larger contexts are not offered",
       "telemetry": "request metrics from Splash /status only; router, expert, n-gram and draft detail unavailable",
       "agent": "validated (M3): Q4's Oh My Pi copy through bin/dsq4-acp, sandboxed (Workspace Auto), fixed a failing test project in two turns; sessions persist and resume; Workstation chats work; Zed entry applied and smoke-tested from Zed (M3.5)"
     }

@@ -40,5 +40,26 @@
    "qwen4"
   ],
   "text": "Splash resumes Qwen4's recurrent state only at whole 32-token pages, so a follow-up re-reads up to 31 tokens (plus the reply's stop token). When the agent elides an old tool result from its history, the next request re-reads everything after that point (measured in M3: 4,832 of 6,810 tokens reused). Correct behavior, not a defect."
+ },
+ {
+  "id": "long-context-cold-prefill",
+  "models": [
+   "qwen4"
+  ],
+  "text": "Q4 serves 131,072 tokens. Splash and Qwen4 handle up to 1,048,576 (M6: correct at 996,783 tokens, peak 31.7 GiB), but a cold prefill takes about 4 min at 128K, 9 min at 256K, 21 min at 512K and 45 min at 1M, so larger contexts are not offered. Follow-up turns reuse the cached prefix and answer in under a second."
+ },
+ {
+  "id": "prefix-cache-growth",
+  "models": [
+   "qwen4"
+  ],
+  "text": "Splash keeps every conversation's KV and state checkpoints as a reusable prefix cache. Device memory grows with use (M6: 21.5 GiB at ready, 31.8 GiB after a day's agent sessions) until Splash's memory governor (50.8 GiB) or host memory pressure makes it reclaim; nothing is released on a timer. Stopping the model frees everything. Not a leak."
+ },
+ {
+  "id": "runaway-reasoning",
+  "models": [
+   "qwen4"
+  ],
+  "text": "Rarely, a reasoning turn repeats itself until the 65,536-token output cap (M6: once in four LOW agent turns, about 9 min, then the agent recovered). Oh My Pi's hashline edit format also causes occasional edit retries at every reasoning level."
  }
 ]
