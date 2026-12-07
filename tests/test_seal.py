@@ -19,7 +19,7 @@ def built(files: dict, tree: str = "tree-1", commit: str = "commit-1") -> tuple[
         "repository": {"tree": tree, "product_sha256": seal.text_sha(product), "baseline_sha256": seal.text_sha(files), "dirty": False,
                        "metadata": {"commit": commit, "branch": "main", "tag": None}},
         "schemas": {"seal": seal.SCHEMA, "data.chat": 2},
-        "catalog": {"default_profile": "qwen4-high"}, "launchers": {"l": 1}, "telemetry": {"t": 1},
+        "catalog": {"default_profile": "qwen4-low"}, "launchers": {"l": 1}, "telemetry": {"t": 1},
         "workstation": {"executable_sha256": "app"}, "editor": {"installed_matches": True},
         "models": {"qwen4": {k: k for k in ("assets", "runtime_binary_sha256", "shader_set_sha256", "adapter_sha256", "context", "cache",
                                            "generated_config_sha256", "source", "overrides")} | {"generated_config_drift": []}},

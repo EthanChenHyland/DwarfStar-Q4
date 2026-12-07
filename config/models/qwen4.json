@@ -190,7 +190,10 @@
   "port": 8130,
   "served_model_id": "qwen4-35b-a3b",
   "reasoning_efforts": [
-    "high"
+    "off",
+    "low",
+    "high",
+    "xhigh"
   ],
   "memory": {
     "resident_model_gib": 18.41,
@@ -202,7 +205,10 @@
     "note": "M1 estimate for MLX 4-bit at 128K, language-only, draft loaded, n-gram table streamed. Replaced by Splash's own /status plan at M2. M4: the vision tower (333 BF16 tensors, 893,142,496 bytes) is counted as projector_gib."
   },
   "state_namespaces": {
-    "high": "qwen4-high"
+    "off": "qwen4-off",
+    "low": "qwen4-low",
+    "high": "qwen4-high",
+    "xhigh": "qwen4-xhigh"
   },
   "measured": null,
   "format": "mlx-affine",

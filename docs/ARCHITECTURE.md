@@ -4,7 +4,7 @@ DwarfStar Q4 is a one-model local coding-agent workstation for **Qwen4-35B-A3B**
 64 GiB). It reuses DwarfStar 1.1.1's generic infrastructure ([PROVENANCE.md](PROVENANCE.md)) and shares the Mac with a
 production DwarfStar installation it must never disturb.
 
-**State: milestone M4 complete ([M3-AGENT.md](M3-AGENT.md), [M3.5-ZED.md](M3.5-ZED.md), [M4-VISION.md](M4-VISION.md)).**
+**State: milestone M5 complete ([M5-REASONING.md](M5-REASONING.md), [M3-AGENT.md](M3-AGENT.md), [M3.5-ZED.md](M3.5-ZED.md), [M4-VISION.md](M4-VISION.md)).**
 
 * The MLX 4-bit model, its draft and the packaged Splash runtime are installed and verified
   ([M2-BRINGUP.md](M2-BRINGUP.md)).
@@ -12,6 +12,7 @@ production DwarfStar installation it must never disturb.
 * Q4's own agent works end to end, through `bin/dsq4-acp` and through Workstation chats.
 * The `Q4 · ` Zed entry is applied beside production's (only `bin/dsq4 zed --apply` writes Zed's settings).
 * Vision (still images) works in the model, Workstation chats, the agent and Zed.
+* Four reasoning profiles (OFF, LOW, HIGH, XHIGH; LOW is the default), identical but for the effort.
 * Telemetry beyond request metrics is not validated.
 
 ```
@@ -138,5 +139,5 @@ fault.
 
 Done: M0 isolation → M1 format and runtime study (MLX 4-bit, packaged Splash, the RadixArk draft as required) → M2 load →
 M3 tokenizer, tool and agent fidelity → M3.5 app rebuild and Zed entry → M4 vision (still images; ahead of the Phase 0
-order, which had vision last). Not started: performance and memory, endpoint, reasoning profiles, telemetry, speculative
+order, which had vision last) → M5 reasoning profiles. Not started: performance and memory, endpoint, telemetry, speculative
 decoding tuning (RadixArk DFlash2, Qwen4 MTP), long context. See [PHASE0-AUDIT.md](PHASE0-AUDIT.md).

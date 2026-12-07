@@ -250,7 +250,7 @@ class LifecycleTests(unittest.TestCase):
 
     def test_fresh_state_selects_the_default(self):
         with mock.patch.object(service, "STATE_FILE", service.STATE_FILE.with_name("does-not-exist.json")):
-            self.assertEqual(service.stored_selection(), "qwen4-high")
+            self.assertEqual(service.stored_selection(), "qwen4-low")  # the catalog default (M5)
 
 
 if __name__ == "__main__":

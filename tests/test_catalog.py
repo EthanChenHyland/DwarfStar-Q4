@@ -10,10 +10,10 @@ from dsq4.identity import MODEL_PORT, ZED_PREFIX, Production
 
 
 class CatalogTests(unittest.TestCase):
-    def test_one_model_one_profile(self):
+    def test_one_model_four_reasoning_profiles(self):
         self.assertEqual(list(catalog.models()), ["qwen4"])
-        self.assertEqual([p["id"] for p in catalog.profiles()], ["qwen4-high"])
-        self.assertEqual(catalog.default_profile()["id"], "qwen4-high")
+        self.assertEqual([p["id"] for p in catalog.profiles()], ["qwen4-off", "qwen4-low", "qwen4-high", "qwen4-xhigh"])
+        self.assertEqual(catalog.default_profile()["id"], "qwen4-low")  # M5's measured choice
         for row in catalog.load()["profile_file"]["profiles"]:
             self.assertLessEqual(set(row), {"id", "model", "reasoning_effort", "policy"})
 
@@ -102,7 +102,7 @@ class GeneratedFilesTests(unittest.TestCase):
 
     def test_agent_registry_lists_only_the_models_profiles(self):
         registry = instance.agent_profiles("qwen4")
-        self.assertEqual(registry["active_profiles"], ["qwen4-high"])
+        self.assertEqual(registry["active_profiles"], ["qwen4-off", "qwen4-low", "qwen4-high", "qwen4-xhigh"])
         for profile_id, row in registry["profiles"].items():
             self.assertEqual(row["provider_config"], f"acp/providers/{profile_id}.yml")
 
@@ -129,11 +129,12 @@ class GeneratedFilesTests(unittest.TestCase):
 class EditorEntriesTests(unittest.TestCase):
     def test_one_entry_per_profile_with_the_q4_prefix(self):
         entries = zed.entries()
-        self.assertEqual(list(entries), [ZED_PREFIX + "Qwen4-35B-A3B HIGH"])
-        value = next(iter(entries.values()))
-        self.assertTrue(value["command"].endswith("bin/dsq4-acp"))
-        self.assertEqual(value["args"], ["--profile", "qwen4-high"])
-        self.assertEqual(value["default_config_options"], {"thinking": "high"})
+        efforts = ["off", "low", "high", "xhigh"]
+        self.assertEqual(list(entries), [ZED_PREFIX + "Qwen4-35B-A3B " + e.upper() for e in efforts])
+        for effort, value in zip(efforts, entries.values()):
+            self.assertTrue(value["command"].endswith("bin/dsq4-acp"))
+            self.assertEqual(value["args"], ["--profile", f"qwen4-{effort}"])
+            self.assertEqual(value["default_config_options"], {"thinking": effort})
 
     def test_apply_replaces_only_q4_entries(self):
         with tempfile.TemporaryDirectory() as folder:

@@ -94,7 +94,7 @@ function renderNav() {
   const busy = S.state?.lifecycle?.busy;
   const state = running ? S.state.models[running] : null;
   dot.className = "dot " + (busy ? "busy" : running ? (state.healthy ? "ready" : "bad") : "");
-  $("#nav-model").textContent = running ? (profileLabel(S.state.active_profile) || modelOf(running).display_name.replace("DwarfStar Q4 ", "")) : "No model running";
+  $("#nav-model").textContent = running ? (profileLabel(currentProfile()) || modelOf(running).display_name.replace("DwarfStar Q4 ", "")) : "No model running";
   $("#nav-phase").textContent = busy ? "Switching…" : running ? (state.healthy ? "Ready" : "Not healthy") : (S.connected ? "Offline" : "Connecting…");
 }
 function show(view) {
@@ -113,7 +113,17 @@ function show(view) {
 
 /* -------------------------------------------------------------------- run */
 /* One-line guidance per model; the numbers next to it come from the catalog's measurements. */
-const GUIDE = { qwen4: "DwarfStar Q4's only model. Text only; nothing is validated until Q4 measures it." };
+const GUIDE = { qwen4: "DwarfStar Q4's only model: text, tools, agent and still images, at four reasoning levels." };
+/* What each reasoning level is for, from M5's comparison (docs/M5-REASONING.md). Same model, context, draft, vision and tools. */
+const LEVELS = {
+  off: "No reasoning. Quickest; fine for simple edits, but makes more tool-format slips.",
+  low: "Brief reasoning. Everyday coding: as correct as HIGH on M5's tasks at about half the time.",
+  high: "Deeper reasoning for hard debugging. Slower, and can over-think small tasks.",
+  xhigh: "Longest reasoning, for rare hard problems. Slowest.",
+};
+const defaultEffort = (model) => S.catalog.profiles.find((p) => p.model === model && p.default)?.reasoning_effort;
+// The profile the Workstation is on: the running agent's if one was launched from here, else the one selected.
+const currentProfile = () => S.state?.active_profile || S.state?.selected_profile;
 // A model is startable only when its weights and pinned runtime are installed (catalog install_state); in M0 nothing is.
 const installed = (m) => m && m.install_state === "installed";
 const shortName = (text) => String(text || "").replace("DwarfStar Q4 ", "");
@@ -122,7 +132,7 @@ function runningLine() {
   if (busy) return `<span class="status busy">Switching…</span>`;
   if (!running) return `<span class="status">No model running</span>`;
   const st = S.state.models[running];
-  return `<span class="status ${st.healthy ? "ok" : "bad"}"><b>${esc(profileLabel(S.state.active_profile) || shortName(modelOf(running).display_name))}</b>
+  return `<span class="status ${st.healthy ? "ok" : "bad"}"><b>${esc(profileLabel(currentProfile()) || shortName(modelOf(running).display_name))}</b>
     &nbsp;${st.healthy ? "running" : "not healthy"}${st.uptime_s != null ? ` · up ${fmtDuration(st.uptime_s)}` : ""}</span>`;
 }
 function renderRun() {
@@ -143,7 +153,9 @@ function renderRun() {
       <div class="meta">${[speed, m.memory_plan.planned_gib.toFixed(1) + " GiB memory", m.context_label + " context"].filter(Boolean).join(" · ")}</div>
     </button>`;
   }).join("");
-  const chips = model.reasoning_efforts.map((e) => `<button class="chip ${e === S.effort ? "selected" : ""}" data-effort="${e}" aria-pressed="${e === S.effort}">${e.toUpperCase()}</button>`).join("");
+  const recommended = defaultEffort(model.id);
+  const chips = model.reasoning_efforts.map((e) => `<button class="chip ${e === S.effort ? "selected" : ""}" data-effort="${e}" aria-pressed="${e === S.effort}" title="${esc(LEVELS[e] || "")}">${e.toUpperCase()}</button>`).join("");
+  const level = LEVELS[S.effort] ? `<p class="muted small level-note">${S.effort === recommended ? "<b>Default.</b> " : ""}${esc(LEVELS[S.effort])}</p>` : "";
   const steps = (S.state.lifecycle?.steps || []).map((s) => `<li class="${s.error ? "error" : ""}">${new Date(s.t * 1000).toLocaleTimeString()}  ${esc(s.text)}</li>`).join("");
   const permissions = S.state.permissions || {};
   // Switching stops the running model first, so its planned memory counts as available for the target.
@@ -167,7 +179,7 @@ function renderRun() {
     <div class="grid cols-3">${cards}</div>
     <div class="panel section" style="--tone:${TONE[S.model]}">
       <div class="row">
-        <div><h2>Reasoning</h2><div class="chips">${chips}</div></div>
+        <div><h2>Reasoning</h2><div class="chips">${chips}</div>${level}</div>
         <div class="spacer"></div>
         <div class="row" style="gap:8px">${action}</div>
       </div>
@@ -195,14 +207,18 @@ function renderRun() {
         <dl class="kv">
           <dt>In Zed</dt><dd>Agent panel → + → <b>${esc(profile.label)}</b></dd>
           <dt>Launcher</dt><dd class="mono">dsq4-acp --profile ${esc(profile.id)}</dd>
-          <dt>Tools</dt><dd>Workspace, shell, browser (vision disabled)</dd>
+          <dt>Tools</dt><dd>Workspace, shell, browser${model.image_input ? ", images" : " (text only)"}</dd>
           <dt>Tool approval</dt><dd><b>${esc(permissions.label || "–")}</b> · <a href="#settings" id="run-approval">Change</a></dd>
         </dl>
         <p class="muted small" style="margin:var(--sp-3) 0 0">Each reasoning level is its own agent entry; choosing another level here does not restart the model.</p>
       </div>
     </div>`;
   root.querySelectorAll("[data-model]").forEach((b) => b.onclick = () => selectModel(b.dataset.model));
-  root.querySelectorAll("[data-effort]").forEach((b) => b.onclick = () => { S.effort = b.dataset.effort; S.pendingSwitch = null; rememberEffort(); api("/api/select", { profile: profileOf(S.model, S.effort).id }); renderRun(); });
+  root.querySelectorAll("[data-effort]").forEach((b) => b.onclick = () => { S.effort = b.dataset.effort; S.pendingSwitch = null; rememberEffort();
+    const id = profileOf(S.model, S.effort).id;
+    api("/api/select", { profile: id });
+    if (S.state) S.state.selected_profile = id;  // the sidebar and status line show the new level at once
+    renderNav(); renderRun(); });
   const launch = $("#launch", root), stop = $("#stop", root), zed = $("#open-zed", root);
   if (launch) launch.onclick = () => {
     // Pre-switch summary whenever something would be interrupted: another model, or chats still answering.
@@ -256,7 +272,7 @@ function rememberedEffort(id) { try { return JSON.parse(localStorage.getItem("ds
 function selectModel(id) {
   S.model = id; S.pendingSwitch = null;
   const efforts = modelOf(id).reasoning_efforts, remembered = rememberedEffort(id);
-  S.effort = efforts.includes(remembered) ? remembered : efforts.includes(S.effort) ? S.effort : efforts.includes("low") ? "low" : efforts[0];
+  S.effort = efforts.includes(remembered) ? remembered : efforts.includes(S.effort) ? S.effort : efforts.includes(defaultEffort(id)) ? defaultEffort(id) : efforts[0];
   renderRun();
 }
 /* The service owns the lifecycle. The UI submits a job, then follows the service's record of that job,

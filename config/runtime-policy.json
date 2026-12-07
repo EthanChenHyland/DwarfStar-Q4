@@ -43,7 +43,7 @@
     ],
     "capability_status": {
       "text_generation": "validated (M3): prompt tokens identical to Qwen's official reference encoder on 12 cases; greedy output repeatable with --verify-rows all; real two-turn coding task completed",
-      "reasoning": "basic (M2): Splash reports efforts low/high/xhigh plus off; off and low accepted and change reasoning; not profiled",
+      "reasoning": "validated (M5): profiles OFF, LOW, HIGH and XHIGH (the efforts Qwen4's template distinguishes); same model, draft, runtime, 128K context, vision and tools; each correct on direct, tool, image and agent tasks; LOW is the default",
       "tool_calls": "validated (M3): auto, required and named tool choice, byte-exact arguments, reasoning with tools; no rejected calls in a real agent session",
       "vision": "validated (M4): Splash loads the installed BF16 tower (no --language-only); text, spatial and code-screenshot images answered correctly; images cost (H/32)*(W/32)+2 tokens",
       "vision_workstation": "validated (M4): attach or paste PNG, JPEG, WebP or GIF; images kept in the chat's own Q4 folder; answered correctly and resumed after a service restart",

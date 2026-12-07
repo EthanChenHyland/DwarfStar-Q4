@@ -14,6 +14,8 @@ Generated files are never edited by hand: ``check`` reports drift and
 """
 from __future__ import annotations
 
+import re
+
 import hashlib
 import json
 import os
@@ -191,6 +193,32 @@ def provider_yaml(profile_id: str) -> str:
         "        cost: {input: 0, output: 0, cacheRead: 0, cacheWrite: 0}",
     ]
     return "\n".join(lines) + "\n"
+
+
+# The provider lines a profile's reasoning effort decides; everything else must be the same in every profile.
+EFFORT_LINE = re.compile(r"name: |reasoning|thinking:|mode: effort|efforts: |defaultLevel: |enable_thinking")
+
+
+def profile_problems(model_id: str) -> list[str]:
+    """What is wrong with a model's reasoning profiles: one profile per catalog effort, each provider pinning its own
+    effort (off: thinking disabled), and nothing else differing between them (endpoint, served model, context, sampling,
+    input modalities, compatibility settings). Read-only."""
+    model, rows = catalog.model(model_id), catalog.profiles(model_id)
+    efforts = [row["reasoning_effort"] for row in rows]
+    problems = []
+    if sorted(efforts) != sorted(model["reasoning_efforts"]) or len(set(efforts)) != len(efforts):
+        problems.append(f"profiles {efforts} do not match the model's efforts {model['reasoning_efforts']}")
+    rest = {}
+    for row in rows:
+        effort, text = row["reasoning_effort"], provider_yaml(row["id"])
+        wanted = (["reasoning: false", "reasoning_effort: none", "enable_thinking: false"] if effort == "off" else
+                  [f"efforts: [{effort}]", f"reasoning_effort: {effort}", f"enable_thinking: true, reasoning_effort: {effort}"])
+        if any(line not in text for line in wanted):
+            problems.append(f"{row['id']}: its provider does not pin reasoning effort {effort}")
+        rest[row["id"]] = "\n".join(line for line in text.splitlines() if not EFFORT_LINE.search(line))
+    if len(set(rest.values())) > 1:
+        problems.append("profiles differ in more than their reasoning effort")
+    return problems
 
 
 def agent_profiles(model_id: str) -> dict:

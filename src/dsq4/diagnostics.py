@@ -207,6 +207,13 @@ def _installation() -> list[dict]:
             else:
                 level, detail = "pending", (text if configured else "not offered (text only)") or "not validated"
             rows.append(_check("Models", f"{model['short_name']} {label}", level, detail, hint))
+        # Reasoning profiles: ready only when the generated profiles are sound AND M5's live validation is recorded.
+        problems, reasoning = instance.profile_problems(model_id), status.get("reasoning", "")
+        labels = ", ".join(p["reasoning_effort"].upper() + (" (default)" if p["default"] else "") for p in catalog.profiles(model_id))
+        rows.append(_check("Models", f"{model['short_name']} reasoning profiles",
+                           "error" if problems else "ok" if reasoning.startswith("validated") else "pending",
+                           "; ".join(problems) if problems else f"{labels}: {reasoning or 'not validated'}",
+                           "Run `bin/dsq4 generate`; validate with scripts/validate/profiles/ (docs/M5-REASONING.md)."))
         agent_status = status.get("agent", "")
         if agent_status.startswith("validated"):
             rows.append(_check("Models", f"{model['short_name']} agent integration", "ok", agent_status,
@@ -235,7 +242,7 @@ def _integrations() -> list[dict]:
         try:
             entries = zed.check()  # read-only
             rows.append(_check("Integrations", "Zed agent entries", "ok" if entries["ok"] else "pending",
-                               "the Q4 entry matches the catalog" if entries["ok"] else
+                               f"the {len(zed.entries())} Q4 entries match the catalog" if entries["ok"] else
                                f"not applied to the Zed settings ({', '.join(entries['missing'] + entries['different'] + entries['obsolete']) or 'entries differ'})",
                                "Run `bin/dsq4 zed --apply`: it replaces only the 'Q4 · ' entries and keeps a backup of the settings."))
         except (OSError, ValueError):

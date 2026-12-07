@@ -353,3 +353,4 @@ td.bad { color: var(--bad); }
 .chat-attachment button { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; padding: 0; border-radius: 50%; line-height: 16px; background: var(--panel-2); }
 .chat-images { display: flex; gap: 8px; flex-wrap: wrap; margin: 4px 0 6px; }
 .chat-images img { max-width: 260px; max-height: 180px; border-radius: 8px; border: 1px solid var(--line); }
+.level-note { margin: 6px 0 0; max-width: 46ch; }
