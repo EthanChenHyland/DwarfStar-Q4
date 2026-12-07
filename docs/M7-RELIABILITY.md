@@ -314,37 +314,84 @@ release:
 
 ## 6. `--verify-rows all` against Splash's default (`scripts/validate/guard/verify_rows.py`)
 
-* **Setup.** The same server and settings, except one argument. Q4's `all` was served normally; Splash's default
-  `auto` came from a measurement-only launch (`scripts/validate/perf/measure_serve.py start 131072 auto`) with no
-  catalog change.
-* **Workload.** Two short tasks at LOW, each with one warm-up request first:
-  * an `is_prime` function, checked by running it;
-  * a three-sentence explanation, checked for key terms.
-* **Runs.** Each task ran three times greedy and twice with seed 1234 at Q4's sampling.
+### Where `all` comes from
+
+* **Splash's default is `auto`** when no flag is given (`server/serve_options.py`, `default="auto"`).
+  * `auto` picks, each decode cycle, how many draft rows to verify, by expected accepted tokens per cost.
+  * `all` verifies every row of the draft's block, so "greedy and seeded outputs repeat".
+  * Either way, every emitted token is the target's, so `auto` changes the floating-point path, not the distribution
+    sampled from.
+* **Q4 has used `all` since M2** (`56b497f`), set deliberately, not inherited.
+  * Production DwarfStar has no `--verify-rows` setting, and M0 had none.
+  * M1 chose it for M3's repeatable checks (`docs/M1-FORMAT-STUDY.md`), and the catalog's `serve.verify_rows` has
+    carried it since.
+  * It was not measured against `auto` before M7.
+
+### First run (M7)
+
+* **Setup.** Two prompts, each 3 greedy and 2 seeded (seed 1234).
+* **Result.** `all` scored 8 of 10 and `auto` 10 of 10.
+  * The two `all` failures were one output: the seed-1234 `is_prime` sample, produced twice, byte-identical.
+  * The same seed under `auto` gave two different samples, both correct.
+  * So the gap was one sample counted twice. The run also mixed a cold first request with later ones that restored
+    int8 cached states.
+
+### Controlled rerun
+
+* **Setup.** Same pinned target, draft, runtime and 131,072 context; LOW reasoning; Q4's sampling for seeded requests
+  (temperature 1.0, top_p 0.95, top_k 20).
+  * A freshly started server per setting, with `measure_serve.py start 131072 all|auto` changing only the flag.
+  * Splash's SSD cache does not persist across restarts.
+  * Every direct request carried its own `cache_salt`, so all repeats prefilled cold under identical conditions.
+* **Workload.** 72 direct requests and 3 agent runs per setting.
+  * A: the exact `is_prime` prompt that failed: 3 greedy, seed 1234 ×3, seeds 1–10 once each.
+  * B: five short checkable prompts (`merge_intervals`, `roman_to_int`, a word problem, an arithmetic expression, the
+    sky explanation): 3 greedy and seeds 1–5 each.
+  * C: two tool-calling prompts through the `tools` field: 3 greedy and seeds 1–5 each.
+  * D: M5's two-bug agent task through `bin/dsq4-acp` with the LOW profile, 3 fresh runs.
 
 | | `all` (Q4) | `auto` (Splash default) |
 |---|---|---|
-| Code, greedy: tok/s, acceptance | 109–134, 0.62–0.73 | 111–121, 0.66–0.68 |
-| Code, seeded: tok/s | 124–125 | 130–142 |
-| Text, greedy: tok/s, acceptance | 65–73, 0.29–0.30 | 67–74, 0.37–0.41 |
-| Text, seeded: tok/s | 70–72 | 65–70 |
-| Seeded repeats identical | **yes** (code and text) | **no** (both diverged, different lengths) |
-| Greedy repeats identical | 2 of 3 (the first differs) | 2 of 3 |
-| Correct | 8 of 10 (the one seeded code sample, both times, failed the check) | 10 of 10 |
-| Device memory | 21.48 → 21.74 GiB | 21.48 → 21.67 GiB |
+| Greedy correct | 24 / 24 | 24 / 24 |
+| Seed 1234 ×3 (`is_prime`) | 0 / 3: the same failing sample three times | 2 / 3: three different samples |
+| Independent seeded samples (seeds 1–10, 1–5) correct | 42 / 45 | 43 / 45 |
+| All direct requests correct | 66 / 72 | 69 / 72 |
+| Tool calls: right function, valid JSON, right arguments | 16 / 16 | 16 / 16 |
+| Greedy repeats identical (8 groups) | 8 of 8 | 6 of 8 (`roman_to_int`: three different answers of 316, 338 and 421 tokens; the explanation: 97, 97, 98 tokens) |
+| Seed 1234 repeats identical | yes | no |
+| Decode tok/s, median: code / text / tool | 128.6 / 130.1 / 72.1 | 127.2 / 128.4 / 71.1 |
+| TTFT median: code / text / tool | 162 / 163 / 441 ms | 162 / 164 / 441 ms |
+| Draft acceptance (accepted ÷ drafted) | 0.587 | 0.635 |
+| Draft rows verified per cycle | 7.00 (every row) | 5.95 (5.80–6.32 by group) |
+| Tokens per decode cycle | 5.11 | 4.77 |
+| Agent task: tests pass | 3 / 3 | 3 / 3 |
+| Agent task: time | 54.5, 18.9, 14.6 s | 33.9, 21.5, 13.9 s |
+| Agent task: failed tool calls | 3 (`cat package.json` with no such file; a `cd`) | 1 (`cat package.json`) |
+| Agent task: decode tok/s | 82, 78, 81 | 85, 72, 80 |
 
-* **Greedy repeats.** In both settings the first greedy request of a group differs from the next two. It ran on a cold
-  prefix; the later ones restored cached recurrent states, which Splash stores as int8 by default (`--cached-states`:
-  "a restored state can differ at near ties").
-* **What `all` buys.** Seeded outputs repeat exactly, which reproduces a failure or a validation run.
-* **Speed.** No measurable cost: decode rates overlap. `auto` shows higher draft acceptance on text, but the same
-  decode rate.
-* **Correctness.** The seeded code failure is one sample repeated (`all` reproduced it exactly). `auto`'s seeded runs
-  were different samples.
+* **Correctness.** No difference.
+  * Counted once per distinct sample, the failures are 3 of 45 against 2 of 45, the same rate within noise.
+  * Greedy is 24 of 24 in both.
+  * 20 of 48 seeded outputs, and 12 of 24 greedy ones, were byte-identical across the two settings.
+* **Verification behaviour.**
+  * `auto` verified about six of the seven draft rows per cycle, so its acceptance is higher.
+  * `all` gets more tokens per cycle, and the decode rate comes out the same (`all` about 1% faster, within noise).
+* **Repeatability.** Only `all` repeats exactly.
+  * Under `auto`, the same greedy request on a cold cache gave three different `roman_to_int` answers.
+  * `all` reproduced the failing seed-1234 sample exactly, five times across two servers. That is what makes a bad
+    output reproducible for diagnosis.
+  * The tool-call answers differ between repeats under both settings only by Splash's per-request call ID
+    (`call_<request>_<index>`); their reasoning and token counts are identical.
+* **Agent.** No measurable difference in success, time, failed commands or decode rate. The agent and Workstation
+  sample at temperature 1.0 without a seed, so neither setting makes their output repeatable.
 
-**Decision: unchanged.** Q4 keeps `--verify-rows all`, Splash's documented setting for repeatable greedy and seeded
-output, at no measured speed or memory cost. The agent samples at temperature 1.0 without a seed, so normal agent work
-sees no difference either way.
+**Decision: unchanged, Q4 keeps `--verify-rows all`.**
+
+* `auto` is not more correct: the M7 first-run gap was a single sample.
+* `auto` is not faster.
+* `all` has a concrete benefit `auto` lacks: temperature-0 and seeded API requests repeat exactly, and a failing
+  sample can be reproduced for diagnosis.
+* There is no correctness, speed or safety cost to set against it.
 
 ## 7. Regressions
 
