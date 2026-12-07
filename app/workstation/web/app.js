@@ -312,7 +312,7 @@ function renderRunStats() {
     metric("Decode", num(live?.decode_tokens_per_second ?? measured.decode_tok_s, 1, "tok/s"), live?.decode_tokens_per_second != null ? "this run" : "measured, short prompt"),
     metric("First token", num(measured.ttft_s, 2, "s"), "measured, short prompt"),
     metric("Prefill", num(live?.prefill_tokens_per_second ?? measured.prefill_tok_s, 0, "tok/s"), live?.prefill_tokens_per_second != null ? "this run" : "measured, 8K prompt"),
-    metric("Context", `${S.catalog.models.find((m) => m.id === S.model).context_label}`, "up to " + ktok(modelOf(S.model).max_output) + " output"),
+    metric("Context", `${S.catalog.models.find((m) => m.id === S.model).context_label}`, "agent turns up to " + ktok(modelOf(S.model).agent_output?.max_tokens ?? modelOf(S.model).max_output) + " output"),
     metric("Memory free", num(headroom, 1, "GiB"), memory?.swap_used_bytes ? "swap " + (memory.swap_used_bytes / 2 ** 30).toFixed(1) + " GiB" : "no swap"),
   ].join("");
 }
@@ -354,7 +354,7 @@ function renderModels() {
         <dt>Architecture</dt><dd>${esc(d.architecture.name)}<div class="muted small">${d.architecture.layers} layers · ${d.architecture.experts_per_layer} experts per layer, ${d.architecture.experts_active} active per token</div></dd>
         <dt>Source</dt><dd class="mono">${esc(d.source.repository)}<div class="faint">${esc(String(d.source.revision).slice(0, 12))}</div></dd>
         <dt>Derivation</dt><dd>${esc(d.source.derivation || "")}</dd>
-        <dt>Context</dt><dd>${m.context.toLocaleString()} tokens · tested to ${measured.tested_context_tokens != null ? measured.tested_context_tokens.toLocaleString() : "–"} · output up to ${m.max_output.toLocaleString()}</dd>
+        <dt>Context</dt><dd>${m.context.toLocaleString()} tokens · tested to ${measured.tested_context_tokens != null ? measured.tested_context_tokens.toLocaleString() : "–"} · output up to ${m.max_output.toLocaleString()} (direct API)${m.agent_output ? `, ${m.agent_output.max_tokens.toLocaleString()} per agent request, reasoning closed at ${m.agent_output.thinking_token_budget.toLocaleString()}` : ""}</dd>
       </dl></div>
       <div class="panel"><h2>Quantization</h2><dl class="kv">
         <dt>Routed experts</dt><dd>${esc(m.quantization.experts)}</dd>

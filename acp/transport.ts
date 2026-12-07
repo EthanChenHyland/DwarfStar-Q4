@@ -3,20 +3,28 @@ import {appendFileSync,writeFileSync} from "node:fs";
 import {streamOpenAICompletions} from './vendor/omp/pi-ai/src/providers/register-builtins.ts';
 import {AssistantMessageEventStream} from './vendor/omp/pi-ai/src/utils/event-stream.ts';
 import {classify} from './latency.ts';
-import {observe} from './lifecycle.ts';
+import {observe,activeProfile} from './lifecycle.ts';
+import {ROOT} from './paths.ts';
+import {RepetitionGuard,GUARD_STOPPED} from './repetition-guard.ts';
 import {getOpenAIStreamIdleTimeoutMs,getOpenAIStreamFirstEventTimeoutMs} from './vendor/omp/pi-ai/src/utils/idle-iterator.ts';
 export const API='dsq4-infrastructure-completions';
 export class Wire {
  buffer='';dataLines:string[]=[];decoder=new TextDecoder();calls=new Map<any,any>();finish:any=null;done=false;failure:any=null;normal=false;bytes=0;status:any=null;usage_observed=false;
  eof_received=false;consumer_cancelled=false;protocol_error=false;terminal_signal:any=null;connection_state='open';transport_exception:any=null;
  timeout_watchdog:any=null;
+ guard:RepetitionGuard|null=null;trip:any=null;
  line(line:string){if(line===''){if(this.dataLines.length)this.data(this.dataLines.join('\n'));this.dataLines=[];}else if(line.startsWith('data:'))this.dataLines.push(line.slice(5).replace(/^ /,''));}
  data(raw:string){
   raw=raw.trim();if(!raw)return;if(raw==='[DONE]'){this.done=true;this.normal=true;return;}
   let v:any;try{v=JSON.parse(raw);}catch{this.protocol_error=true;return;}
   if(v.usage)this.usage_observed=true;
   for(const c of v.choices??[]){if(c.finish_reason){this.finish=c.finish_reason;this.normal=true;}
+   // A tool call disarms the repetition guard before anything else in its chunk is looked at.
+   if(c.delta?.tool_calls?.length)this.guard?.disarm();
    for(const tc of c.delta?.tool_calls??[]){const key=tc.index??tc.id??0;let x=this.calls.get(key);if(!x){x={id:tc.id??null,name:null,args:'',bytes:0};this.calls.set(key,x);}x.id??=tc.id;x.name=tc.function?.name??x.name;const a=tc.function?.arguments;if(typeof a==='string'){x.args+=a;x.bytes+=Buffer.byteLength(a);}else if(a&&typeof a==='object'){x.args=JSON.stringify(a);x.bytes=Buffer.byteLength(x.args);}}
+   if(this.guard&&!this.trip){const d=c.delta??{},r=d.reasoning_content??d.reasoning;
+    if(typeof r==='string')this.trip=this.guard.feed('reasoning',r);
+    if(!this.trip&&typeof d.content==='string')this.trip=this.guard.feed('content',d.content);}
   }
  }
  feed(chunk:Uint8Array){this.bytes+=chunk.byteLength;this.buffer+=this.decoder.decode(chunk,{stream:true});let i;while((i=this.buffer.indexOf('\n'))>=0){this.line(this.buffer.slice(0,i).replace(/\r$/,''));this.buffer=this.buffer.slice(i+1);}}
@@ -32,12 +40,23 @@ export class Wire {
   else if(this.finish!=='length'&&[...this.calls.values()].some(x=>!this.complete(x)))this.failure='TOOL_SCHEMA_ERROR';
  }
  complete(x:any){try{const a=JSON.parse(x.args);return !!x.name&&!!x.id&&a!==null&&typeof a==='object'&&!Array.isArray(a);}catch{return false;}}
- safe(){const partial=[...this.calls.values()].some(x=>!this.complete(x));return {stream_ended_normally:this.normal,finish:this.finish,done_sentinel:this.done,failure:this.failure,http_status:this.status,usage_observed:this.usage_observed,eof_received:this.eof_received,consumer_cancelled:this.consumer_cancelled,terminal_signal:this.terminal_signal,transport_exception:this.transport_exception,timeout_watchdog:this.timeout_watchdog,connection_state:this.connection_state,parser_state:partial?(this.connection_state==='open'?'tool_arguments_streaming':'terminal_incomplete_arguments'):this.normal?'terminal_envelope':'streaming_envelope',tool_calls:[...this.calls.values()].map(x=>({id:x.id,name:typeof x.name==='string'&&/^[\w./:-]{1,64}$/.test(x.name)?x.name:null,structurally_complete:this.complete(x),argument_bytes:x.bytes,execution_began:false}))};}
+ safe(){const partial=[...this.calls.values()].some(x=>!this.complete(x));return {stream_ended_normally:this.normal,finish:this.finish,done_sentinel:this.done,failure:this.failure,http_status:this.status,usage_observed:this.usage_observed,eof_received:this.eof_received,consumer_cancelled:this.consumer_cancelled,terminal_signal:this.terminal_signal,transport_exception:this.transport_exception,timeout_watchdog:this.timeout_watchdog,connection_state:this.connection_state,parser_state:partial?(this.connection_state==='open'?'tool_arguments_streaming':'terminal_incomplete_arguments'):this.normal?'terminal_envelope':'streaming_envelope',tool_calls:[...this.calls.values()].map(x=>({id:x.id,name:typeof x.name==='string'&&/^[\w./:-]{1,64}$/.test(x.name)?x.name:null,structurally_complete:this.complete(x),argument_bytes:x.bytes,execution_began:false})),repetition_guard:this.trip?{...this.trip}:null};}
 }
 const HOLD='DwarfStar Q4 infrastructure hold; details are in the local scalar journal.';
+// Where a repetition-guard stop is recorded: scalars only (channel, words, ratio, thresholds, profile), never text.
+export function recordGuard(trip:any,path=process.env.DSQ4_INSTANCE?ROOT+'/state/output-guard.jsonl':''){if(path)appendFileSync(path,JSON.stringify({t:Math.round(Date.now()/1000),profile:process.env.DSQ4_PROFILE_ID??null,...trip})+'\n',{mode:0o600});}
+// The guard's settings: the active profile's (generated from the catalog), then an opt-in test override.
+export function guardSettings(){
+ const base=observe(()=>activeProfile().output_guard,{})??{};let test={};
+ try{if(process.env.DSQ4_GUARD_TEST_OVERRIDE)test=JSON.parse(process.env.DSQ4_GUARD_TEST_OVERRIDE);}catch{}
+ return {...base,...test};
+}
+let guardTrips=0;
 const INTERRUPTED='DwarfStar Q4 request interrupted; bounded recovery will inspect current state.';
 export function guardedStream(model:any,context:any,options:any={},latency:any,deps:any={}){
  const out=new AssistantMessageEventStream(),wire=new Wire(),originalFetch=options.fetch??deps.fetch??globalThis.fetch;
+ // test_trip_limit exists only in DSQ4_GUARD_TEST_OVERRIDE (validation): after that many stops the guard stands down.
+ const settings=deps.guard??guardSettings();wire.guard=new RepetitionGuard(Number.isInteger(settings.test_trip_limit)&&guardTrips>=settings.test_trip_limit?{...settings,enabled:false}:settings);
  const recoveryEnabled=deps.recoveryEnabled!==false,core=deps.lifecycle,request=core?.begin();
  const record:any=observe(()=>latency.start(),{start:performance.now()/1000});observe(()=>latency.nextRequest(record));
  const event=(type:string,data:any={})=>observe(()=>latency.event(type,{...core?.facts(request),...data}));
@@ -50,7 +69,7 @@ export function guardedStream(model:any,context:any,options:any={},latency:any,d
     if(payload.model==='qwen4-35b-a3b') appendFileSync(receipt,JSON.stringify({
      model:payload.model,reasoning_effort:payload.reasoning_effort,chat_template_kwargs:payload.chat_template_kwargs,
      temperature:payload.temperature,top_p:payload.top_p,top_k:payload.top_k,min_p:payload.min_p,
-     max_tokens:payload.max_tokens,max_completion_tokens:payload.max_completion_tokens,
+     max_tokens:payload.max_tokens,max_completion_tokens:payload.max_completion_tokens,thinking_token_budget:payload.thinking_token_budget,
      tool_count:payload.tools?.length??0,stream:payload.stream
     })+'\n');
    }
@@ -80,6 +99,14 @@ export function guardedStream(model:any,context:any,options:any={},latency:any,d
    else {
     // Observation is fail-open; it never suppresses, rewrites or delays a chunk.
     observe(()=>wire.feed(item.value));
+    // The repetition guard fired (never once a tool call has started): stop the request at the runtime, drop
+    // this chunk, and end the stream with the guard's own reason. Nothing from the response is dispatched.
+    if(wire.trip&&!wire.failure){
+     guardTrips++;wire.fail('MODEL_REPETITION','repetition_guard');wire.connection_state='guard_stopped';closed=true;
+     event('repetition_guard',{...wire.safe()});observe(()=>(deps.recordGuard??recordGuard)(wire.trip));
+     try{await reader.cancel('DwarfStar Q4 repetition guard');}catch{}
+     controller.error(new Error(GUARD_STOPPED(wire.trip)));return;
+    }
     // Never repeatedly JSON.parse a growing argument string merely for telemetry.
     observe(()=>core?.streamItem({parser_state:wire.calls.size?'tool_arguments_streaming':'streaming_envelope',tool_calls:wire.calls.size?[{}]:[]}));
     controller.enqueue(item.value);
@@ -131,6 +158,13 @@ export function guardedStream(model:any,context:any,options:any={},latency:any,d
   for await(const e of native){
    if(e.type!=='done'&&e.type!=='error'){out.push(e);continue;}
    terminal=true;const m=e.type==='done'?e.message:e.error,kind=settle(m);
+   if(kind==='MODEL_REPETITION'){
+    // The repeated text must not be replayed into the next request: keep visible text only after a reasoning stop,
+    // and nothing after a stop in the reply itself.
+    const message=GUARD_STOPPED(wire.trip),content=wire.trip?.channel==='reasoning'?(m.content??[]).filter((b:any)=>b.type==='text'):[];
+    out.push({type:'error',reason:'error',error:{...m,api:model.api,content,stopReason:'error',errorId:0,errorStatus:undefined,errorClassificationMessage:message,errorMessage:message}});
+    break;
+   }
    if(recoveryEnabled&&['MODEL_STREAM_INTERRUPTED','TOOL_SCHEMA_ERROR','RUNTIME_PROCESS_ERROR'].includes(kind)){
     const raw=[...wire.calls.values()];let index=0;const content=m.content.filter((b:any)=>b.type!=='toolCall'||(raw[index]?wire.complete(raw[index++]):true));
     const message=kind==='RUNTIME_PROCESS_ERROR'?HOLD:kind==='TOOL_SCHEMA_ERROR'?'DwarfStar Q4 tool arguments were incomplete at terminal completion.':INTERRUPTED;

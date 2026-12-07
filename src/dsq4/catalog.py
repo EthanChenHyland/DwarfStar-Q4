@@ -127,6 +127,9 @@ def _validate(catalog: dict) -> None:
             raise CatalogError(f"{model['id']}: unknown runtime {model['runtime']}")
         if not 4096 <= model["context"] <= 262144 or not 0 < model["max_output"] < model["context"]:
             raise CatalogError(f"{model['id']}: invalid context/output")
+        problem = agent_output_problem(model)
+        if problem:
+            raise CatalogError(f"{model['id']}: {problem}")
         for effort in model["reasoning_efforts"]:
             if effort not in EFFORTS:
                 raise CatalogError(f"{model['id']}: unknown reasoning effort {effort}")
@@ -180,6 +183,39 @@ def _validate(catalog: dict) -> None:
 
 def models() -> dict[str, dict]:
     return load()["models"]
+
+
+# Edit tools Q4's Oh My Pi copy (18.4.5) supports, as `edit.mode` / PI_EDIT_VARIANT names them ("sloppy" is excluded:
+# it accepts approximate matches).
+AGENT_EDIT_MODES = ("hashline", "replace", "patch", "apply_patch")
+
+
+def agent_output_problem(model: dict) -> str | None:
+    """Why the agent's per-request output limits are unusable, if they are (M7). The agent's ceiling must leave the
+    model's own ceiling in place and leave room after the reasoning closes; the repetition guard's thresholds must be
+    conservative enough that ordinary text cannot trip them."""
+    agent = model.get("agent", {})
+    output, guard = agent.get("output"), agent.get("repetition_guard")
+    if not isinstance(output, dict) or not isinstance(guard, dict):
+        return "agent.output and agent.repetition_guard are required"
+    limit, budget = output.get("max_tokens"), output.get("thinking_token_budget")
+    if not isinstance(limit, int) or not 16384 <= limit <= model["max_output"]:
+        return "agent.output.max_tokens must be between 16,384 and the model's max_output"
+    if not isinstance(budget, int) or not 8192 <= budget <= limit - 4096:
+        return "agent.output.thinking_token_budget must leave at least 4,096 tokens of the agent's limit after it"
+    if agent.get("edit_mode") not in AGENT_EDIT_MODES or not str(agent.get("edit_mode_why", "")).strip():
+        return f"agent.edit_mode must be one of {', '.join(AGENT_EDIT_MODES)}, with edit_mode_why"
+    if guard.get("enabled") is not True:
+        return "the repetition guard must be enabled"
+    if not (8 <= guard.get("shingle_words", 0) <= 32 and 1000 <= guard.get("window_words", 0) <= 8000
+            and 100 <= guard.get("check_every_words", 0) <= guard.get("window_words", 0)):
+        return "agent.repetition_guard has an invalid window"
+    for channel in ("reasoning", "content"):
+        rule = guard.get(channel) or {}
+        if not (rule.get("min_words", 0) >= guard["window_words"] and 0 < rule.get("max_distinct_ratio", 1) <= 0.5
+                and rule.get("sustain_checks", 0) >= 2):
+            return f"agent.repetition_guard.{channel} is not conservative enough"
+    return None
 
 
 def model(model_id: str) -> dict:
@@ -308,6 +344,7 @@ def summary() -> dict:
             "context": item["context"],
             "context_label": context_label(item["context"]),
             "max_output": item["max_output"],
+            "agent_output": {k: item["agent"]["output"][k] for k in ("max_tokens", "thinking_token_budget")},
             "port": item["port"],
             "reasoning_efforts": item["reasoning_efforts"],
             "profiles": [p["id"] for p in profiles(item["id"])],

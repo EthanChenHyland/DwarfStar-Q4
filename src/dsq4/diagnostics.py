@@ -225,6 +225,28 @@ def _installation() -> list[dict]:
         if status.get("telemetry"):
             rows.append(_check("Models", f"{model['short_name']} advanced telemetry", "pending", "unavailable by design: request metrics only",
                                "Not planned before the telemetry milestone."))
+        # M7: durable output controls (per-request ceiling, reasoning budget, repetition guard) as the agent loads them.
+        controls = instance.output_controls(model_id)
+        g = controls["guard"]
+        rows.append(_check("Models", f"{model['short_name']} agent output ceiling", "error" if controls["problems"] else "ok",
+                           "; ".join(controls["problems"]) if controls["problems"] else
+                           f"{controls['max_tokens']:,} tokens per agent request, reasoning closed at {controls['thinking_token_budget']:,}; "
+                           f"direct API up to {controls['api_max_output']:,}",
+                           "Run `bin/dsq4 generate` (docs/M7-RELIABILITY.md)."))
+        if not controls["problems"]:
+            fired = (f"fired {controls['fired']} time{'s' if controls['fired'] != 1 else ''}, last on {controls['last'].get('channel', '?')}"
+                     if controls["fired"] else "has not fired")
+            rows.append(_check("Models", f"{model['short_name']} repetition guard", "ok",
+                               f"active in the agent transport: reasoning at <= {g['reasoning']['max_distinct_ratio']} distinct for "
+                               f"{g['reasoning']['sustain_checks'] * g['check_every_words']:,} words, reply at <= {g['content']['max_distinct_ratio']} for "
+                               f"{g['content']['sustain_checks'] * g['check_every_words']:,} words; tool calls never cut; {fired}",
+                               "Its stops are recorded in the instance's state/output-guard.jsonl (docs/M7-RELIABILITY.md)."))
+        # M7: the agent's edit tool, pinned from the catalog (the launcher sets PI_EDIT_VARIANT for every profile).
+        edit_mode = model["agent"]["edit_mode"]
+        generated = {p.get("edit_mode") for p in (instance.agent_profiles(model_id)["profiles"].values())}
+        rows.append(_check("Models", f"{model['short_name']} agent edit tool", "ok" if generated == {edit_mode} else "error",
+                           f"{edit_mode}, pinned for every profile" if generated == {edit_mode} else f"profiles disagree: {sorted(map(str, generated))}",
+                           "Run `bin/dsq4 generate` (docs/M7-RELIABILITY.md)."))
         drift = instance.check(model_id)
         rows.append(_check("Models", f"{model['short_name']} generated configuration", "ok" if not drift else "error",
                            "matches the catalog" if not drift else "; ".join(drift), f"Run `bin/dsq4 generate --model {model_id}`."))

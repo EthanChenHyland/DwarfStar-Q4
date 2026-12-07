@@ -5,12 +5,13 @@ import {Latency,RECOVERY,INFRA} from './latency.ts';
 import {API,guardedStream} from './transport.ts';
 import {Lifecycle,infrastructureSettings,observe,activeProfile} from './lifecycle.ts';
 import {ROOT,endpoint} from './paths.ts';
+import {GUARD_CONTINUE} from './repetition-guard.ts';
 export function installInfrastructure(pi:any,options:any={}){
  const settings=infrastructureSettings(options.settings),l=new Latency({...options,enabled:settings.telemetry_enabled});
  const core=new Lifecycle((name,data)=>observe(()=>l.event(name,data)));(l as any).control=core;(l as any).settings=settings;
  const source=options.provider??Bun.YAML.parse(readFileSync(ROOT+'/'+(activeProfile().provider_config??'acp/models.yml'),'utf8')).providers['dsq4-local'];
  pi.registerProvider('dsq4-local',{...source,authHeader:false,apiKey:'none',api:API,models:source.models.map((m:any)=>({...m,api:API})),streamSimple:(model:any,context:any,opts:any)=>guardedStream(model,context,opts,l,{...options.transport,lifecycle:core,recoveryEnabled:settings.recovery_enabled})});
- let ctx:any,recoveryUsed=false,queued=false,recovering=false,freshUser=false,recoveryCause:any=null;
+ let ctx:any,recoveryUsed=false,queued=false,recovering=false,freshUser=false,recoveryCause:any=null,guardUsed=false;
  const on=(name:string,fn:any)=>pi.on(name,(e:any,c:any)=>{ctx=c;const failed=()=>observe(()=>l.event('collection_error',{component:name,control_action:'none'}));try{const v=fn(e,c);return v?.catch?v.catch(failed):v;}catch{failed();}});
  on('session_start',async(_e:any,c:any)=>{
   core.session=c.sessionManager.getSessionId();core.workspace=c.cwd??options.workspace??null;l.session=core.session;
@@ -18,7 +19,7 @@ export function installInfrastructure(pi:any,options:any={}){
   observe(()=>l.event('session_start',{profile:activeProfile().name,tool_names:pi.getActiveTools(),capabilities:'agent-tools/extension.ts environmental bootstrap',recovery_enabled:settings.recovery_enabled,telemetry_enabled:settings.telemetry_enabled}));
  });
  on('input',(e:any)=>{if(e.source!=='extension')freshUser=true;});
- on('before_agent_start',()=>{if(freshUser||(!queued&&!recovering)){freshUser=false;core.cancelled=false;recoveryUsed=false;recovering=false;recoveryCause=null;observe(()=>{l.turn++;l.event('user_turn_start');});}});
+ on('before_agent_start',()=>{if(freshUser||(!queued&&!recovering)){freshUser=false;core.cancelled=false;recoveryUsed=false;guardUsed=false;recovering=false;recoveryCause=null;observe(()=>{l.turn++;l.event('user_turn_start');});}});
  on('message_update',(e:any)=>observe(()=>l.delta(e.assistantMessageEvent)));
  on('message_end',(e:any)=>{
   const m=e.message;if(m?.role==='toolResult'){core.delivered(m.toolCallId);return;}
@@ -33,6 +34,14 @@ export function installInfrastructure(pi:any,options:any={}){
   const r=core.request;
   if(!r||queued||e.willContinue||core.cancelled||e.signal?.aborted||c.hasPendingMessages?.())return;
   if(recovering){recovering=false;observe(()=>{l.recovering=false;if(r.status==='NORMAL_COMPLETE'){l.successes++;l.event('recovery_succeeded',{...core.facts(),recovery_cause:recoveryCause});}else{l.failures++;l.event('recovery_failed',{...core.facts(),classification:r.status,recovery_cause:recoveryCause});}});}
+  // A repetition-guard stop (M7) is a model failure, not an infrastructure one: the agent continues once per user
+  // turn with a short instruction to act, whatever the recovery setting; a second stop in the same turn ends it.
+  if(r.status==='MODEL_REPETITION'){
+   if(guardUsed){if(!r.exhaustion_logged){r.exhaustion_logged=true;core.event('repetition_guard_exhausted',{limit:1});}return;}
+   guardUsed=true;queued=true;core.event('repetition_guard_continue',{attempt:1,limit:1});
+   if(stopHook)return {continue:true,additionalContext:GUARD_CONTINUE};
+   pi.sendMessage({customType:'dsq4-repetition-guard',display:false,content:GUARD_CONTINUE},{deliverAs:'nextTurn',triggerTurn:true});return;
+  }
   // No observation, incomplete parser or pending tool can manufacture this signal.
   if(!r.signal||!INFRA.has(r.status))return;
   if(!settings.recovery_enabled){core.event('recovery_disabled',{condition:'explicit terminal failure observed; native error handling retained'});return;}

@@ -34,6 +34,18 @@ SERVED_MODEL = f"{AGENT_PROVIDER}/{SERVED_MODEL_ID}"
 AGENT_TOOLS = "read,write,edit,bash"
 
 
+EDIT_MODES = ("hashline", "replace", "patch", "apply_patch")  # catalog.AGENT_EDIT_MODES
+
+
+def edit_mode(selected: dict) -> str:
+    """The profile's edit tool; DSQ4_EDIT_MODE_TEST (an opt-in validation aid for M7's A/B) may name another
+    supported one. Anything else is refused rather than passed to the agent."""
+    mode = os.environ.get("DSQ4_EDIT_MODE_TEST") or selected.get("edit_mode", "hashline")
+    if mode not in EDIT_MODES:
+        raise SystemExit(f"Unsupported agent edit mode {mode!r}")
+    return mode
+
+
 def launch_plan(profile_id: str, workspace: Path, create: bool = True) -> dict:
     """The exact command, environment and sandbox rules the agent for ``profile_id`` runs with in ``workspace``. With
     create=False nothing is written (the configuration audit and tests read the plan alone)."""
@@ -79,6 +91,8 @@ def launch_plan(profile_id: str, workspace: Path, create: bool = True) -> dict:
     env.update(environment(workspace, temp))
     env.update(paths.child_environment())
     env["DSQ4_PROFILE_ID"] = profile_id
+    # The agent's edit tool (M7): pinned from the catalog, so Oh My Pi's per-model fallback never changes it.
+    env["PI_EDIT_VARIANT"] = edit_mode(selected)
     env["DSQ4_TELEMETRY_PORT"] = str(telemetry.event_port())
     env["DSQ4_TELEMETRY"] = "1" if telemetry.enabled() else "0"
     env["DSQ4_APPROVAL_MODE"] = selected_mode
@@ -118,7 +132,10 @@ def launch_plan(profile_id: str, workspace: Path, create: bool = True) -> dict:
         cmd += ["--system-prompt-template", str(prompt_path)]
     cmd += ["--approval-mode", "always-ask" if selected_mode == "ask" else "yolo"]
     rules = tooling_policy(workspace, read_extra=read_extra)
-    for path in [metrics, Path(str(metrics) + ".tmp"), latency]:
+    # The repetition guard's stop record (M7, scalars only) and, when a validation run names one, the wire receipt.
+    guard_record = ROOT / "state" / "output-guard.jsonl"
+    receipt = os.environ.get("DSQ4_WIRE_RECEIPT")
+    for path in [metrics, Path(str(metrics) + ".tmp"), latency, guard_record, *([Path(receipt)] if receipt else [])]:
         rules += "(allow file-write* (literal " + json.dumps(str(path)) + "))\n"
 
     return {"cmd": cmd, "env": env, "rules": rules, "effort": effort, "mode": selected_mode, "agent_dir": agent, "temp": temp,
@@ -171,7 +188,7 @@ def main(argv: list[str] | None = None) -> None:
     admit(workspace, key, args.profile, metrics, latency)
     env["DSQ4_TASK_ID"] = key
     env["DSQ4_STATE_ROOT"] = str(ROOT / "state/orchestration")
-    for key in ("DSQ4_WIRE_RECEIPT", "DSQ4_WIRE_DUMP_DIR"):  # opt-in test aids, off by default
+    for key in ("DSQ4_WIRE_RECEIPT", "DSQ4_WIRE_DUMP_DIR", "DSQ4_GUARD_TEST_OVERRIDE"):  # opt-in test aids, off by default
         if os.environ.get(key):
             env[key] = os.environ[key]
     telemetry.emit("agent", phase="session_start", profile=args.profile, effort=effort, approval_mode=selected_mode)

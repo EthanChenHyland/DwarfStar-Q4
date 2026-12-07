@@ -28,6 +28,22 @@
         "recovery_enabled": false,
         "tool_result_hygiene_enabled": false,
         "finish_nudge_enabled": false
+      },
+      "output": {
+        "max_tokens": 32768,
+        "thinking_token_budget": 24576,
+        "why": "M7: the largest successful agent request in M2-M6 produced 17,071 tokens (HIGH) and no other exceeded 10,741, while M6's runaway LOW request ran to the old 65,536 ceiling. 32,768 per request leaves 1.9x headroom over the largest real one. Splash closes the reasoning at 24,576 tokens (its own thinking_token_budget), leaving at least 8,192 tokens for the answer or tool call. Agent requests only: the model's 128K context and its 65,536-token API ceiling are unchanged."
+      },
+      "edit_mode": "replace",
+      "edit_mode_why": "M7 corrected A/B (each run's edit calls prove its tool): on the same LOW tasks from fresh workspaces, replace had 0 of 14 edits rejected, hashline 5 of 17 (10 of 51 across every M7 hashline run, 16 of 51 in M3-M6), all format errors. Every run passed its tests, changed only task files and kept every file compiling; time and reasoning varied with the model's deliberation, not the edit tool. Pinned for every profile through PI_EDIT_VARIANT.",
+      "repetition_guard": {
+        "enabled": true,
+        "shingle_words": 12,
+        "window_words": 2000,
+        "check_every_words": 250,
+        "reasoning": {"min_words": 3000, "max_distinct_ratio": 0.35, "sustain_checks": 4},
+        "content": {"min_words": 3000, "max_distinct_ratio": 0.2, "sustain_checks": 6},
+        "why": "M7: share of distinct 12-word shingles in the last 2,000 words of one channel. Real reasoning in M6 stayed at 0.98-0.99; the runaway request sat at 0.16 for 35,000 words. Reasoning trips at 0.35 held for four checks (1,000 words); visible text, which may legitimately repeat, at 0.20 held for six (1,500 words). Tool-call arguments are never inspected and a tool call disarms the guard."
       }
     },
     "planned_capabilities": [
@@ -52,6 +68,7 @@
       "speculative_decoding": "required by Splash: RadixArk DFlash2 draft loaded (license not stated; local use only); not tuned",
       "context": "131072 served (default); measured in M6: correct to 996,783 tokens on a measurement-only launch (peak 31.7 GiB, no SSD spill), cold prefill 687 tok/s at 8K falling to 367 tok/s at 1M (TTFT 4 min at 128K, 9 min at 256K, 21 min at 512K, 45 min at 1M); follow-ups reuse the prefix (0.2-0.3 s). Larger contexts are not offered",
       "telemetry": "request metrics from Splash /status only; router, expert, n-gram and draft detail unavailable",
+      "agent_output": "M7: each agent request may produce up to 32,768 tokens, its reasoning closed by Splash at 24,576; a repetition guard in Q4's agent transport stops a response whose reasoning or reply repeats itself, records it, and lets the agent continue once. Direct API requests keep the model's 65,536-token ceiling",
       "agent": "validated (M3): Q4's Oh My Pi copy through bin/dsq4-acp, sandboxed (Workspace Auto), fixed a failing test project in two turns; sessions persist and resume; Workstation chats work; Zed entry applied and smoke-tested from Zed (M3.5)"
     }
   },

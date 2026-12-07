@@ -1,65 +1,65 @@
 [
- {
-  "id": "validation-scope",
-  "models": [
-   "qwen4"
-  ],
-  "text": "Validated through M4: text generation, tokenizer and chat-template fidelity, tool calls, a real agent session (Q4's Oh My Pi copy, sandboxed) with session persistence, Workstation chats, Zed, and still-image vision in the model, Workstation, agent and Zed. Not validated: long context, memory and speed under sustained work. 1M context is not advertised."
- },
- {
-  "id": "draft-required",
-  "models": [
-   "qwen4"
-  ],
-  "text": "Splash 1.7.7-m1 cannot serve without the Qwen4 family's DFlash2 draft (its engine requires a draft beside the target; verification keeps the target's output distribution, and --verify-rows all makes greedy output repeatable). Q4 will load RadixArk/Qwen4-35B-A3B-Dflash2 from M2; its license is not stated by its repository, so it is used locally only and never redistributed. Production DwarfStar's Qwen3.8 draft is refused by Splash's own check."
- },
- {
-  "id": "vision-scope",
-  "models": [
-   "qwen4"
-  ],
-  "text": "Vision is validated for still images (PNG, JPEG, WebP, GIF) only: Splash reads them as base64 data URLs, resized within 4,194,304 pixels, costing (H/32)*(W/32)+2 tokens each. Video, PDFs as images, many-image requests, image-heavy long contexts and image speed are not validated. Splash does not report image preprocessing time on its own; it is part of prefill."
- },
- {
-  "id": "telemetry-request-level-only",
-  "models": [
-   "qwen4"
-  ],
-  "text": "Telemetry will be request-level only (Splash's /status). Router, expert, n-gram (PLE) and draft activity are reported as unavailable, never estimated; production DwarfStar's ds2/ds3 telemetry patches are not part of Q4."
- },
- {
-  "id": "tokenizer-compat",
-  "models": [
-   "qwen4"
-  ],
-  "text": "Measured in M3: Splash's generation path produces exactly the token IDs of Qwen's official reference encoder (Qwen/Qwen4-35B-A3B @ 849378c) on 12 cases, and quotes control-looking text such as a typed '<think>' so it stays text. Splash's raw /tokenize endpoint does not quote; it is a debugging aid, not the generation path."
- },
- {
-  "id": "prefix-reuse-pages",
-  "models": [
-   "qwen4"
-  ],
-  "text": "Splash resumes Qwen4's recurrent state only at whole 32-token pages, so a follow-up re-reads up to 31 tokens (plus the reply's stop token). When the agent elides an old tool result from its history, the next request re-reads everything after that point (measured in M3: 4,832 of 6,810 tokens reused). Correct behavior, not a defect."
- },
- {
-  "id": "long-context-cold-prefill",
-  "models": [
-   "qwen4"
-  ],
-  "text": "Q4 serves 131,072 tokens. Splash and Qwen4 handle up to 1,048,576 (M6: correct at 996,783 tokens, peak 31.7 GiB), but a cold prefill takes about 4 min at 128K, 9 min at 256K, 21 min at 512K and 45 min at 1M, so larger contexts are not offered. Follow-up turns reuse the cached prefix and answer in under a second."
- },
- {
-  "id": "prefix-cache-growth",
-  "models": [
-   "qwen4"
-  ],
-  "text": "Splash keeps every conversation's KV and state checkpoints as a reusable prefix cache. Device memory grows with use (M6: 21.5 GiB at ready, 31.8 GiB after a day's agent sessions) until Splash's memory governor (50.8 GiB) or host memory pressure makes it reclaim; nothing is released on a timer. Stopping the model frees everything. Not a leak."
- },
- {
-  "id": "runaway-reasoning",
-  "models": [
-   "qwen4"
-  ],
-  "text": "Rarely, a reasoning turn repeats itself until the 65,536-token output cap (M6: once in four LOW agent turns, about 9 min, then the agent recovered). Oh My Pi's hashline edit format also causes occasional edit retries at every reasoning level."
- }
+  {
+    "id": "validation-scope",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Validated through M4: text generation, tokenizer and chat-template fidelity, tool calls, a real agent session (Q4's Oh My Pi copy, sandboxed) with session persistence, Workstation chats, Zed, and still-image vision in the model, Workstation, agent and Zed. Not validated: long context, memory and speed under sustained work. 1M context is not advertised."
+  },
+  {
+    "id": "draft-required",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Splash 1.7.7-m1 cannot serve without the Qwen4 family's DFlash2 draft (its engine requires a draft beside the target; verification keeps the target's output distribution, and --verify-rows all makes greedy output repeatable). Q4 will load RadixArk/Qwen4-35B-A3B-Dflash2 from M2; its license is not stated by its repository, so it is used locally only and never redistributed. Production DwarfStar's Qwen3.8 draft is refused by Splash's own check."
+  },
+  {
+    "id": "vision-scope",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Vision is validated for still images (PNG, JPEG, WebP, GIF) only: Splash reads them as base64 data URLs, resized within 4,194,304 pixels, costing (H/32)*(W/32)+2 tokens each. Video, PDFs as images, many-image requests, image-heavy long contexts and image speed are not validated. Splash does not report image preprocessing time on its own; it is part of prefill."
+  },
+  {
+    "id": "telemetry-request-level-only",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Telemetry will be request-level only (Splash's /status). Router, expert, n-gram (PLE) and draft activity are reported as unavailable, never estimated; production DwarfStar's ds2/ds3 telemetry patches are not part of Q4."
+  },
+  {
+    "id": "tokenizer-compat",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Measured in M3: Splash's generation path produces exactly the token IDs of Qwen's official reference encoder (Qwen/Qwen4-35B-A3B @ 849378c) on 12 cases, and quotes control-looking text such as a typed '<think>' so it stays text. Splash's raw /tokenize endpoint does not quote; it is a debugging aid, not the generation path."
+  },
+  {
+    "id": "prefix-reuse-pages",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Splash resumes Qwen4's recurrent state only at whole 32-token pages, so a follow-up re-reads up to 31 tokens (plus the reply's stop token). When the agent elides an old tool result from its history, the next request re-reads everything after that point (measured in M3: 4,832 of 6,810 tokens reused). Correct behavior, not a defect."
+  },
+  {
+    "id": "long-context-cold-prefill",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Q4 serves 131,072 tokens. Splash and Qwen4 handle up to 1,048,576 (M6: correct at 996,783 tokens, peak 31.7 GiB), but a cold prefill takes about 4 min at 128K, 9 min at 256K, 21 min at 512K and 45 min at 1M, so larger contexts are not offered. Follow-up turns reuse the cached prefix and answer in under a second."
+  },
+  {
+    "id": "prefix-cache-growth",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Splash keeps each conversation's KV pages and recurrent states as a reusable prefix cache, so device memory grows with use while requests keep coming (M6: 21.5 GiB at ready, 31.8 GiB after a day of agent sessions), bounded by Splash's memory governor (50.8 GiB) with leaf-first reclaim. Ten minutes after the last request Splash releases the weights and cached states (M7: 21.96 GiB to 1.83 GiB, about 20 GiB back to macOS), and the next request restores them in about 5.5 s and re-prefills the conversation after its shared prefix. Deleting a chat does not tell Splash anything; Splash has no per-conversation release. Not a leak."
+  },
+  {
+    "id": "runaway-reasoning",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Qwen4 occasionally falls into a reasoning loop (M6-M7: four in about 35 agent sessions, at LOW and XHIGH). Exact cycles are cut by Oh My Pi's own guard and re-sampled; paraphrasing loops are stopped by Q4's repetition guard (M7), which continues the agent once and records the stop. Each agent request is limited to 32,768 output tokens with its reasoning closed at 24,576, so a loop that evades both guards costs minutes, not the old 65,536-token ceiling. A slow, recycling deliberation that stays above the guard's threshold still runs until it ends on its own."
+  }
 ]

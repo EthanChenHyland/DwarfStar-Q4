@@ -150,7 +150,8 @@ def provider_yaml(profile_id: str) -> str:
         f"        name: {profile['label']}",
         f"        contextWindow: {model['context']}",
         f"        maxContextWindow: {model['context']}",
-        f"        maxTokens: {model['max_output']}",
+        # The agent's own per-request ceiling (M7), not the model's: direct API requests keep max_output.
+        f"        maxTokens: {model['agent']['output']['max_tokens']}",
     ]
     if effort == "off":
         lines += ["        reasoning: false"]
@@ -186,6 +187,8 @@ def provider_yaml(profile_id: str) -> str:
         f"            temperature: {float(sampling['temperature'])}",
         f"            top_p: {sampling['top_p']}",
         f"            top_k: {sampling['top_k']}",
+        # Splash closes a thinking request's reasoning at this many tokens (ignored when thinking is off).
+        f"            thinking_token_budget: {model['agent']['output']['thinking_token_budget']}",
         f"            min_p: {float(sampling['min_p'])}",
         "        imageInputDecoder: stb",
         # Images only when Splash serves the tower AND image input was validated live (serve.image_input).
@@ -228,7 +231,7 @@ def agent_profiles(model_id: str) -> dict:
     agent = model["agent"]
     return {
         "generated_from": "config/profiles.json",
-        "default": rows[0]["id"],
+        "default": next((row["id"] for row in rows if row.get("default")), rows[0]["id"]),
         "active_profiles": [row["id"] for row in rows],
         "profiles": {
             row["id"]: {
@@ -241,6 +244,8 @@ def agent_profiles(model_id: str) -> dict:
                 "reasoning_effort": row["reasoning_effort"],
                 "provider_config": f"acp/providers/{row['id']}.yml",
                 "state_namespace": row["state_namespace"],
+                "output_guard": {k: v for k, v in agent["repetition_guard"].items() if k != "why"},
+                "edit_mode": agent["edit_mode"],
             }
             for row in rows
         },
@@ -312,6 +317,37 @@ def check(model_id: str) -> list[str]:
         elif path.read_text() != text:
             problems.append(relative + ": differs from the catalog")
     return problems
+
+
+def output_controls(model_id: str) -> dict:
+    """M7's agent output controls as the agent will actually load them: each generated provider's per-request ceiling
+    and reasoning budget, each generated profile's repetition-guard settings, and the guard's code in the transport.
+    Also how often the guard has fired on this machine (state/output-guard.jsonl: scalars only, never text)."""
+    model = catalog.model(model_id)
+    output, guard = model["agent"]["output"], {k: v for k, v in model["agent"]["repetition_guard"].items() if k != "why"}
+    root, problems = instance(model_id), []
+    for row in catalog.profiles(model_id):
+        path = root / f"acp/providers/{row['id']}.yml"
+        text = path.read_text() if path.is_file() else ""
+        if f"maxTokens: {output['max_tokens']}\n" not in text or f"thinking_token_budget: {output['thinking_token_budget']}\n" not in text:
+            problems.append(f"{row['id']}: the generated provider does not carry the agent's output limits")
+    try:
+        registry = json.loads((root / "acp/profiles.json").read_text())
+        if any(p.get("output_guard") != guard for p in registry["profiles"].values()):
+            problems.append("a generated profile's repetition guard differs from the catalog")
+    except (OSError, ValueError, KeyError):
+        problems.append("acp/profiles.json is missing or unreadable")
+    transport = CODE / "acp" / "transport.ts"
+    if not (CODE / "acp" / "repetition-guard.ts").is_file() or "RepetitionGuard" not in transport.read_text():
+        problems.append("the agent transport does not load the repetition guard")
+    fired, last = 0, None
+    try:
+        lines = [json.loads(line) for line in (root / "state" / "output-guard.jsonl").read_text().splitlines() if line.strip()]
+        fired, last = len(lines), (lines[-1] if lines else None)
+    except (OSError, ValueError):
+        pass
+    return {"problems": problems, "max_tokens": output["max_tokens"], "thinking_token_budget": output["thinking_token_budget"],
+            "api_max_output": model["max_output"], "guard": guard, "fired": fired, "last": last}
 
 
 # --------------------------------------------------------------------- assets
