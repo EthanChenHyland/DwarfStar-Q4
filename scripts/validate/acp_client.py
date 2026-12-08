@@ -40,7 +40,8 @@ def _descendants(pid: int) -> list[str]:
     return [row for child, _, row in table if child in found]
 
 
-def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=None, task_id=None, load_session=None):
+def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=None, task_id=None, load_session=None,
+                permission_reply=None, on_turn_end=None):
     from dsq4.approval_policy import resolve_request
 
     out = Path(out)
@@ -112,7 +113,10 @@ def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=Non
             if "method" in message and "id" in message:
                 if message["method"] == "session/request_permission":
                     permission_requests.append({"t": time.time(), "message": message})
-                    send(resolve_request(message, "full_auto", str(out / "client-permission-fallbacks.jsonl")))
+                    if permission_reply is not None:  # e.g. M8's reject-everything client for another harness
+                        send(permission_reply(message))
+                    else:
+                        send(resolve_request(message, "full_auto", str(out / "client-permission-fallbacks.jsonl")))
                 else:
                     other_requests.append(message["method"])
                     send({"jsonrpc": "2.0", "id": message["id"], "error": {"code": -32601, "message": "not supported by the test client"}})
@@ -172,11 +176,17 @@ def run_session(out, launcher, workspace, turns, turn_timeout=900, extra_env=Non
                     for key in ("title", "kind", "status", "rawInput", "locations"):
                         if update.get(key) is not None:
                             call[key] = update[key]
+                    for item in update.get("content") or []:  # the tool's own result text, shortened
+                        block = item.get("content") if isinstance(item, dict) else None
+                        if isinstance(block, dict) and block.get("type") == "text":
+                            call["result_text"] = block.get("text", "")[:600]
             result["turns"].append({
                 "index": index, "prompt": turn["text"], "stop": stop, "elapsed_s": ended - started, "started_at": started, "ended_at": ended,
                 "reply": text,
                 "thought_chars": len(thought), "tool_calls": list(calls.values()),
             })
+            if on_turn_end is not None:  # e.g. grade the workspace between turns
+                result["turns"][-1]["after_turn"] = on_turn_end(index)
             (out / "run.json").write_text(json.dumps(result, indent=1) + "\n")
     except Exception as error:  # the record is the result; never lose it
         result["exception"] = repr(error)

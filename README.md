@@ -5,7 +5,7 @@ from DwarfStar 1.1.1 ([docs/PROVENANCE.md](docs/PROVENANCE.md)) and is an indepe
 production DwarfStar installation without sharing any path, port, app identity, editor entry, agent runtime, session or
 backup with it.
 
-**Status: milestone M7 (reliability hardening).** The pinned MLX model, its required draft and the packaged
+**Status: milestone M8 (Oh My Pi vs OpenCode harness shootout; Oh My Pi stays).** The pinned MLX model, its required draft and the packaged
 Splash runtime are installed through explicit, verified acquisition. Prompt tokens match Qwen's official reference
 encoder, tool calls round-trip exactly, and Q4's own sandboxed agent completes real coding turns in a terminal client
 and in the Workstation. The `Q4 · Qwen4-35B-A3B HIGH` Zed entry is applied beside production's entries and was
@@ -49,6 +49,7 @@ runs Splash's global installer.
 | [M2 bring-up](docs/M2-BRINGUP.md) | First real load: Splash's measured memory plan, generation, guards, integrity |
 | [M6 performance](docs/M6-PERFORMANCE.md) | Cold prefill 8K–1M, prefix reuse, memory and the prefix cache, images, draft acceptance, agent workloads |
 | [M7 reliability](docs/M7-RELIABILITY.md) | Agent output ceiling, repetition guard, edit tool A/B, prefix-cache lifecycle, verify-rows A/B |
+| [M8 harness shootout](docs/M8-HARNESS-SHOOTOUT.md) | Oh My Pi vs OpenCode 2.4.5 on Q4: isolation, tasks A–D, edits, runaway, prefix, sessions, vision, Zed |
 | [M5 reasoning](docs/M5-REASONING.md) | The four reasoning profiles, their comparison, the default, Workstation and Zed |
 | [M4 vision](docs/M4-VISION.md) | Splash's vision path, image tests, memory, Workstation, agent and Zed image input |
 | [M3.5 Zed](docs/M3.5-ZED.md) | App rebuild, the real Zed entry, coexistence with production's entries, the Zed smoke test |
