@@ -24,14 +24,26 @@ def profile(profile_id: str) -> dict:
     return {**value, "id": profile_id}
 
 
-def agent_config(profile_id: str) -> str:
-    """Keep the agent's native defaults unless a profile explicitly overrides async compaction."""
+# OMP's per-turn history rewrites (compaction.supersedeReads, compaction.dropUseless), by policy. "default" keeps
+# OMP's own; "stable" turns both off so earlier tool results are never rewritten between requests (M10).
+HISTORY_POLICIES = {"default": {}, "stable": {"supersedeReads": False, "dropUseless": False}}
+
+
+def agent_config(profile_id: str, history_policy: str | None = None) -> str:
+    """Keep the agent's native defaults unless a profile explicitly overrides async compaction. The profile's history
+    policy (catalog agent.history_policy, M10: stable) sets OMP's per-turn rewrite settings; history_policy, an opt-in
+    validation aid (DSQ4_HISTORY_POLICY_TEST), may name the other one for an A/B."""
     overrides = profile(profile_id).get("omp_settings", {})
     if not isinstance(overrides, dict) or set(overrides) - {"compaction.asyncEnabled"}:
         raise ValueError("Unsupported profile OMP setting")
-    if not overrides:
+    if history_policy not in (None, *HISTORY_POLICIES):
+        raise ValueError(f"Unsupported history policy {history_policy!r}")
+    compaction = dict(HISTORY_POLICIES[history_policy or profile(profile_id).get("history_policy", "default")])
+    if overrides:
+        enabled = overrides["compaction.asyncEnabled"]
+        if not isinstance(enabled, bool):
+            raise ValueError("Async compaction must be boolean")
+        compaction["asyncEnabled"] = enabled
+    if not compaction:
         return BASE_AGENT_CONFIG
-    enabled = overrides["compaction.asyncEnabled"]
-    if not isinstance(enabled, bool):
-        raise ValueError("Async compaction must be boolean")
-    return BASE_AGENT_CONFIG + "compaction:\n  asyncEnabled: " + str(enabled).lower() + "\n"
+    return BASE_AGENT_CONFIG + "compaction:\n" + "".join(f"  {k}: {str(v).lower()}\n" for k, v in compaction.items())

@@ -57,7 +57,7 @@ def launch_plan(profile_id: str, workspace: Path, create: bool = True) -> dict:
     if create:
         agent.mkdir(exist_ok=True)
         shutil.copy2(ROOT / selected["provider_config"], agent / "models.yml")
-        (agent / "config.yml").write_text(agent_config(profile_id))
+        (agent / "config.yml").write_text(agent_config(profile_id, os.environ.get("DSQ4_HISTORY_POLICY_TEST")))
     metrics = ROOT / "state/clients" / ("request-" + str(os.getpid()) + ".json")
     if create:
         metrics.parent.mkdir(mode=0o700, exist_ok=True)
@@ -188,7 +188,7 @@ def main(argv: list[str] | None = None) -> None:
     admit(workspace, key, args.profile, metrics, latency)
     env["DSQ4_TASK_ID"] = key
     env["DSQ4_STATE_ROOT"] = str(ROOT / "state/orchestration")
-    for key in ("DSQ4_WIRE_RECEIPT", "DSQ4_WIRE_DUMP_DIR", "DSQ4_GUARD_TEST_OVERRIDE"):  # opt-in test aids, off by default
+    for key in ("DSQ4_WIRE_RECEIPT", "DSQ4_WIRE_DUMP_DIR", "DSQ4_GUARD_TEST_OVERRIDE", "DSQ4_HISTORY_POLICY_TEST"):  # opt-in test aids, off by default
         if os.environ.get(key):
             env[key] = os.environ[key]
     telemetry.emit("agent", phase="session_start", profile=args.profile, effort=effort, approval_mode=selected_mode)

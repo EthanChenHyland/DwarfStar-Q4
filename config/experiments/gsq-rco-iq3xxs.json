@@ -1,7 +1,7 @@
 {
  "schema": 1,
  "id": "gsq-rco-iq3xxs",
- "status": "experimental",
+ "status": "rejected",
  "milestone": "M9",
  "profile": "qwen4-iq3xxs-low-exp",
  "agent_profile": "qwen4-low",
@@ -51,9 +51,24 @@
   "nextn_predict_layers": 1,
   "split.count": 2,
   "split.tensors.count": 912,
-  "tensor_types": {"BF16": 78, "F32": 335, "IQ1_M": 2, "IQ2_S": 22, "IQ2_XS": 9, "IQ2_XXS": 11, "IQ3_S": 66, "IQ3_XXS": 10, "IQ4_XS": 20, "Q4_K": 31, "Q5_K": 37, "Q6_K": 10, "Q8_0": 280},
+  "tensor_types": {
+   "BF16": 78,
+   "F32": 335,
+   "IQ1_M": 2,
+   "IQ2_S": 22,
+   "IQ2_XS": 9,
+   "IQ2_XXS": 11,
+   "IQ3_S": 66,
+   "IQ3_XXS": 10,
+   "IQ4_XS": 20,
+   "Q4_K": 31,
+   "Q5_K": 37,
+   "Q6_K": 10,
+   "Q8_0": 280
+  },
   "ngram_tensor": "per_layer_token_embd.weight [128, 160003584] BF16",
   "projector": "clip qwen3vl_merger, 334 tensors (BF16 110, F32 224)",
   "chat_template": "identical to the MLX target's chat_template.jinja after CRLF normalisation"
- }
+ },
+ "decision": "M9: KEEP MLX (docs/M9-QUANT-STUDY.md). M10 deleted the downloaded assets (57,421,875,707 bytes with Splash's prepared entries); the revision and hashes here are the record."
 }

@@ -247,10 +247,53 @@ def _installation() -> list[dict]:
         rows.append(_check("Models", f"{model['short_name']} agent edit tool", "ok" if generated == {edit_mode} else "error",
                            f"{edit_mode}, pinned for every profile" if generated == {edit_mode} else f"profiles disagree: {sorted(map(str, generated))}",
                            "Run `bin/dsq4 generate` (docs/M7-RELIABILITY.md)."))
+        # M10: OMP's per-turn history rewrites, pinned from the catalog for every profile.
+        history = model["agent"]["history_policy"]
+        generated = {p.get("history_policy") for p in instance.agent_profiles(model_id)["profiles"].values()}
+        rows.append(_check("Models", f"{model['short_name']} agent history", "ok" if generated == {history} else "error",
+                           (f"{history}: earlier tool results are never rewritten between requests (compaction.supersedeReads and "
+                            "dropUseless off); compaction unchanged" if history == "stable" else f"{history}: OMP's own per-turn pruning")
+                           if generated == {history} else f"profiles disagree: {sorted(map(str, generated))}",
+                           "Run `bin/dsq4 generate` (docs/M10-HARDENING.md)."))
         drift = instance.check(model_id)
         rows.append(_check("Models", f"{model['short_name']} generated configuration", "ok" if not drift else "error",
                            "matches the catalog" if not drift else "; ".join(drift), f"Run `bin/dsq4 generate --model {model_id}`."))
     return rows
+
+
+def git_push_policy() -> list[str]:
+    """M10: problems with the agent's git-push denial: the command policy must refuse a push outright and Q4's git
+    settings must rewrite every push URL to a helper that does not exist. Empty when both hold."""
+    import importlib.util
+
+    from dsq4.paths import CODE
+
+    problems = []
+    try:
+        tools = CODE / "agent-tools"
+        sys.path.insert(0, str(tools))
+        spec = importlib.util.spec_from_file_location("dsq4_agent_permissions", tools / "permissions.py")
+        permissions = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(permissions)
+        verdict = permissions.decision("git push origin main", str(tools), "safe_auto")
+        if not (verdict["category"] == "git_push" and verdict["sandbox_blocked"]):
+            problems.append("the command policy does not refuse git push")
+        if permissions.decision("git status", str(tools), "safe_auto")["sandbox_blocked"]:
+            problems.append("the command policy refuses ordinary git")
+        source = (tools / "boundary.py").read_text()
+        if "pushInsteadOf" not in source or "GIT_PUSH_DENIAL" not in source:
+            problems.append("Q4's git settings no longer rewrite push URLs")
+    except Exception as error:  # noqa: BLE001 - a doctor row reports, never raises
+        problems.append(f"cannot load the agent's command policy ({type(error).__name__})")
+    return problems
+
+
+def _agent_policy() -> list[dict]:
+    problems = git_push_policy()
+    return [_check("Integrations", "Agent git push", "error" if problems else "ok",
+                   "; ".join(problems) if problems else "denied in Workspace Auto and Ask: the command is refused and every push URL "
+                   "is rewritten to a helper that does not exist; local git unaffected",
+                   "Restore agent-tools/permissions.py and boundary.py (docs/M10-HARDENING.md).")]
 
 
 def _integrations() -> list[dict]:
@@ -295,7 +338,7 @@ def _integrations() -> list[dict]:
 def checks() -> list[dict]:
     rows = []
     for group, function in (("Isolation", _isolation), ("Machine", _machine), ("Software", _software), ("Installation", _installation),
-                            ("Integrations", _integrations)):
+                            ("Integrations", _integrations), ("Integrations", _agent_policy)):
         rows += _guard(group, group, function)
     return rows
 

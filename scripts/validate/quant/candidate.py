@@ -78,6 +78,7 @@ def check_files(where: Path, m: dict, full: bool = False) -> list[str]:
 
 def acquire_all(yes: bool) -> dict:
     m = manifest()
+    require_experimental(m)
     where = directory(m)
     plan = []
     for spec in m["files"]:
@@ -157,6 +158,7 @@ def _serve() -> None:
         raise CandidateError("another local runtime holds exclusive model admission; nothing was started")
     os.set_inheritable(lock.fileno(), True)
     rc.exclude_other_models()
+    require_experimental(manifest())
     c = rc.pinned()  # the pinned engine, shaders and adapter, by hash: no patched Splash can start
     m = manifest()
     where = directory(m)
@@ -176,9 +178,16 @@ def _serve() -> None:
     os.execve(str(rc.SERVER), argv, env)
 
 
+def require_experimental(m: dict) -> None:
+    """A rejected candidate (M9: KEEP MLX) never starts or downloads again; its manifest stays as the study's record."""
+    if m.get("status") != "experimental":
+        raise CandidateError(f"candidate {m['id']} is {m.get('status')}: {m.get('decision', 'not an active experiment')}")
+
+
 def start() -> dict:
     from dsq4 import runtime_control as rc
 
+    require_experimental(manifest())
     if rc.owned():
         raise CandidateError("a Q4 model is already running; stop it first (`dsq4 runtime --model qwen4 stop`)")
     m = manifest()

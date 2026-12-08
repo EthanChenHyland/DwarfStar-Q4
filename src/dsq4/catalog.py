@@ -188,6 +188,8 @@ def models() -> dict[str, dict]:
 # Edit tools Q4's Oh My Pi copy (18.4.5) supports, as `edit.mode` / PI_EDIT_VARIANT names them ("sloppy" is excluded:
 # it accepts approximate matches).
 AGENT_EDIT_MODES = ("hashline", "replace", "patch", "apply_patch")
+# OMP's per-turn history rewrites (profiles.HISTORY_POLICIES): stable keeps earlier tool results byte-stable (M10).
+AGENT_HISTORY_POLICIES = ("default", "stable")
 
 
 def agent_output_problem(model: dict) -> str | None:
@@ -205,6 +207,8 @@ def agent_output_problem(model: dict) -> str | None:
         return "agent.output.thinking_token_budget must leave at least 4,096 tokens of the agent's limit after it"
     if agent.get("edit_mode") not in AGENT_EDIT_MODES or not str(agent.get("edit_mode_why", "")).strip():
         return f"agent.edit_mode must be one of {', '.join(AGENT_EDIT_MODES)}, with edit_mode_why"
+    if agent.get("history_policy") not in AGENT_HISTORY_POLICIES or not str(agent.get("history_policy_why", "")).strip():
+        return f"agent.history_policy must be one of {', '.join(AGENT_HISTORY_POLICIES)}, with history_policy_why"
     if guard.get("enabled") is not True:
         return "the repetition guard must be enabled"
     if not (8 <= guard.get("shingle_words", 0) <= 32 and 1000 <= guard.get("window_words", 0) <= 8000

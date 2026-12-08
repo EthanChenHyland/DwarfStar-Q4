@@ -12,9 +12,22 @@ from permissions import decision
 from dsq4.approval_policy import mode, record
 
 
+DENIED = {
+    "git_push": "Denied: git push is not available to DwarfStar Q4 agent sessions (M10 policy). Commit locally; the operator "
+                "pushes from their own terminal.",
+    "git_policy_tampering": "Denied: DwarfStar Q4's git settings (no push, no SSH, no askpass, no global config) cannot be "
+                            "overridden by the agent (M10 policy).",
+}
+APPROVAL = "Approval required: request an explicit operator action for global/system/credential changes. The sandbox does not self-escalate."
+
+
 def restricted(command):
     # User confirmation does not weaken hard OS/global/credential boundaries.
     return decision(command, os.environ["DSQ4_WORKSPACE"])["sandbox_blocked"]
+
+
+def refusal(command):
+    return DENIED.get(decision(command, os.environ["DSQ4_WORKSPACE"])["category"], APPROVAL)
 
 
 def main():
@@ -40,7 +53,7 @@ def main():
         "tier": "2" if re.search(r"\b(?:npm|npx|pnpm|bunx?|pip|uv|curl|wget|git\s+clone)\b", command) else "1",
     }
     code = 126
-    out = "Approval required: request an explicit operator action for global/system/credential changes. The sandbox does not self-escalate."
+    out = refusal(command)
     if not restricted(command):
         child = subprocess.Popen(
             ["/bin/zsh", "-f", "-c", command],

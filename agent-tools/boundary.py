@@ -111,6 +111,10 @@ def tooling_policy(workspace, read_extra=()):
     return rules
 
 
+GIT_PUSH_HELPER = "dsq4-push-denied"
+GIT_PUSH_DENIAL = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": f"url.{GIT_PUSH_HELPER}://.pushInsteadOf", "GIT_CONFIG_VALUE_0": ""}
+
+
 def environment(workspace, temp):
     """No inherited account tokens, proxy credentials, personal npmrc or shell rc."""
     bundled_pnpm = Path.home() / ".cache/codex-runtimes/codex-primary-runtime/dependencies/bin/fallback"
@@ -141,12 +145,16 @@ def environment(workspace, temp):
         "GIT_TERMINAL_PROMPT": "0",
         "GIT_SSH_COMMAND": "/usr/bin/false",
         "GIT_ASKPASS": "/usr/bin/false",
+        # M10: every push URL (an empty prefix matches all) is rewritten to a remote helper that does not exist, so a
+        # push fails before any remote is contacted, whatever the remote, upstream or credentials. Fetch and clone are
+        # unaffected. permissions.git_push denies the command itself first.
+        **GIT_PUSH_DENIAL,
         "MAC_CHROMIUM_TMPDIR": str(temp),
     }
     if mode() == "full_auto":
         # These are DwarfStar Q4-imposed Safe Auto blocks, not OS authorization.
         # Full Auto must not silently substitute a failing SSH/askpass command.
-        for key in ("GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL", "GIT_TERMINAL_PROMPT", "GIT_SSH_COMMAND", "GIT_ASKPASS"):
+        for key in ("GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL", "GIT_TERMINAL_PROMPT", "GIT_SSH_COMMAND", "GIT_ASKPASS", *GIT_PUSH_DENIAL):
             result.pop(key, None)
     return result
 

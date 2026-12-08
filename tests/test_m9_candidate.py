@@ -78,10 +78,30 @@ class CatalogTests(unittest.TestCase):
         model = json.loads((CODE / "config/models/qwen4.json").read_text())
         self.assertEqual(model["assets"]["target"]["repository"], "mlx-community/Qwen4-35B-A3B-4bit")
 
-    def test_experimental_status_and_same_agent_profile(self):
-        self.assertEqual(MANIFEST["status"], "experimental")
+    def test_rejected_after_m9_and_same_agent_profile(self):
+        self.assertEqual(MANIFEST["status"], "rejected")
+        self.assertIn("KEEP MLX", MANIFEST["decision"])
         self.assertEqual(MANIFEST["agent_profile"], "qwen4-low")
         self.assertEqual(MANIFEST["base_model"], "qwen4")
+
+
+class RejectedTests(unittest.TestCase):
+    """M10: the rejected candidate's assets are deleted; nothing may start or download it, and nothing needs them."""
+
+    def test_rejected_candidate_never_starts_or_downloads(self):
+        with self.assertRaises(candidate.CandidateError):
+            candidate.require_experimental(MANIFEST)
+        with self.assertRaises(candidate.CandidateError):
+            candidate.acquire_all(True)
+        candidate.require_experimental({**MANIFEST, "status": "experimental"})
+
+    def test_no_active_configuration_refers_to_the_candidate(self):
+        texts = [p.read_text() for p in [*(CODE / "config/models").glob("*.json"), CODE / "config/profiles.json",
+                                         CODE / "config/runtimes.json", CODE / "config/runtime-policy.json"]]
+        texts += [p.read_text() for p in (CODE / "src/dsq4").rglob("*.py")]
+        for text in texts:
+            self.assertNotIn("gsq-rco", text.lower())
+            self.assertNotIn("Experiments/", text)
 
 
 class ArgvTests(unittest.TestCase):

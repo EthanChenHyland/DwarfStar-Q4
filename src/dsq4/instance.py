@@ -246,6 +246,7 @@ def agent_profiles(model_id: str) -> dict:
                 "state_namespace": row["state_namespace"],
                 "output_guard": {k: v for k, v in agent["repetition_guard"].items() if k != "why"},
                 "edit_mode": agent["edit_mode"],
+                "history_policy": agent["history_policy"],
             }
             for row in rows
         },
