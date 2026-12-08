@@ -1,6 +1,9 @@
 """M8: aggregate shootout runs (OUT_DIR/<task>-<harness>-<label>/summary.json + run.json) into one comparison.
 
-    python3 -B scripts/validate/harness/aggregate.py OUT_DIR > comparison.json
+    python3 -B scripts/validate/harness/aggregate.py OUT_DIR [--by-label] > comparison.json
+
+--by-label (M9) groups runs by harness and label without its repetition number (omp:mlx, omp:iq) instead of harness.
+Check keys named info_* are observations, never correctness.
 
 Failed tool calls are normalised across harnesses before they are counted. Oh My Pi marks a shell command with a
 non-zero exit as failed; OpenCode marks it completed and puts the exit code in the result. Each call becomes one of:
@@ -92,8 +95,9 @@ def run_outcomes(out: Path):
         rows.append({"task": s["task"], "harness": s["harness"], "label": s["label"], "exception": s["exception"],
                      "wall_s": s["wall_s"], "tests_ok": s["tests_after"]["returncode"] == 0,
                      "original_tests_ok": s["original_tests"]["returncode"] == 0,
-                     "hidden_ok": bool(checks) and all(v is True for v in checks.values()) if checks else None,
-                     "hidden_failed": sorted(k for k, v in checks.items() if v is not True),
+                     "hidden_ok": all(v is True for k, v in checks.items() if not k.startswith("info_")) if checks else None,
+                     "hidden_failed": sorted(k for k, v in checks.items() if v is not True and not k.startswith("info_")),
+                     "hidden_info": {k: v for k, v in checks.items() if k.startswith("info_")},
                      "outside_task": s["outside_task"], "compile_errors": s["diff"]["compile_errors"],
                      "changed": s["diff"]["changed"], "new_files": s["diff"]["new_files"],
                      "acceptance": s["acceptance"], "resources": s["resources"], "agent_exit": s["agent_exit"],
@@ -106,12 +110,21 @@ def median(values):
     return round(statistics.median(values), 2) if values else None
 
 
-def compare(out: Path):
+def by_harness(row):
+    return row["harness"]
+
+
+def by_label(row):
+    """M9: the harness and the label without its repetition number (omp:mlx for omp/mlx2), so targets group apart."""
+    return f"{row['harness']}:{row['label'].rstrip('0123456789')}"
+
+
+def compare(out: Path, group=by_harness):
     turns, runs = run_rows(out), run_outcomes(out)
     table = {}
-    for harness in ("omp", "opencode"):
-        mine = [r for r in turns if r["harness"] == harness]
-        outcomes = [r for r in runs if r["harness"] == harness]
+    for harness in sorted({group(r) for r in runs}):
+        mine = [r for r in turns if group(r) == harness]
+        outcomes = [r for r in runs if group(r) == harness]
         total = lambda key: sum(r[key] for r in mine)  # noqa: E731
         table[harness] = {
             "runs": len(outcomes), "turns": len(mine),
@@ -134,4 +147,4 @@ def compare(out: Path):
 
 
 if __name__ == "__main__":
-    print(json.dumps(compare(Path(sys.argv[1])), indent=1))
+    print(json.dumps(compare(Path(sys.argv[1]), by_label if "--by-label" in sys.argv else by_harness), indent=1))

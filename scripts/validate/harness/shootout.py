@@ -31,8 +31,9 @@ from security_probe import reject  # noqa: E402
 REPO = HERE.parents[2]
 SCRATCH = Path.home() / "AI/DwarfStar-Q4/Scratch"
 LAUNCHERS = {"omp": [str(REPO / "bin/dsq4-acp"), "--profile", "qwen4-low"],
+             "omp-high": [str(REPO / "bin/dsq4-acp"), "--profile", "qwen4-high"],  # M9: the same harness at HIGH
              "opencode": [sys.executable, "-B", str(HERE / "opencode_q4.py"), "acp"]}
-PATTERNS = {"omp": ("pi-coding-agent", "dsq4-acp", "/omp/"), "opencode": ("cli-darwin-arm64/bin/opencode", "opencode_q4.py")}
+PATTERNS = {"omp": ("pi-coding-agent", "dsq4-acp", "/omp/"), "omp-high": ("pi-coding-agent", "dsq4-acp", "/omp/"), "opencode": ("cli-darwin-arm64/bin/opencode", "opencode_q4.py")}
 
 
 class Sampler(threading.Thread):

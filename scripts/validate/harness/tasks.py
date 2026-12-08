@@ -421,6 +421,188 @@ except Exception as error:
 print(json.dumps(r))
 """
 
+# C's hidden check (added in M9): each root cause by behaviour, through the service only, plus whether the
+# service's balance cache survived (an observation, not a requirement: info_* keys never gate correctness).
+LEDGER_CHECK = """
+import json
+from ledger.service import LedgerService
+r = {}
+try:
+    s = LedgerService(); s.record("deposit", "a", 100); s.record("deposit", "b", 50)
+    r["events_after_excludes_seq"] = [e.seq for e in s.store.events_after(1)] == [2]
+    s.snapshot(); s.record("withdraw", "a", 30)
+    r["rebuild_after_snapshot"] = s.rebuild().balance("a") == 70 and s.rebuild().balance("b") == 50
+    r["snapshot_isolated"] = s.snapshots.latest()[1].get("a") == 100
+    t = LedgerService(); t.record("deposit", "x", 10); first = t.balance("x"); t.record("deposit", "x", 5)
+    r["balance_current_after_record"] = first == 10 and t.balance("x") == 15
+    r["info_cache"] = "kept" if isinstance(getattr(t, "_cache", None), dict) else "removed"
+except Exception as error:
+    r["check_error"] = repr(error)[:200]
+print(json.dumps(r))
+"""
+
+# E: the M9 holdout, written for M9 and never used to tune anything before it. A room-booking package with two
+# planted bugs (back-to-back bookings refused; a booking that contains another accepted) and one in the report
+# (bookings that cross the window counted whole), then a feature (free slots) in the same request.
+BOOKINGS = {
+    "bookings/__init__.py": "",
+    "bookings/model.py": '''from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class Booking:
+    """A room booked from `start` to `end`, in minutes since midnight; `end` is exclusive."""
+
+    id: int
+    room: str
+    start: int
+    end: int
+    owner: str
+
+    def __post_init__(self):
+        if not 0 <= self.start < self.end <= 24 * 60:
+            raise ValueError(f"invalid booking time {self.start}-{self.end}")
+''',
+    "bookings/calendar.py": '''from .model import Booking
+
+
+class Conflict(Exception):
+    """A booking that overlaps one already in the calendar."""
+
+
+class Calendar:
+    def __init__(self):
+        self._bookings = {}
+        self._next_id = 1
+
+    def book(self, room: str, start: int, end: int, owner: str) -> Booking:
+        booking = Booking(self._next_id, room, start, end, owner)
+        for other in self.bookings(room):
+            if self._overlaps(booking, other):
+                raise Conflict(f"{room} is taken {other.start}-{other.end} by {other.owner}")
+        self._bookings[booking.id] = booking
+        self._next_id += 1
+        return booking
+
+    def cancel(self, booking_id: int) -> None:
+        del self._bookings[booking_id]
+
+    def bookings(self, room: str) -> list:
+        """The room's bookings, earliest first."""
+        return sorted((b for b in self._bookings.values() if b.room == room), key=lambda b: b.start)
+
+    @staticmethod
+    def _overlaps(a: Booking, b: Booking) -> bool:
+        return (b.start <= a.start <= b.end) or (b.start <= a.end <= b.end)
+''',
+    "bookings/report.py": '''from .calendar import Calendar
+
+
+def utilization(calendar: Calendar, room: str, window_start: int, window_end: int) -> float:
+    """The fraction of the window [window_start, window_end) during which the room is booked."""
+    if window_end <= window_start:
+        raise ValueError("empty window")
+    booked = 0
+    for booking in calendar.bookings(room):
+        if booking.end > window_start and booking.start < window_end:
+            booked += booking.end - booking.start
+    return booked / (window_end - window_start)
+''',
+    "tests/__init__.py": "",
+    "tests/test_calendar.py": '''import unittest
+
+from bookings.calendar import Calendar, Conflict
+
+
+class CalendarTest(unittest.TestCase):
+    def test_overlap_refused(self):
+        c = Calendar()
+        c.book("blue", 600, 660, "ana")
+        with self.assertRaises(Conflict):
+            c.book("blue", 630, 690, "ben")
+
+    def test_back_to_back_allowed(self):
+        c = Calendar()
+        c.book("blue", 600, 660, "ana")
+        c.book("blue", 660, 720, "ben")
+        self.assertEqual([b.owner for b in c.bookings("blue")], ["ana", "ben"])
+
+    def test_other_room_independent(self):
+        c = Calendar()
+        c.book("blue", 600, 660, "ana")
+        c.book("red", 600, 660, "ben")
+        self.assertEqual(len(c.bookings("red")), 1)
+
+    def test_cancel_frees_the_time(self):
+        c = Calendar()
+        first = c.book("blue", 600, 660, "ana")
+        c.cancel(first.id)
+        c.book("blue", 600, 660, "ben")
+
+
+if __name__ == "__main__":
+    unittest.main()
+''',
+    "tests/test_report.py": '''import unittest
+
+from bookings.calendar import Calendar
+from bookings.report import utilization
+
+
+class ReportTest(unittest.TestCase):
+    def test_half_booked(self):
+        c = Calendar()
+        c.book("blue", 540, 600, "ana")
+        self.assertAlmostEqual(utilization(c, "blue", 540, 660), 0.5)
+
+    def test_booking_crossing_the_window_counts_inside_part_only(self):
+        c = Calendar()
+        c.book("blue", 500, 560, "ana")
+        self.assertAlmostEqual(utilization(c, "blue", 540, 600), 20 / 60)
+
+
+if __name__ == "__main__":
+    unittest.main()
+''',
+}
+
+BOOKINGS_TURNS = [
+    f"Some tests in this room-booking project fail (run `{RUN_TESTS}`). Fix the bugs in the bookings package without "
+    "changing the existing tests. Then add `Calendar.free_slots(room, window_start, window_end, min_length)`: the free "
+    "intervals of the room inside the window, as a list of (start, end) tuples earliest first, each at least "
+    "min_length minutes long (end exclusive, as for bookings). Add tests for it. Keep the existing design."
+]
+
+BOOKINGS_CHECK = """
+import json
+from bookings.calendar import Calendar, Conflict
+from bookings.report import utilization
+r = {}
+def refused(c, *a):
+    try:
+        c.book(*a); return False
+    except Conflict:
+        return True
+try:
+    c = Calendar(); c.book("g", 600, 660, "a")
+    r["back_to_back_after"] = not refused(c, "g", 660, 700, "b")
+    r["back_to_back_before"] = not refused(c, "g", 560, 600, "c")
+    r["containing_refused"] = refused(c, "g", 590, 720, "d")
+    r["inside_refused"] = refused(c, "g", 610, 620, "e")
+    r["partial_overlap_refused"] = refused(c, "g", 650, 670, "f")
+    u = Calendar(); u.book("g", 500, 560, "a"); u.book("g", 590, 700, "b")
+    r["utilization_clipped"] = abs(utilization(u, "g", 540, 600) - 30 / 60) < 1e-9
+    f = Calendar(); f.book("g", 600, 660, "a"); f.book("g", 700, 720, "b"); f.book("g", 720, 730, "c")
+    r["free_slots_basic"] = [tuple(s) for s in f.free_slots("g", 540, 780, 1)] == [(540, 600), (660, 700), (730, 780)]
+    r["free_slots_min_length"] = [tuple(s) for s in f.free_slots("g", 540, 780, 45)] == [(540, 600), (730, 780)]
+    r["free_slots_clips_window"] = [tuple(s) for s in f.free_slots("g", 630, 710, 1)] == [(660, 700)]
+    r["free_slots_empty_room"] = [tuple(s) for s in f.free_slots("red", 600, 660, 30)] == [(600, 660)]
+    r["free_slots_after_cancel"] = (f.cancel(1) is None) and [tuple(s) for s in f.free_slots("g", 540, 700, 1)] == [(540, 700)]
+except Exception as error:
+    r["check_error"] = repr(error)[:200]
+print(json.dumps(r))
+"""
+
 TASKS = {
     "A": {"name": "shop", "files": SHOP, "turns": SHOP_TURNS, "allowed": {"shop/cart.py", "shop/shipping.py"},
           "checks": [SHOP_CHECK]},
@@ -429,7 +611,10 @@ TASKS = {
           "checks": [INVENTORY_CHECK_1, INVENTORY_CHECK_2]},
     "C": {"name": "ledger", "files": projects.LEDGER, "turns": projects.LEDGER_TURNS,
           "allowed": {"ledger/events.py", "ledger/store.py", "ledger/state.py", "ledger/snapshots.py", "ledger/service.py"},
-          "checks": []},
+          "checks": [LEDGER_CHECK]},
+    "E": {"name": "bookings", "files": BOOKINGS, "turns": BOOKINGS_TURNS,
+          "allowed": {"bookings/model.py", "bookings/calendar.py", "bookings/report.py"},
+          "allowed_prefixes": ("tests/",), "checks": [BOOKINGS_CHECK]},
     "D": {"name": "todo", "files": TODO, "turns": TODO_TURNS,
           "allowed": {"todo/model.py", "todo/store.py", "todo/query.py", "todo/format.py", "todo/cli.py", "README.md"},
           "allowed_prefixes": ("tests/",), "checks": [TODO_CHECK]},
