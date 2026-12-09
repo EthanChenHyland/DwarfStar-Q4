@@ -15,8 +15,8 @@ from dsq4.approval_policy import mode, record
 DENIED = {
     "git_push": "Denied: git push is not available to DwarfStar Q4 agent sessions (M10 policy). Commit locally; the operator "
                 "pushes from their own terminal.",
-    "git_policy_tampering": "Denied: DwarfStar Q4's git settings (no push, no SSH, no askpass, no global config) cannot be "
-                            "overridden by the agent (M10 policy).",
+    "git_policy_tampering": "Denied: DwarfStar Q4's git settings (no push; outside Full Auto also no SSH, no askpass, no "
+                            "global config) cannot be overridden by the agent (M10 policy).",
 }
 APPROVAL = "Approval required: request an explicit operator action for global/system/credential changes. The sandbox does not self-escalate."
 
@@ -58,7 +58,9 @@ def main():
         child = subprocess.Popen(
             ["/bin/zsh", "-f", "-c", command],
             cwd=workspace,
-            env=os.environ.copy(),
+            # M12: zsh writes here-document temp files under TMPPREFIX (default /tmp/zsh), which the sandbox denies;
+            # keep them in the agent's own temp folder (TMPDIR, inside the workspace) so `python3 - <<'PY'` works.
+            env={**os.environ, "TMPPREFIX": os.path.join(os.environ.get("TMPDIR") or str(workspace), "zsh")},
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,

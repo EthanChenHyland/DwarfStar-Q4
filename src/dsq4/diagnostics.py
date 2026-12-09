@@ -262,8 +262,9 @@ def _installation() -> list[dict]:
 
 
 def git_push_policy() -> list[str]:
-    """M10: problems with the agent's git-push denial: the command policy must refuse a push outright and Q4's git
-    settings must rewrite every push URL to a helper that does not exist. Empty when both hold."""
+    """M10/M12: problems with the agent's git-push denial: in every approval mode (Workspace Auto, Ask, Full Auto) the
+    command policy must refuse a push outright and Q4's git settings must rewrite every push URL to a helper that does
+    not exist, while ordinary git stays allowed. Empty when all hold."""
     import importlib.util
 
     from dsq4.paths import CODE
@@ -272,17 +273,22 @@ def git_push_policy() -> list[str]:
     try:
         tools = CODE / "agent-tools"
         sys.path.insert(0, str(tools))
-        spec = importlib.util.spec_from_file_location("dsq4_agent_permissions", tools / "permissions.py")
-        permissions = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(permissions)
-        verdict = permissions.decision("git push origin main", str(tools), "safe_auto")
-        if not (verdict["category"] == "git_push" and verdict["sandbox_blocked"]):
-            problems.append("the command policy does not refuse git push")
-        if permissions.decision("git status", str(tools), "safe_auto")["sandbox_blocked"]:
-            problems.append("the command policy refuses ordinary git")
-        source = (tools / "boundary.py").read_text()
-        if "pushInsteadOf" not in source or "GIT_PUSH_DENIAL" not in source:
-            problems.append("Q4's git settings no longer rewrite push URLs")
+        modules = {}
+        for name in ("permissions", "boundary"):
+            spec = importlib.util.spec_from_file_location("dsq4_agent_" + name, tools / (name + ".py"))
+            modules[name] = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(modules[name])
+        permissions, boundary = modules["permissions"], modules["boundary"]
+        for selected in ("safe_auto", "ask", "full_auto"):
+            verdict = permissions.decision("git push origin main", str(tools), selected)
+            if not (verdict["category"] == "git_push" and verdict["sandbox_blocked"]):
+                problems.append(f"the command policy does not refuse git push in {selected}")
+            if permissions.decision("git status", str(tools), selected)["sandbox_blocked"]:
+                problems.append(f"the command policy refuses ordinary git in {selected}")
+            boundary.mode = lambda value=None, selected=selected: selected
+            env = boundary.environment(tools, tools)
+            if any(env.get(key) != value for key, value in boundary.GIT_PUSH_DENIAL.items()) or "pushInsteadOf" not in env.get("GIT_CONFIG_KEY_0", ""):
+                problems.append(f"Q4's git settings do not rewrite push URLs in {selected}")
     except Exception as error:  # noqa: BLE001 - a doctor row reports, never raises
         problems.append(f"cannot load the agent's command policy ({type(error).__name__})")
     return problems
@@ -291,9 +297,9 @@ def git_push_policy() -> list[str]:
 def _agent_policy() -> list[dict]:
     problems = git_push_policy()
     return [_check("Integrations", "Agent git push", "error" if problems else "ok",
-                   "; ".join(problems) if problems else "denied in Workspace Auto and Ask: the command is refused and every push URL "
-                   "is rewritten to a helper that does not exist; local git unaffected",
-                   "Restore agent-tools/permissions.py and boundary.py (docs/M10-HARDENING.md).")]
+                   "; ".join(problems) if problems else "denied in Workspace Auto, Ask and Full Auto: the command is refused and "
+                   "every push URL is rewritten to a helper that does not exist; local git unaffected",
+                   "Restore agent-tools/permissions.py and boundary.py (docs/M10-HARDENING.md, docs/M12-CORRECTNESS.md).")]
 
 
 def _integrations() -> list[dict]:

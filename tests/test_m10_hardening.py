@@ -65,7 +65,7 @@ class GitPushTests(unittest.TestCase):
             self.assertIn("git push is not available", shell.refusal("git push"))
             self.assertFalse(shell.restricted("git status"))
 
-    def test_git_rewrites_every_push_url_in_safe_modes_only(self):
+    def test_git_rewrites_every_push_url_in_every_mode(self):
         self.assertEqual(boundary.GIT_PUSH_DENIAL["GIT_CONFIG_VALUE_0"], "")  # an empty prefix matches every URL
         self.assertTrue(boundary.GIT_PUSH_DENIAL["GIT_CONFIG_KEY_0"].endswith(".pushInsteadOf"))
         with mock.patch.object(boundary, "mode", return_value="safe_auto"):
@@ -75,7 +75,10 @@ class GitPushTests(unittest.TestCase):
         self.assertEqual(env["GIT_SSH_COMMAND"], "/usr/bin/false")
         with mock.patch.object(boundary, "mode", return_value="full_auto"):
             env = boundary.environment(Path(WORKSPACE), Path(WORKSPACE) / "tmp")
-        self.assertFalse(set(boundary.GIT_PUSH_DENIAL) & set(env))  # Full Auto is the operator's own, outside any sandbox
+        # M12: Full Auto keeps the operator's SSH and git configuration but not git push.
+        for key, value in boundary.GIT_PUSH_DENIAL.items():
+            self.assertEqual(env[key], value)
+        self.assertNotIn("GIT_SSH_COMMAND", env)
 
     def test_doctor_row_holds(self):
         self.assertEqual(diagnostics.git_push_policy(), [])

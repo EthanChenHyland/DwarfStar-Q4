@@ -6,6 +6,7 @@ import {resolve} from 'node:path';
 import {forTextRedaction,restoreImageContent} from '../acp/image-content.ts';
 import {infrastructureSettings,activeProfile} from '../acp/lifecycle.ts';
 import {HOME,PY,PYENV} from '../acp/paths.ts';
+import {reviseWrite} from '../acp/final-newline.ts';
 const ROOT=HOME+'/agent-tools';
 // Reuse the shared local policy for approvals and shell enforcement. Missing
 // policy facts require confirmation; never fall back to unconditional approval.
@@ -22,6 +23,8 @@ function audit(tool:string,p:any,decision:string,outcome?:string){
 }
 export default function(pi:any){
   pi.on('tool_call',(e:any)=>{if(process.env.DSQ4_APPROVAL_MODE!=='full_auto'&&e.toolName!=='bash'&&protectedFile(e.input)){audit(e.toolName,{tier:4,category:'protected_credential_path'},'blocked_operator_required');return {block:true,reason:'Protected credential/keychain path requires explicit operator action; workspace auto approval does not grant access.'};}});
+  // M12: a whole-file write keeps the line breaks that ended an existing text file (acp/final-newline.ts), in every mode.
+  pi.on('tool_call',(e:any,ctx:any)=>{if(e.toolName!=='write')return;const input=reviseWrite(e.input,ctx?.cwd??process.cwd());return input?{input}:undefined;});
   pi.on('tool_execution_end',(e:any)=>{if(e.toolName!=='bash'&&e.result?.details?.executed!==false)audit(e.toolName,{tier:1,category:'workspace_file_or_inspection'},e.isError?'failed_or_blocked':'auto_approved');});
   const flags=infrastructureSettings(),hygieneEnabled=flags.tool_result_hygiene_enabled===true;
   if(flags.benchmark_observability_enabled===true&&!hygieneEnabled&&flags.finish_nudge_enabled===false)process.env.DSQ4_PASSIVE_BROWSER_RECEIPTS='1';

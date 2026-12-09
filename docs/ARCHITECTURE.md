@@ -4,7 +4,7 @@ DwarfStar Q4 is a one-model local coding-agent workstation for **Qwen4-35B-A3B**
 64 GiB). It reuses DwarfStar 1.1.1's generic infrastructure ([PROVENANCE.md](PROVENANCE.md)) and shares the Mac with a
 production DwarfStar installation it must never disturb.
 
-**State: milestone M11 complete ([M11-BURST-FEASIBILITY.md](M11-BURST-FEASIBILITY.md), [M10-HARDENING.md](M10-HARDENING.md), [M9-QUANT-STUDY.md](M9-QUANT-STUDY.md), [M8-HARNESS-SHOOTOUT.md](M8-HARNESS-SHOOTOUT.md), [M7-RELIABILITY.md](M7-RELIABILITY.md), [M6-PERFORMANCE.md](M6-PERFORMANCE.md), [M5-REASONING.md](M5-REASONING.md), [M3-AGENT.md](M3-AGENT.md), [M3.5-ZED.md](M3.5-ZED.md), [M4-VISION.md](M4-VISION.md)).**
+**State: milestone M12 complete ([M12-CORRECTNESS.md](M12-CORRECTNESS.md), [M11-BURST-FEASIBILITY.md](M11-BURST-FEASIBILITY.md), [M10-HARDENING.md](M10-HARDENING.md), [M9-QUANT-STUDY.md](M9-QUANT-STUDY.md), [M8-HARNESS-SHOOTOUT.md](M8-HARNESS-SHOOTOUT.md), [M7-RELIABILITY.md](M7-RELIABILITY.md), [M6-PERFORMANCE.md](M6-PERFORMANCE.md), [M5-REASONING.md](M5-REASONING.md), [M3-AGENT.md](M3-AGENT.md), [M3.5-ZED.md](M3.5-ZED.md), [M4-VISION.md](M4-VISION.md)).**
 
 * The MLX 4-bit model, its draft and the packaged Splash runtime are installed and verified
   ([M2-BRINGUP.md](M2-BRINGUP.md)).
@@ -141,5 +141,5 @@ Done: M0 isolation → M1 format and runtime study (MLX 4-bit, packaged Splash, 
 M3 tokenizer, tool and agent fidelity → M3.5 app rebuild and Zed entry → M4 vision (still images; ahead of the Phase 0
 order, which had vision last) → M5 reasoning profiles → M6 performance
 and memory characterization (measurement only) → M7 reliability (output ceiling, repetition guard, edit tool, cache
-lifecycle) → M8 harness shootout (Oh My Pi kept; OpenCode 2.4.5 an experimental alternate, not wired in) → M9 quantization study (MLX 4-bit kept; GSQ-RCO IQ3_XXS runs on stock Splash but saves only about 3 GiB and decodes slower) → M10 hardening (git push denied; OMP history kept append-only for prefix reuse; IQ3 assets deleted; network and state location unchanged) → M11 Burst Speculative Editing feasibility (class C engine work; not worth it for Q4's output; no prototype). Not started: tuning, endpoint, telemetry, speculative
+lifecycle) → M8 harness shootout (Oh My Pi kept; OpenCode 2.4.5 an experimental alternate, not wired in) → M9 quantization study (MLX 4-bit kept; GSQ-RCO IQ3_XXS runs on stock Splash but saves only about 3 GiB and decodes slower) → M10 hardening (git push denied; OMP history kept append-only for prefix reuse; IQ3 assets deleted; network and state location unchanged) → M11 Burst Speculative Editing feasibility (class C engine work; not worth it for Q4's output; no prototype) → M12 agent correctness (here-document `//` no longer refused, final newline kept on whole-file writes, git push denied in every approval mode). Not started: tuning, endpoint, telemetry, speculative
 decoding tuning (RadixArk DFlash2, Qwen4 MTP), long context. See [PHASE0-AUDIT.md](PHASE0-AUDIT.md).

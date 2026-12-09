@@ -153,8 +153,9 @@ def environment(workspace, temp):
     }
     if mode() == "full_auto":
         # These are DwarfStar Q4-imposed Safe Auto blocks, not OS authorization.
-        # Full Auto must not silently substitute a failing SSH/askpass command.
-        for key in ("GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL", "GIT_TERMINAL_PROMPT", "GIT_SSH_COMMAND", "GIT_ASKPASS", *GIT_PUSH_DENIAL):
+        # Full Auto must not silently substitute a failing SSH/askpass command. The push rewrite stays (M12): git push
+        # is denied to agent sessions in every mode.
+        for key in ("GIT_CONFIG_NOSYSTEM", "GIT_CONFIG_GLOBAL", "GIT_TERMINAL_PROMPT", "GIT_SSH_COMMAND", "GIT_ASKPASS"):
             result.pop(key, None)
     return result
 
