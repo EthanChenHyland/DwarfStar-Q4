@@ -53,7 +53,7 @@ runs Splash's global installer.
 | [M9 quantization study](docs/M9-QUANT-STUDY.md) | MLX 4-bit vs GSQ-RCO IQ3_XXS on Q4's Splash: compatibility, memory, speed, prefill, reuse, agents, vision |
 | [M10 hardening](docs/M10-HARDENING.md) | git-push denial, OMP history rewrites traced and turned off, IQ3 cleanup, network and state-location decisions |
 | [M11 Burst feasibility](docs/M11-BURST-FEASIBILITY.md) | DankAttn's Burst from source, Splash primitive audit, Q4's copied-span corpus, replace vs whole-file economics |
-| [M12 correctness](docs/M12-CORRECTNESS.md) | `//` path false positive and here-documents, final-newline preservation on whole-file writes, git push denied in Full Auto and Ask |
+| [M12 correctness](docs/M12-CORRECTNESS.md) | `//` path false positive and here-documents, final-newline preservation on whole-file writes, git push denied in Full Auto and Ask; M12.5 storage reference model (canonical assets referenced, never offered for cleanup) |
 | [M5 reasoning](docs/M5-REASONING.md) | The four reasoning profiles, their comparison, the default, Workstation and Zed |
 | [M4 vision](docs/M4-VISION.md) | Splash's vision path, image tests, memory, Workstation, agent and Zed image input |
 | [M3.5 Zed](docs/M3.5-ZED.md) | App rebuild, the real Zed entry, coexistence with production's entries, the Zed smoke test |

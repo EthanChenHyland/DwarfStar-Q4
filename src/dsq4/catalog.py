@@ -37,6 +37,8 @@ REQUIRED_ASSET_ROLES = ("target", "draft")
 OPTIONAL_ASSET_ROLES = ()
 ASSET_ROLES = REQUIRED_ASSET_ROLES + OPTIONAL_ASSET_ROLES
 INSTALL_STATES = ("not_installed", "installed")
+# Written last by acquisition into a directory asset; a directory without it is incomplete.
+COMPLETE = "DSQ4-COMPLETE.json"
 
 
 class CatalogError(ValueError):
@@ -315,6 +317,34 @@ def asset_paths(model_id: str) -> dict[str, Path]:
     return {role: asset_path(model_id, role) for role in ASSET_ROLES if role in model(model_id)["assets"]}
 
 
+def acquisition_lock(target: Path) -> Path:
+    """The lock acquisition holds beside ``target`` (a model directory or a runtime) while it fills it."""
+    return target.parent / f".{target.name}.acquire.lock"
+
+
+def pinned_assets() -> list[dict]:
+    """Everything the catalog pins on disk, as paths relative to the assets root: every model asset and every runtime.
+
+    Each row: ``what`` (``"<model> <role>"`` or ``"runtime <id>"``), ``kind`` (model or runtime), ``path``, ``members``
+    (a file asset's own file; a directory asset's pinned files and its completion marker; nothing for a runtime, which
+    is held whole) and ``lock`` (acquisition's lock for a directory or runtime). It reads the same entries acquisition,
+    verification, preflight and launch read; dsq4.storage builds its referenced set from it and nothing else.
+    """
+    rows = []
+    for model_id, entry in load()["models"].items():
+        for role, asset in entry["assets"].items():
+            path = Path(asset["path"])
+            if asset.get("kind") == "directory":
+                members = [path / spec["name"] for spec in asset.get("files", [])] + [path / COMPLETE]
+                rows.append({"what": f"{model_id} {role}", "kind": "model", "path": path, "members": members, "lock": acquisition_lock(path)})
+            else:
+                rows.append({"what": f"{model_id} {role}", "kind": "model", "path": path, "members": [path], "lock": None})
+    for runtime_id, pin in load()["runtimes"]["runtimes"].items():
+        path = Path(pin["directory"])
+        rows.append({"what": f"runtime {runtime_id}", "kind": "runtime", "path": path, "members": [], "lock": acquisition_lock(path)})
+    return rows
+
+
 def disk_bytes(model_id: str) -> int:
     return sum(asset.get("bytes") or 0 for asset in model(model_id)["assets"].values())
 
@@ -322,7 +352,7 @@ def disk_bytes(model_id: str) -> int:
 def install_state(model_id: str) -> dict:
     """Whether the model and its runtime are installed, from the files themselves (the catalog's install_state is the
     plan). Missing is the expected M0 state, reported as such, never as an error of production DwarfStar."""
-    present = {role: (path / "DSQ4-COMPLETE.json").is_file() if model(model_id)["assets"][role].get("kind") == "directory" else path.is_file()
+    present = {role: (path / COMPLETE).is_file() if model(model_id)["assets"][role].get("kind") == "directory" else path.is_file()
                for role, path in asset_paths(model_id).items()}
     pin = runtime_pin(model_id)
     runtime_dir = ASSETS / pin["directory"]

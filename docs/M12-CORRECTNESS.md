@@ -13,7 +13,7 @@ Evidence (not in Git): `~/AI/DwarfStar-Q4/Manifests/evidence/m12/`.
 
 Q4 `8241fc1`, clean; the Q4 app rebuilt and installed as 0.1.0 (`8241fc1`) with `dsq4 setup --rebuild-app` (previous
 bundle kept in the app-rollback cache). Doctor 41 ready, 1 deferred. Production identical to the post-M5 baseline
-(HEAD `7645db7`). Oh My Pi 18.4.5, CLI `84a0ffcb…5bf2`, 0 changed files. Splash engine and metallibs identical to M11.
+(HEAD `7645db7`; all 7 production `DwarfStar ` Zed entries unchanged, beside Q4's 4 `Q4 · ` entries). Oh My Pi 18.4.5, CLI `84a0ffcb…5bf2`, 0 changed files. Splash engine and metallibs identical to M11.
 Default `qwen4-low`, 128K, agent 32,768 / 24,576, `replace`, history `stable`, verify rows `all`. Approval mode: no
 `approval.json`, so the default Workspace Auto. Nothing running.
 
@@ -167,3 +167,34 @@ code, covered by the tests, not installation state.
   configuration or call a git transport directly; the command layer and the push rewrite catch every form M10 listed.
 * Full Auto still has no file or production-root restrictions (unchanged, by design).
 * Outbound network stays open (M10 decision, unchanged).
+
+## 9. M12.5 follow-up: storage reference model
+
+Before telemetry, `dsq4 storage` was found listing the canonical assets as "not referenced by the catalog": the seven
+MLX target shards (`model-0000{1..7}-of-00007.safetensors`) and the DFlash2 draft's `model.safetensors`, 30.71 GiB, plus
+the runtime's acquisition lock and the `Scratch` folder. Cause: the catalog pins each model asset as a
+*directory* with a file list, but the storage scan compared every large file under `Models/` with the asset paths
+themselves, so no file inside a directory asset ever matched (and "production models" summed to 0). Nothing consumed
+that list (the only removals are `cache clean` inside the cache root and `--empty-chat-trash` inside `chats/.deleted`),
+so nothing was at risk of deletion; the report was still misleading.
+
+Fix (no hand-kept list): `catalog.pinned_assets()` lists what the catalog pins, the same entries acquisition,
+verification, preflight and launch read: each directory asset with every pinned file, its `DSQ4-COMPLETE.json` marker
+and its acquisition lock (`catalog.acquisition_lock`, now also used by `acquire.py`); each runtime directory and lock.
+`storage.referenced()` adds Q4's own trees (Tools with the Oh My Pi copy, Sources, Manifests, Archive, Backups) and each
+model's verified-assets manifest. `paths.SCRATCH` names the validation scripts' scratch root, reported as its own
+category. A file inside a catalog asset directory but not in its pinned list is reported as unexpected, never as
+unreferenced.
+
+Safety rule: nothing referenced, and nothing that holds something referenced, may appear in the unreferenced list or be
+removed; `storage.refuse_protected` raises, and the report, `cache clean` and `--empty-chat-trash` all apply it.
+
+Tests: `tests/test_storage_safety.py` (6, model-free, sparse files): referenced target, draft, single-file asset and
+runtime; only the stray download, a previous revision's shard, an IQ3 experiment and an unpinned runtime offered; every
+pinned file, marker, lock, tool and manifest refused; cache cleanup refused when its root holds model assets; the real
+catalog's target lists all 7 shards, config, processor and tokenizer files, the draft its `model.safetensors`.
+
+Real dry run (`evidence/m12.5/`): referenced qwen4 target 32,179,119,589 bytes and draft 790,335,015 bytes (catalog
+bytes plus the marker), runtime present; unreferenced 0; unexpected 0; `cache clean` dry run lists only cache entries;
+nothing deleted. Full model verification, Splash and Oh My Pi hashes, production integrity (7 production Zed entries,
+byte-identical settings file) and doctor (41 ready, 1 deferred) unchanged.

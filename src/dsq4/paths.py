@@ -6,7 +6,8 @@ Root       Default                                             Holds
 CODE       the repository (``~/Developer/DwarfStar-Q4``)       source, tests, scripts, docs, catalog
 ASSETS     ``~/AI/DwarfStar-Q4``                               Models/, Runtimes/ (the pinned Splash build), Sources/
                                                                (Splash source), Tools/ (Q4's own agent runtime),
-                                                               Manifests/ (hashes, seal, evidence), Backups/
+                                                               Manifests/ (hashes, seal, evidence), Backups/,
+                                                               Scratch/ (validation workspaces)
 DATA       ``~/Library/Application Support/DwarfStar-Q4``      chats, settings, per-model state and generated
                                                                configuration, telemetry sessions, backups
 CACHE      ``~/Library/Caches/DwarfStar-Q4``                   anything recreatable: scratch, agent browser cache
@@ -98,6 +99,8 @@ AGENT_RUNTIME = TOOLS / "omp"
 # Q4's own Splash source checkouts and release inputs (M1); never a production checkout
 SPLASH_SOURCES = SOURCES / "splash-m1"
 SEAL_DIRECTORY = MANIFESTS / "seal"
+# Disposable workspaces the validation scripts create (scripts/validate); recreatable, never referenced by the catalog
+SCRATCH = ASSETS / "Scratch"
 # DATA
 INSTANCES = DATA / "instances"
 SHARED_CONFIG = DATA / "config"

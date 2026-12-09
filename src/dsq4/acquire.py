@@ -40,7 +40,7 @@ from dsq4.identity import require_isolated
 
 GIB = 1 << 30
 USER_AGENT = "dsq4-acquire/1"
-COMPLETE = "DSQ4-COMPLETE.json"
+COMPLETE = catalog.COMPLETE
 CHUNK = 8 << 20
 SSD_CACHE_CEILING_GIB = 32  # Splash's --max-cache-disk auto ceiling, kept free beside the downloads
 MARGIN = 0.10
@@ -248,7 +248,7 @@ def acquire_model(model_id: str, parallel: int = 3) -> dict:
         if complete(directory):
             results[role] = {"state": "already complete", "path": str(directory)}
             continue
-        with Lock(directory.parent / f".{directory.name}.acquire.lock"):
+        with Lock(catalog.acquisition_lock(directory)):
             todo = [s for s in asset["files"] if not (directory / s["name"]).is_file()]
             progress = Progress(sum(s["bytes"] for s in todo), f"{role} {asset['repository']}")
             with ThreadPoolExecutor(max_workers=parallel) as pool:
@@ -336,7 +336,7 @@ def acquire_runtime(runtime_id: str) -> dict:
     if (runtime / "dsq4-runtime.json").is_file():
         return {"ok": True, "state": "already installed", "runtime": str(runtime), **json.loads((runtime / "dsq4-runtime.json").read_text())}
     spec = {"name": r["pin"]["release_tarball"], "bytes": r["artifact"]["bytes"], "sha256": r["artifact"]["sha256"]}
-    with Lock(runtime.parent / f".{runtime.name}.acquire.lock"):
+    with Lock(catalog.acquisition_lock(runtime)):
         identity = download(r["artifact"]["url"], r["tarball"], spec, Progress(spec["bytes"], "runtime tarball"))
         staging = runtime.with_name(runtime.name + ".partial")
         if staging.exists():
