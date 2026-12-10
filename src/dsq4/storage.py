@@ -4,6 +4,9 @@
     dsq4 storage --empty-chat-trash [--apply]
                                                chats deleted in the Workstation are moved to <data>/chats/.deleted;
                                                this removes them for good (dry run unless --apply)
+    dsq4 storage --remove-superseded [--apply]
+                                               a model directory of an earlier pin of the same repository, once the
+                                               current pin is complete and re-verifies in full; dry run unless --apply
     dsq4 cache status                     what the cache root holds
     dsq4 cache clean [--browsers] [--apply]
                                                remove recreatable cache contents (dry run unless --apply); the agent's
@@ -77,6 +80,53 @@ def refuse_protected(path: Path, protected: dict[Path, str] | None = None) -> No
     hit = protected_by(path, referenced() if protected is None else protected)
     if hit:
         raise RuntimeError(f"refusing {path}: it is or holds {hit}, which the catalog or a manifest references")
+
+
+def superseded() -> list[dict]:
+    """Directories under Models holding an earlier revision of a repository the catalog now pins at another revision
+    (`<owner>--<repo>@<revision>`, the acquisition layout). Never anything referenced (refuse_protected), never a
+    repository the catalog does not pin."""
+    from dsq4 import acquire
+
+    protected, rows = referenced(), []
+    for model_id in catalog.models():
+        for role, asset in acquire.directory_assets(model_id).items():
+            current = paths.ASSETS / asset["path"]
+            prefix = asset["repository"].replace("/", "--") + "@"
+            for old in sorted(current.parent.glob(prefix + "*")) if current.parent.is_dir() else ():
+                if old == current or not old.is_dir() or protected_by(old, protected):
+                    continue
+                rows.append({"path": str(old), "bytes": tree_bytes(old), "model": model_id, "role": role,
+                             "repository": asset["repository"], "revision": old.name.split("@", 1)[1], "replaced_by": str(current)})
+    return rows
+
+
+def remove_superseded(apply: bool) -> dict:
+    """Remove superseded directories only after the directory that replaces them is complete at the current pin and
+    every one of its pinned files re-verifies (size and hash). With APFS clones (acquire.adopt) the shared blocks stay
+    with the current directory, so nothing the current pin needs is lost."""
+    from dsq4 import acquire
+
+    rows, removed, kept = superseded(), [], []
+    for row in rows:
+        asset = acquire.directory_assets(row["model"])[row["role"]]
+        current = Path(row["replaced_by"])
+        marker = acquire.complete(current)
+        problem = None if marker and marker.get("revision") == asset["revision"] else "the current pin is not complete"
+        if problem is None and apply:
+            try:
+                for spec in asset["files"]:
+                    acquire.verify_file(current / spec["name"], spec)
+            except (OSError, acquire.AcquisitionError) as error:
+                problem = f"the current pin does not verify: {error}"
+        if problem:
+            kept.append({**row, "why": problem})
+            continue
+        if apply:
+            refuse_protected(Path(row["path"]))
+            shutil.rmtree(row["path"])
+        removed.append(row)
+    return {"applied": apply, "removed": removed, "kept": kept, "bytes": sum(r["bytes"] for r in removed)}
 
 
 def report() -> dict:
@@ -214,6 +264,12 @@ def main(argv: list[str]) -> int:
             return 0
         print("usage: dsq4 cache status | clean [--browsers] [--apply]")
         return 2
+    if "--remove-superseded" in argv:
+        result = remove_superseded(apply="--apply" in argv)
+        print(json.dumps(result, indent=1))
+        if not result["applied"]:
+            print("dry run: nothing removed; add --apply to remove the directories listed under removed")
+        return 0
     if "--empty-chat-trash" in argv:
         print(json.dumps(empty_chat_trash(apply="--apply" in argv), indent=1))
         return 0

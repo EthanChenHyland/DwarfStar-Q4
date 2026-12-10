@@ -2,6 +2,21 @@
 
 DwarfStar Q4 versions are independent of DwarfStar's and are never compared with them.
 
+## 0.1.2, 2026-12-10: DFlash2 licence re-pin
+
+A licensing and reproducibility patch; no feature, model behaviour, quality or speed change. Release notes:
+[docs/RELEASE-NOTES-0.1.2.md](docs/RELEASE-NOTES-0.1.2.md).
+
+* The Qwen4 DFlash2 draft (`RadixArk/Qwen4-35B-A3B-Dflash2`) is pinned at `162f0a5`, the upstream revision that adds
+  the Apache-2.0 licence. Its weights (`model.safetensors`, SHA-256 `50dd263e…`) and `config.json` are byte-identical
+  to the earlier pin `cb9d9b2`, so the draft Splash loads is unchanged.
+* `bin/dsq4 model acquire --yes` reuses byte-identical files already installed under an earlier pin (APFS clone,
+  re-hashed against the new pin) and downloads only what changed: an existing installation moves to the new pin with a
+  15 KB download instead of 790 MB. It also refreshes the verified-files record the model start checks.
+* `bin/dsq4 storage --remove-superseded [--apply]` removes the earlier pin's directory once the new one is complete and
+  re-verifies (dry run by default; nothing referenced is ever removed).
+* The "unclear draft licence" limitation is gone; third-party notices list the draft as Apache-2.0.
+
 ## 0.1.1, 2026-12-10: setup patch
 
 A patch release; no feature, model, runtime, profile, context, telemetry, network or edit change. Release notes:

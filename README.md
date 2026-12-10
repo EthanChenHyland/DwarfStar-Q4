@@ -4,11 +4,11 @@ A local coding-agent workstation for **Qwen4-35B-A3B** on an Apple-Silicon Mac. 
 ([docs/PROVENANCE.md](docs/PROVENANCE.md)) and is an independent product that runs beside a production DwarfStar
 installation without sharing any path, port, app identity, editor entry, agent runtime, session or backup with it.
 
-**Release: 0.1.1** ([changelog](CHANGELOG.md), [release notes](docs/RELEASE-NOTES-0.1.1.md); first release [0.1.0](docs/RELEASE-NOTES-0.1.0.md)).
+**Release: 0.1.2** ([changelog](CHANGELOG.md), [release notes](docs/RELEASE-NOTES-0.1.2.md); first release [0.1.0](docs/RELEASE-NOTES-0.1.0.md)).
 
 | | DwarfStar Q4 |
 |---|---|
-| Model | `Qwen/Qwen4-35B-A3B` @ `849378c` as `mlx-community/Qwen4-35B-A3B-4bit` @ `8f55c01`, with the DFlash2 draft `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2` (local use only) |
+| Model | `Qwen/Qwen4-35B-A3B` @ `849378c` as `mlx-community/Qwen4-35B-A3B-4bit` @ `8f55c01`, with the DFlash2 draft `RadixArk/Qwen4-35B-A3B-Dflash2` @ `162f0a5` (Apache-2.0) |
 | Runtime | Splash-m1 `1.7.7-m1` @ `cfffd2a`, packaged, stock (published hashes verified) |
 | Agent | Q4's own Oh My Pi 18.4.5 copy (pinned lockfile, scoped approval patch), sandboxed |
 | Profiles | OFF, **LOW (default)**, HIGH, XHIGH reasoning; 131,072-token context; still-image vision |
@@ -28,7 +28,7 @@ about 1.5 GB for the runtime and agent.
 
 Prerequisites: Homebrew Python 3.12, Bun, Node 22.15+, the Xcode command-line tools; Zed is optional. Downloads: about
 0.3 GB of npm packages for the agent, 0.13 GB for the runtime and 33 GB for the model and its draft, each from its
-original source. Clone the repository, then from a checkout of the release tag (`git checkout v0.1.1`):
+original source. Clone the repository, then from a checkout of the release tag (`git checkout v0.1.2`):
 
 ```bash
 bin/dsq4 agent-runtime acquire --yes   # Q4's own agent from acp/omp-lock (npm, pinned; never the global install)
@@ -89,7 +89,7 @@ offered for cleanup), `bin/dsq4 cache clean` (dry run unless `--apply`) removes 
 | [Provenance](docs/PROVENANCE.md) | Ancestor, independence, push policy, pins |
 | [Acquisition](docs/ACQUISITION.md) | The explicit, verified, Q4-only download commands |
 | [Phase 0 audit](docs/PHASE0-AUDIT.md) | The isolation and architecture audit that defined Q4 |
-| Engineering notes | [M1 format](docs/M1-FORMAT-STUDY.md), [M2 bring-up](docs/M2-BRINGUP.md), [M3 agent](docs/M3-AGENT.md), [M3.5 Zed](docs/M3.5-ZED.md), [M4 vision](docs/M4-VISION.md), [M5 reasoning](docs/M5-REASONING.md), [M6 performance](docs/M6-PERFORMANCE.md), [M7 reliability](docs/M7-RELIABILITY.md), [M8 harness shootout](docs/M8-HARNESS-SHOOTOUT.md), [M9 quantization](docs/M9-QUANT-STUDY.md), [M10 hardening](docs/M10-HARDENING.md), [M11 Burst](docs/M11-BURST-FEASIBILITY.md), [M12 correctness](docs/M12-CORRECTNESS.md), [M13 telemetry](docs/M13-TELEMETRY.md), [M14 release](docs/M14-RELEASE.md), [M15 setup patch](docs/M15-SETUP-PATCH.md) |
+| Engineering notes | [M1 format](docs/M1-FORMAT-STUDY.md), [M2 bring-up](docs/M2-BRINGUP.md), [M3 agent](docs/M3-AGENT.md), [M3.5 Zed](docs/M3.5-ZED.md), [M4 vision](docs/M4-VISION.md), [M5 reasoning](docs/M5-REASONING.md), [M6 performance](docs/M6-PERFORMANCE.md), [M7 reliability](docs/M7-RELIABILITY.md), [M8 harness shootout](docs/M8-HARNESS-SHOOTOUT.md), [M9 quantization](docs/M9-QUANT-STUDY.md), [M10 hardening](docs/M10-HARDENING.md), [M11 Burst](docs/M11-BURST-FEASIBILITY.md), [M12 correctness](docs/M12-CORRECTNESS.md), [M13 telemetry](docs/M13-TELEMETRY.md), [M14 release](docs/M14-RELEASE.md), [M15 setup patch](docs/M15-SETUP-PATCH.md), [M16 draft licence](docs/M16-DRAFT-LICENCE.md) |
 
 ## Tests
 
@@ -101,6 +101,5 @@ bin/dsq4 release-check            # release invariants on this Mac (add --full t
 ## Licence
 
 MIT (`LICENSE`). No model weights, runtime or agent binaries are in this repository, only their pins; each is
-downloaded from its original source on the user's Mac. Sources and licences, including the DFlash2 draft's (Apache-2.0
-published for weights byte-identical to the pinned revision, which itself states none):
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+downloaded from its original source on the user's Mac. Sources and licences (the model, its MLX conversion, the DFlash2
+draft and Splash are Apache-2.0; Oh My Pi is MIT): [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

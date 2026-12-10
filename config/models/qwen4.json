@@ -154,14 +154,14 @@
     },
     "draft": {
       "kind": "directory",
-      "path": "Models/Qwen4-35B-A3B/RadixArk--Qwen4-35B-A3B-Dflash2@cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7",
+      "path": "Models/Qwen4-35B-A3B/RadixArk--Qwen4-35B-A3B-Dflash2@162f0a55c9d0649a91eaf7d4514df15f6c5c95c8",
       "repository": "RadixArk/Qwen4-35B-A3B-Dflash2",
-      "revision": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7",
-      "license": "UNCLEAR: not explicitly stated by the draft repository. Local use only; never redistributed or packaged; fetched only from the original repository.",
+      "revision": "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8",
+      "license": "Apache-2.0 (LICENSE file and model card at this revision; re-pinned in 0.1.2 from cb9d9b2, which stated none, with byte-identical weights and config). Fetched only from the original repository; never redistributed or packaged by DwarfStar Q4.",
       "contains": [
         "DFlash2 draft (5 layers, target taps 19/23/27/31/35, block 8)"
       ],
-      "bytes": 790333844,
+      "bytes": 790345432,
       "files": [
         {
           "name": ".gitattributes",
@@ -169,9 +169,14 @@
           "git_blob_sha1": "a6344aac8c09253b3b630fb776ae94478aa0275b"
         },
         {
+          "name": "LICENSE",
+          "bytes": 11539,
+          "git_blob_sha1": "1c378baa9a808a6b8bf85301a1d9ca2cc0565281"
+        },
+        {
           "name": "README.md",
-          "bytes": 3901,
-          "git_blob_sha1": "dca082222ad56bde07ba321dde0adfa718d82777"
+          "bytes": 3950,
+          "git_blob_sha1": "df4616bf5a65f2316776e03518f2a2f56b6b5b31"
         },
         {
           "name": "config.json",

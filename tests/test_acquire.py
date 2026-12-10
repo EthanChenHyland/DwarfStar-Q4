@@ -163,7 +163,8 @@ class ModelAcquisitionTests(unittest.TestCase):
                 mock.patch.object(acquire.paths, "MANIFESTS", Path(folder) / "Manifests"), \
                 mock.patch.object(acquire, "directory_assets", return_value={"target": asset}), \
                 mock.patch.object(acquire, "hub_url", side_effect=lambda r, v, n: f"{s.base}/{r}/resolve/{v}/{n}"), \
-                mock.patch.object(acquire, "free_bytes", return_value=1 << 50):
+                mock.patch.object(acquire, "free_bytes", return_value=1 << 50), \
+                mock.patch("dsq4.instance.verify_assets", return_value={"verified": True, "errors": []}):
             result = acquire.acquire_model("qwen4")
             directory = Path(folder) / asset["path"]
             marker = json.loads((directory / acquire.COMPLETE).read_text())

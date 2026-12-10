@@ -31,6 +31,11 @@ URLs are always `https://huggingface.co/<repo>/resolve/<commit>/<file>` and the 
 
 * The destination is `<assets>/Models/Qwen4-35B-A3B/<owner>--<repo>@<full commit>/<file>`, for the target and the
   draft alike. Every path is passed through `require_isolated`.
+* When the pin moves to another revision of the same repository (0.1.2: the draft's licensed revision), a file whose
+  pinned size and hash are unchanged is taken from the earlier revision's completed directory: an APFS clone to
+  `<file>.reuse`, re-hashed against the new pin, then renamed into place; a clone that does not verify is removed and
+  the file is downloaded. The completion marker records `reused_from`. `dsq4 storage --remove-superseded [--apply]`
+  then removes the earlier directory once the new one is complete and re-verifies.
 * Each file is written to `<file>.partial`, with `<file>.partial.json` beside it (URL, expected size and SHA-256,
   started, bytes so far).
 * Resume uses HTTP `Range` from the partial's length. After a server error or a size mismatch the partial is kept for

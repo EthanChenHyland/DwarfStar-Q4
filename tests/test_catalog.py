@@ -41,9 +41,9 @@ class CatalogTests(unittest.TestCase):
         model = catalog.model("qwen4")
         self.assertEqual(sorted(model["assets"]), ["draft", "target"])
         draft = model["assets"]["draft"]
-        self.assertEqual((draft["repository"], draft["revision"]), ("RadixArk/Qwen4-35B-A3B-Dflash2", "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7"))
-        self.assertEqual(draft["bytes"], 790333844)
-        self.assertIn("UNCLEAR", draft["license"])
+        self.assertEqual((draft["repository"], draft["revision"]), ("RadixArk/Qwen4-35B-A3B-Dflash2", "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8"))
+        self.assertEqual(draft["bytes"], 790345432)  # 0.1.2: the licensed revision adds LICENSE; the weights are unchanged
+        self.assertTrue(draft["license"].startswith("Apache-2.0"))
         self.assertIn("never redistributed", draft["license"])
         self.assertEqual(model["capabilities"], [])
         text = json.dumps(model).lower()

@@ -26,6 +26,7 @@ import hashlib
 import json
 import os
 import shutil
+import subprocess
 import sys
 import tarfile
 import threading
@@ -217,6 +218,45 @@ def complete(directory: Path) -> dict | None:
         return None
 
 
+def donors(asset: dict, directory: Path) -> list[Path]:
+    """Completed directories of the same repository at another revision: Q4's own earlier pins of this asset."""
+    prefix = asset["repository"].replace("/", "--") + "@"
+    root = directory.parent
+    return sorted(p for p in root.glob(prefix + "*") if p != directory and p.is_dir() and complete(p)) if root.is_dir() else []
+
+
+def reusable(asset: dict, directory: Path, spec: dict) -> Path | None:
+    """A file of an earlier completed revision whose recorded identity (size and pinned hash) equals this pin's. It is
+    only a candidate: `adopt` re-hashes the clone against the new pin before it is used."""
+    for donor in donors(asset, directory):
+        row = {f["name"]: f for f in complete(donor)["files"]}.get(spec["name"])
+        path = donor / spec["name"]
+        if not row or not path.is_file() or row.get("bytes") != spec["bytes"] or path.stat().st_size != spec["bytes"]:
+            continue
+        if (spec.get("sha256") and row.get("sha256") == spec["sha256"]) or \
+                (not spec.get("sha256") and spec.get("git_blob_sha1") and row.get("git_blob_sha1") == spec["git_blob_sha1"]):
+            return path
+    return None
+
+
+def adopt(source: Path, target: Path, spec: dict) -> dict:
+    """Place a reusable file without downloading it: an APFS clone (copy-on-write: no copy, no extra space) to a staging
+    name, verified against the new pin (size and every pinned hash), then renamed into place. A clone that does not
+    verify is removed and the file is downloaded as usual."""
+    target = require_isolated(target, "A reused model file")
+    staged = target.with_name(target.name + ".reuse")
+    staged.unlink(missing_ok=True)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    subprocess.run(["/bin/cp", "-c", "-p", str(source), str(staged)], check=True)
+    try:
+        identity = verify_file(staged, spec)
+    except AcquisitionError:
+        staged.unlink(missing_ok=True)
+        raise
+    staged.replace(target)
+    return identity
+
+
 def plan_model(model_id: str) -> dict:
     rows, remaining = [], 0
     for role, asset in directory_assets(model_id).items():
@@ -225,10 +265,12 @@ def plan_model(model_id: str) -> dict:
         for spec in asset["files"]:
             target = directory / spec["name"]
             partial = target.with_name(target.name + ".partial")
-            have = spec["bytes"] if done or target.is_file() else (partial.stat().st_size if partial.is_file() else 0)
+            donor = None if done or target.is_file() else reusable(asset, directory, spec)
+            have = spec["bytes"] if done or target.is_file() or donor else (partial.stat().st_size if partial.is_file() else 0)
             remaining += spec["bytes"] - have
             rows.append({"role": role, "file": spec["name"], "bytes": spec["bytes"], "have": have,
-                         "hash": spec.get("sha256") or ("git:" + spec.get("git_blob_sha1", ""))})
+                         "hash": spec.get("sha256") or ("git:" + spec.get("git_blob_sha1", "")),
+                         **({"reuse_from": donor.parent.name} if donor else {})})
     gate = disk_gate(remaining, paths.MODELS)
     return {"model": model_id, "roles": {role: {"repository": a["repository"], "revision": a["revision"], "path": str(paths.ASSETS / a["path"]),
                                                 "license": a.get("license"), "bytes": a["bytes"], "complete": complete(paths.ASSETS / a["path"]) is not None}
@@ -249,6 +291,16 @@ def acquire_model(model_id: str, parallel: int = 3) -> dict:
             results[role] = {"state": "already complete", "path": str(directory)}
             continue
         with Lock(catalog.acquisition_lock(directory)):
+            reused = {}
+            for spec in asset["files"]:  # identical bytes already on this Mac under an earlier pin: cloned and re-verified
+                target = directory / spec["name"]
+                source = None if target.is_file() else reusable(asset, directory, spec)
+                if source:
+                    try:
+                        adopt(source, target, spec)
+                        reused[spec["name"]] = source.parent.name
+                    except AcquisitionError:
+                        pass  # downloaded below like any missing file
             todo = [s for s in asset["files"] if not (directory / s["name"]).is_file()]
             progress = Progress(sum(s["bytes"] for s in todo), f"{role} {asset['repository']}")
             with ThreadPoolExecutor(max_workers=parallel) as pool:
@@ -259,15 +311,24 @@ def acquire_model(model_id: str, parallel: int = 3) -> dict:
                            and not p.name.startswith("."))
             marker = {"schema": 1, "product": "dwarfstar-q4", "role": role, "repository": asset["repository"], "revision": asset["revision"],
                       "license": asset.get("license"), "completed_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                      "bytes": sum(i["bytes"] for i in identities), "files": identities, "unexpected_files": extra}
+                      "bytes": sum(i["bytes"] for i in identities), "files": identities, "unexpected_files": extra,
+                      **({"reused_from": reused} if reused else {})}
             temporary = directory / (COMPLETE + ".tmp")
             temporary.write_text(json.dumps(marker, indent=1) + "\n")
             temporary.replace(directory / COMPLETE)
             manifest = require_isolated(paths.MANIFESTS / "models" / f"{model_id}-{role}.json", "A model manifest")
             manifest.parent.mkdir(parents=True, exist_ok=True)
             manifest.write_text(json.dumps(marker, indent=1) + "\n")
-            results[role] = {"state": "acquired", "path": str(directory), "bytes": marker["bytes"], "files": len(identities)}
-    return {"ok": True, "model": model_id, "roles": results}
+            results[role] = {"state": "acquired", "path": str(directory), "bytes": marker["bytes"], "files": len(identities),
+                             "reused": reused, "downloaded_bytes": sum(s["bytes"] for s in todo)}
+    from dsq4 import instance  # the record the model start checks (paths, sizes, hashes): kept in step with the pin
+
+    try:
+        record = instance.verify_assets(model_id)
+    except OSError as error:
+        record = {"verified": False, "errors": [str(error)]}
+    return {"ok": bool(record.get("verified")), "model": model_id, "roles": results,
+            "verified_record": {"verified": record.get("verified"), "errors": record.get("errors")}}
 
 
 def verify_model(model_id: str, full: bool = False) -> dict:

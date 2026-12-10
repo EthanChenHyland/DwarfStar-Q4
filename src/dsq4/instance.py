@@ -485,7 +485,8 @@ def assets_current(model_id: str) -> None:
         raise RuntimeError("Model files failed verification; nothing was started.")
     configured = sorted(str(p) for p in catalog.asset_paths(model_id).values())
     if sorted(row["path"] for row in manifest["files"]) != configured:
-        raise RuntimeError("Verified model files differ from the catalog; verify again.")
+        raise RuntimeError(f"Verified model files differ from the catalog (the pin changed); run `dsq4 model acquire --yes` "
+                           f"or `dsq4 assets --model {model_id}`.")
     for row in manifest["files"]:
         if row.get("marker"):
             if os.stat(row["marker"]).st_mtime_ns != row["mtime_ns"]:

@@ -15,12 +15,12 @@
   "bundle_id": "local.dwarfstar-q4.workstation",
   "executable": "DwarfStarQ4",
   "name": "DwarfStar Q4",
-  "version": "0.1.1"
+  "version": "0.1.2"
  },
  "catalog_sha256": {
   "acp/omp-lock/pin.json": "c699375177051fafb8dccc1745dc2cd12fdb4084f5c07f27f6a9d9fec3264336",
   "acp/omp-patch.json": "653f9b92a0eefa1bdcbc43299cf716df10cdf04a487d8d1a7578148c0b9fe8e4",
-  "config/models/qwen4.json": "7b95cfcaeaeb7e10c525490124806afb9af789398192ef096a0318536b5982dc",
+  "config/models/qwen4.json": "8be321887613ad909f28f3a4b9e2adc913d78eb1f442980cc3ee6c1d8ebdbad8",
   "config/profiles.json": "4a92f0db6b314b175a2cae201b4f0a1c6177207096f53d211d1ce37d21c2cb36",
   "config/runtime-policy.json": "a4252d364491ddb72a9173a463c097043a17235c6332094e747403db395645cb",
   "config/runtimes.json": "3713a1b1a87ab8f61dac0fda1ba226fe472242b242f2e7fdf2e76aaf8832b0ca"
@@ -43,7 +43,7 @@
   "qwen4": {
    "assets": {
     "draft": {
-     "bytes": 790333844,
+     "bytes": 790345432,
      "files": [
       {
        "bytes": 1519,
@@ -51,8 +51,13 @@
        "name": ".gitattributes"
       },
       {
-       "bytes": 3901,
-       "git_blob_sha1": "dca082222ad56bde07ba321dde0adfa718d82777",
+       "bytes": 11539,
+       "git_blob_sha1": "1c378baa9a808a6b8bf85301a1d9ca2cc0565281",
+       "name": "LICENSE"
+      },
+      {
+       "bytes": 3950,
+       "git_blob_sha1": "df4616bf5a65f2316776e03518f2a2f56b6b5b31",
        "name": "README.md"
       },
       {
@@ -66,10 +71,10 @@
        "sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d"
       }
      ],
-     "license": "UNCLEAR: not explicitly stated by the draft repository. Local use only; never redistributed or packaged; fetched only from the original repository.",
-     "path": "Models/Qwen4-35B-A3B/RadixArk--Qwen4-35B-A3B-Dflash2@cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7",
+     "license": "Apache-2.0 (LICENSE file and model card at this revision; re-pinned in 0.1.2 from cb9d9b2, which stated none, with byte-identical weights and config). Fetched only from the original repository; never redistributed or packaged by DwarfStar Q4.",
+     "path": "Models/Qwen4-35B-A3B/RadixArk--Qwen4-35B-A3B-Dflash2@162f0a55c9d0649a91eaf7d4514df15f6c5c95c8",
      "repository": "RadixArk/Qwen4-35B-A3B-Dflash2",
-     "revision": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7"
+     "revision": "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8"
     },
     "target": {
      "bytes": 32179115760,
@@ -260,6 +265,6 @@
   "seal": 3,
   "telemetry_events": 1
  },
- "tag": "v0.1.1",
- "version": "0.1.1"
+ "tag": "v0.1.2",
+ "version": "0.1.2"
 }
