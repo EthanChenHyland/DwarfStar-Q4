@@ -4,8 +4,10 @@
     dsq4 setup --dry-run    report what would be done; change nothing
     dsq4 setup --rebuild-app   rebuild the Workstation app even when the installed one is current
 
-Steps, in order: create Q4's own roots and asset folders and the generated configuration; apply Q4's approval patch
-to Q4's own agent copy (<assets>/Tools/omp) if it is there and not patched; build and install
+Steps, in order: create Q4's own roots and asset folders and the generated configuration (shared, once per Mac);
+apply Q4's approval patch to Q4's own agent copy (<assets>/Tools/omp) if it is there and not patched; verify this
+checkout's own links (acp/vendor/omp, agent-tools/state, agent-tools/cache) on every run, creating or repairing them
+(a real file in a link's place is refused, never replaced); build and install
 ~/Applications/DwarfStar Q4.app if it is missing, from another checkout or another version; then run the doctor.
 
 What it never does: touch production DwarfStar (its checkout, roots, app, runtime, data or the global agent install
@@ -95,7 +97,25 @@ def run(dry_run: bool = False, rebuild_app: bool = False) -> dict:
         step("Agent approval patch", not patch["ok"] and patch["state"] in ("stock", "dwarfstar-patched", "patched"),
              lambda: f"applied to Q4's copy ({agent_patch.apply()['after']})", f"Q4 agent {patch['state']}; permission record {patch.get('runtime_record')}")
 
-    # 3. Zed's agent entries
+    # 3. this checkout's own links: verified on every run, whatever the shared state says (M15)
+    if instance.temporary_roots():
+        steps.append({"step": "Checkout links", "result": "skipped (temporary roots)",
+                      "detail": "roots overridden in the environment: this checkout's links belong to its configured roots"})
+    else:
+        links = instance.ensure_checkout_links(apply=False)
+        blocked = [r for r in links if r["action"] in ("refused", "unavailable")]
+        if blocked:
+            steps.append({"step": "Checkout links", "result": "failed",
+                          "detail": "; ".join(f"{r['link']}: {r['detail']}" for r in blocked)})
+        else:
+            def link():
+                done = [r for r in instance.link_agent_tool_data() if r["action"] in ("created", "repaired")]
+                return ", ".join(f"{r['link']} {r['action']}" for r in done) or "already correct"
+
+            step("Checkout links", any(r["action"] != "none" for r in links), link,
+                 f"{', '.join(r['link'] for r in links)} point at this Mac's Q4 roots and agent")
+
+    # 4. Zed's agent entries
     from dsq4 import zed
 
     zed_cli = paths.zed_cli()
@@ -105,9 +125,11 @@ def run(dry_run: bool = False, rebuild_app: bool = False) -> dict:
         entries = None
     steps.append({"step": "Zed entries", "result": "skipped (explicit)",
                   "detail": "setup never writes the Zed settings" + ("" if not zed_cli.exists() else
-                            "; Q4 entry present" if entries and entries["ok"] else "; run `bin/dsq4 zed --apply` to add the 'Q4 · ' entry")})
+                            "; Q4 entries present" if entries and entries["ok"] else
+                            f"; Q4 entries present, bound to the Q4 checkout at {diagnostics.safe_path(Path(entries['bound_to']))}" if entries and entries.get("bound_to") else
+                            "; run `bin/dsq4 zed --apply` to add the 'Q4 · ' entries")})
 
-    # 4. the Workstation app
+    # 5. the Workstation app
     app = app_status()
     swiftc = Path("/usr/bin/swiftc").exists()
 
@@ -121,7 +143,7 @@ def run(dry_run: bool = False, rebuild_app: bool = False) -> dict:
     step("Workstation app", swiftc and (rebuild_app or not app["current"]), build_app,
          f"{app.get('version')} ({app.get('revision')}) is current" if app["current"] else ("needs the Xcode command-line tools" if not swiftc else app["why"]))
 
-    # 5. the checks
+    # 6. the checks
     rows = diagnostics.checks()
     return {"version": __version__, "revision": diagnostics.version_info()["revision"], "dry_run": dry_run, "steps": steps,
             "checks": rows, "summary": diagnostics.summary(rows), "app": app_status()}

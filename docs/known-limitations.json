@@ -11,7 +11,7 @@
     "models": [
       "qwen4"
     ],
-    "text": "Splash 1.7.7-m1 cannot serve without the Qwen4 family's DFlash2 draft (its engine requires a draft beside the target; verification keeps the target's output distribution, and --verify-rows all makes greedy output repeatable). Q4 loads RadixArk/Qwen4-35B-A3B-Dflash2; its license is not stated by its repository, so it is fetched only from that repository, used locally and never redistributed. Production DwarfStar's Qwen3.8 draft is refused by Splash's own check."
+    "text": "Splash 1.7.7-m1 cannot serve without the Qwen4 family's DFlash2 draft (its engine requires a draft beside the target; verification keeps the target's output distribution, and --verify-rows all makes greedy output repeatable). Q4 loads RadixArk/Qwen4-35B-A3B-Dflash2 at revision cb9d9b2, which states no licence; the repository added an Apache-2.0 LICENSE at 162f0a5 (2026-12-07) with byte-identical weights. Q4 fetches it only from that repository and never redistributes it. Production DwarfStar's Qwen3.8 draft is refused by Splash's own check."
   },
   {
     "id": "vision-scope",

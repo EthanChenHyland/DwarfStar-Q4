@@ -2,6 +2,35 @@
 
 DwarfStar Q4 versions are independent of DwarfStar's and are never compared with them.
 
+## 0.1.1, 2026-12-10: setup patch
+
+A patch release; no feature, model, runtime, profile, context, telemetry, network or edit change. Release notes:
+[docs/RELEASE-NOTES-0.1.1.md](docs/RELEASE-NOTES-0.1.1.md).
+
+### Setup
+
+* `bin/dsq4 setup` now verifies this checkout's own links (`acp/vendor/omp`, `agent-tools/state`,
+  `agent-tools/cache`) on every run, whatever the shared installation says. A second checkout on a Mac that already
+  has DwarfStar Q4 no longer ends with doctor's "Agent sources link" error and a missing browser tool. Missing links
+  are created, links pointing elsewhere or at nothing are repaired, a real file or folder in a link's place is
+  refused and kept, a correct link is left untouched.
+* Doctor's "Agent sources link" row checks where the link points, not only that it exists.
+* Doctor and setup recognise Zed's `Q4 · ` entries that run another Q4 checkout on the same Mac (ready, and named)
+  instead of reporting them as not applied.
+
+### Agent runtime
+
+* Q4 accepts its Oh My Pi copy only as the pinned tree and bundle: `agent-runtime import` refuses a tree that differs
+  from the pin, `agent-patch --apply` refuses a bundle that is not the pinned published one, and `agent-runtime
+  verify` requires the pinned patched hash. A shared or global install carrying another project's edits can no
+  longer become Q4's agent.
+
+### Documentation
+
+* Third-party notices list every component's licence and what this repository holds (pins only). The DFlash2 draft's
+  repository has published an Apache-2.0 licence for weights byte-identical to Q4's pinned revision.
+* README: install from a clone, second checkouts, licences.
+
 ## 0.1.0, 2026-12-10: first release
 
 The first tagged release of DwarfStar Q4: a local coding-agent workstation for Qwen4-35B-A3B on an Apple-Silicon Mac,

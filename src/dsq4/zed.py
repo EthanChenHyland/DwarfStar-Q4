@@ -70,12 +70,32 @@ def current(settings: Path = SETTINGS) -> dict:
 def check(settings: Path = SETTINGS) -> dict:
     mine = {name: value for name, value in current(settings).items() if ours(name)}
     expected = entries()
-    return {
+    result = {
         "ok": mine == expected,
         "missing": sorted(set(expected) - set(mine)),
         "obsolete": sorted(set(mine) - set(expected)),
         "different": sorted(name for name in set(mine) & set(expected) if mine[name] != expected[name]),
     }
+    if not result["ok"]:
+        bound = _bound_checkout(mine, expected)
+        if bound:
+            result["bound_to"] = str(bound)
+    return result
+
+
+def _bound_checkout(mine: dict, expected: dict) -> Path | None:
+    """The other DwarfStar Q4 checkout these entries run, when they are exactly this catalog's entries apart from the
+    launcher's location (one checkout's entries, read from another checkout of the same Mac); else None."""
+    if set(mine) != set(expected):
+        return None
+    commands = {value.get("command") for value in mine.values()}
+    if len(commands) != 1 or any({**value, "command": None} != {**expected[name], "command": None} for name, value in mine.items()):
+        return None
+    launcher = Path(commands.pop() or "")
+    checkout = launcher.parent.parent
+    if launcher.name != "dsq4-acp" or not launcher.is_file() or not (checkout / "src/dsq4/identity.py").is_file():
+        return None
+    return checkout
 
 
 def _is_real(settings: Path) -> bool:

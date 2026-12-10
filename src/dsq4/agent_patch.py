@@ -204,6 +204,13 @@ def apply() -> dict:
     text = cli.read_text(encoding="utf-8")
     before = state(text, data)
     patched = patched_text(text, data)
+    stock = stock_text(patched, data)
+    if digest(stock) != data["stock_sha256"] or digest(patched) != data["patched_sha256"]:
+        # The snippets alone would also match a bundle carrying another tool's edits (M14 found two in the shared global
+        # install); Q4 patches only the pinned published bundle and leaves anything else untouched.
+        raise ValueError(f"the agent bundle is not the pinned {data['version']} bundle (its stock form is {digest(stock)[:12]}, "
+                         f"pinned {data['stock_sha256'][:12]}); it is left untouched. `bin/dsq4 agent-runtime acquire --yes` "
+                         "installs the pinned tree")
     if patched != text:
         backups = paths.BACKUPS / "omp"
         backups.mkdir(parents=True, exist_ok=True)

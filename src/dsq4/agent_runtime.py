@@ -13,8 +13,9 @@ the agent from the global install or from $PATH (dsq4.paths.omp, dsq4.paths.omp_
                                         <assets>/Tools/omp; refuses if the copy exists. Writes PROVENANCE.json with
                                         the source path and the SHA-256 of every file, before and after the copy
     dsq4 agent-runtime verify           re-hash the copy: every file must match the import except dist/cli.js,
-                                        which must match Q4's own patch record; and the imported tree must be the
-                                        pinned one (acp/omp-lock/pin.json)
+                                        which must match Q4's own patch record and the pinned patched hash
+                                        (acp/omp-patch.json); and the imported tree must be the pinned one
+                                        (acp/omp-lock/pin.json)
 
 The copy is an APFS clone (cp -c), so it is independent of the source: Q4's later edits to its copy never reach it.
 The pin is the tree Q4 was validated with (M0-M13), excluding dist/cli.js, whose stock and patched hashes
@@ -95,6 +96,10 @@ def import_from(source: Path | None = None, target: Path | None = None) -> dict:
     if package.get("version") != VERSION:
         raise ValueError(f"the source holds {PACKAGE} {package.get('version')}; DwarfStar Q4 pins {VERSION}")
     before = tree_manifest(source)
+    state = pin_state(before)
+    if state != "matches":  # fail closed: a tree with anyone's edits outside dist/cli.js is never imported (M15)
+        raise ValueError(f"the source tree {state} (acp/omp-lock/pin.json); nothing was copied. "
+                         "`bin/dsq4 agent-runtime acquire --yes` installs the pinned tree")
     partial = target.with_name(target.name + ".partial")
     if partial.exists():
         raise FileExistsError(f"{partial} exists from an interrupted import; remove it first")
@@ -151,8 +156,10 @@ def verify(target: Path | None = None) -> dict:
     cli_state = agent_patch.state(cli.read_text(encoding="utf-8")) if cli.is_file() else "missing"
     recorded = bool(runtime) and runtime.get("cli_sha256") == cli_sha and Path(runtime.get("cli", "")) == Path(os.path.realpath(cli))
     pinned = pin_state(expected)
-    return {"ok": not changed and cli_state == "patched" and recorded and pinned == "matches", "target": str(target),
-            "version": record["version"], "files": len(expected), "changed_files": changed[:20], "pin": pinned, "cli_state": cli_state,
+    cli_pin = "matches" if cli_sha == agent_patch.spec()["patched_sha256"] else "differs"  # the exact pinned patched bundle
+    return {"ok": not changed and cli_state == "patched" and recorded and pinned == "matches" and cli_pin == "matches",
+            "target": str(target), "version": record["version"], "files": len(expected), "changed_files": changed[:20],
+            "pin": pinned, "cli_pin": cli_pin, "cli_state": cli_state,
             "cli_sha256": cli_sha, "q4_record": "matches" if recorded else ("stale" if runtime else "missing"),
             "source": record["source"], "source_cli_sha256": record["source_cli_sha256"]}
 

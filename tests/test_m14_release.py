@@ -180,7 +180,8 @@ printf 'cli' > node_modules/@oh-my-pi/pi-coding-agent/dist/cli.js
         (source / "node_modules/@oh-my-pi/pi-coding-agent/package.json").write_text('{"version": "18.4.5"}')
         (source / "node_modules/@oh-my-pi/pi-coding-agent/dist/cli.js").write_text("cli")
         (source / agent_runtime.PROVENANCE).write_text('{"old": true}')
-        agent_runtime.import_from(source, self.target)
+        with mock.patch.object(agent_runtime, "pin_state", return_value="matches"):  # M15: import requires the pinned tree
+            agent_runtime.import_from(source, self.target)
         record = json.loads((self.target / agent_runtime.PROVENANCE).read_text())
         self.assertNotIn(agent_runtime.PROVENANCE, record["manifest"])
         self.assertNotIn("old", record)

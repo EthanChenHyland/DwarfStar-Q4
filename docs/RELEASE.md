@@ -18,14 +18,24 @@ holds. The record of the first release (0.1.0) is [M14-RELEASE.md](M14-RELEASE.m
 
 1. Every change committed; `scripts/validate/check.sh` passes.
 2. `bin/dsq4 release-manifest --write` if a pin, profile, identity or schema changed; commit `release/manifest.json`.
-3. `bin/dsq4 setup` (rebuilds the app when it is not current for this checkout; `--rebuild-app` forces it so the app's
-   recorded revision is the release commit).
+3. `bin/dsq4 setup` (verifies this checkout's own links on every run; rebuilds the app when it is not current for this
+   checkout; `--rebuild-app` forces it so the app's recorded revision is the release commit).
 4. Live smoke tests on the release candidate (Workstation, profiles, Zed, vision, telemetry, backup and restore).
 5. Stop the model and the service; scratch holds nothing new.
 6. `bin/dsq4 seal` on the release commit, then `bin/dsq4 release-check --full` (every check `ok`; the tag row warns
    until the tag exists).
 7. `git tag -a v<version>` with a summary; `bin/dsq4 release-check` again (now the tag row is `ok`).
 8. A post-release user-data backup (`bin/dsq4 backup`), kept apart from the release manifest and seal.
+
+## Shared installation and checkout-local state
+
+Shared, once per Mac: models, the runtime, Q4's agent copy, the data, cache and log roots, manifests, the seal and the
+app. Per checkout, git-ignored and derived: `acp/vendor/omp` (Q4's agent sources), `agent-tools/state` and
+`agent-tools/cache` (links into the data and cache roots), and the optional `config/local.json`. Setup prepares
+shared state when it is missing or has drifted, and verifies the checkout's links on every run, so any number of
+checkouts can share one installation (M15). Runs with overridden roots (`DSQ4_DATA`, `DSQ4_CACHE`: tests, scratch)
+never create or re-point a checkout's links. The installed app and Zed's `Q4 · ` entries belong to one checkout at a
+time: the one that last ran `setup` (app) or `zed --apply` (Zed); doctor in another checkout names it.
 
 ## Artifact policy
 

@@ -122,9 +122,18 @@ def _software() -> list[dict]:
     ):
         path = function()
         rows.append(_check("Software", name, "ok" if path.exists() else level, safe_path(path), remedy))
-    vendor = CODE / "acp" / "vendor" / "omp"
-    rows.append(_check("Software", "Agent sources link", "ok" if vendor.exists() else "error", safe_path(vendor),
-                       "Run `bin/dsq4 generate` to link acp/vendor/omp to the installed agent."))
+    from dsq4 import instance
+
+    vendor = CODE / instance.VENDOR_LINK
+    if instance.temporary_roots():  # the checkout's link belongs to its configured roots, not to a test's
+        state = "ok" if vendor.exists() else "missing"
+        detail = safe_path(vendor) + ("" if vendor.exists() else ": missing") + " (temporary roots: not compared)"
+    else:
+        state = instance.link_state(vendor, instance.checkout_link_targets()[instance.VENDOR_LINK])
+        detail = safe_path(vendor) + ("" if state == "ok" else f": {state}")
+    rows.append(_check("Software", "Agent sources link", "ok" if state == "ok" else "error", detail,
+                       "A real file or folder is in the link's place: move it aside, then run `bin/dsq4 setup`." if state == "not a link" else
+                       "Run `bin/dsq4 setup` (it verifies this checkout's links on every run; `bin/dsq4 generate` also repairs them)."))
     from dsq4 import agent_patch
 
     try:
@@ -317,8 +326,10 @@ def _integrations() -> list[dict]:
     if zed_cli.exists():
         try:
             entries = zed.check()  # read-only
-            rows.append(_check("Integrations", "Zed agent entries", "ok" if entries["ok"] else "pending",
+            rows.append(_check("Integrations", "Zed agent entries", "ok" if entries["ok"] or entries.get("bound_to") else "pending",
                                f"the {len(zed.entries())} Q4 entries match the catalog" if entries["ok"] else
+                               f"the {len(zed.entries())} Q4 entries match the catalog and run the Q4 checkout at {safe_path(Path(entries['bound_to']))} "
+                               "(`bin/dsq4 zed --apply` here would point them at this checkout)" if entries.get("bound_to") else
                                f"not applied to the Zed settings ({', '.join(entries['missing'] + entries['different'] + entries['obsolete']) or 'entries differ'})",
                                "Run `bin/dsq4 zed --apply`: it replaces only the 'Q4 · ' entries and keeps a backup of the settings."))
         except (OSError, ValueError):

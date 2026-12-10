@@ -15,7 +15,7 @@
   "bundle_id": "local.dwarfstar-q4.workstation",
   "executable": "DwarfStarQ4",
   "name": "DwarfStar Q4",
-  "version": "0.1.0"
+  "version": "0.1.1"
  },
  "catalog_sha256": {
   "acp/omp-lock/pin.json": "c699375177051fafb8dccc1745dc2cd12fdb4084f5c07f27f6a9d9fec3264336",
@@ -260,6 +260,6 @@
   "seal": 3,
   "telemetry_events": 1
  },
- "tag": "v0.1.0",
- "version": "0.1.0"
+ "tag": "v0.1.1",
+ "version": "0.1.1"
 }

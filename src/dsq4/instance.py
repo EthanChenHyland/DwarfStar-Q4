@@ -266,27 +266,99 @@ def expected(model_id: str) -> dict[str, str]:
     return files
 
 
-def link_agent_tool_data() -> None:
-    """agent-tools keeps its mutable state in DATA and its browser cache in CACHE (machine-local, not in Git)."""
-    # A temporary instance (roots overridden by DSQ4_DATA / DSQ4_CACHE in the environment) never re-points an
-    # existing link: the checkout's links belong to its configured roots, or production's agents would follow a test.
-    # It never creates them either: a test or scratch run must leave the checkout exactly as it found it.
-    temporary = any(os.environ.get(v) for v in ("DSQ4_DATA", "DSQ4_CACHE"))
-    for name, target in (("state", STATE / "agent-tools"), ("cache", CACHE / "agent-tools")):
-        target.mkdir(parents=True, exist_ok=True)
-        if temporary:
-            continue
-        link = CODE / "agent-tools" / name
-        if link.is_symlink() and Path(os.readlink(link)) != target:
-            link.unlink()  # roots moved: point the link at the current one
-        if not link.exists() and not link.is_symlink():
-            link.symlink_to(target)
+# --------------------------------------------------------------- checkout-local links
+#
+# Shared state (models, runtimes, Q4's agent copy, the data root, manifests) is prepared once per Mac. Each checkout
+# also needs three git-ignored links of its own, which no shared state can stand in for: agent-tools keeps its mutable
+# state in DATA and its browser cache in CACHE, and the ACP transport imports Q4's own Oh My Pi sources through
+# acp/vendor/omp (never the global install). Every setup run verifies them in the checkout it runs from, whatever the
+# shared state says (M15: a second checkout on a Mac with Q4 data had none, because setup only generated when the
+# shared configuration had drifted).
+VENDOR_LINK = "acp/vendor/omp"
+
+
+def checkout_link_targets() -> dict[str, Path]:
+    """Checkout-relative link -> the path it must point at, from Q4's path layer (never a hard-coded home)."""
     from dsq4.paths import omp_packages
 
-    vendor = CODE / "acp" / "vendor" / "omp"  # the ACP transport imports Q4's own Oh My Pi sources (never the global install)
-    if not temporary and not vendor.exists() and not vendor.is_symlink() and omp_packages().is_dir():
-        vendor.parent.mkdir(exist_ok=True)
-        vendor.symlink_to(omp_packages())
+    return {"agent-tools/state": STATE / "agent-tools", "agent-tools/cache": CACHE / "agent-tools", VENDOR_LINK: omp_packages()}
+
+
+def temporary_roots() -> bool:
+    """Roots overridden in the environment (tests, scratch runs): the checkout's links belong to its configured roots,
+    so such a run never creates, re-points or removes them, or production's agents would follow a test."""
+    return any(os.environ.get(v) for v in ("DSQ4_DATA", "DSQ4_CACHE"))
+
+
+def link_state(link: Path, target: Path) -> str:
+    """ok, missing, wrong (a link to another existing place), broken (a link to nothing), target missing, or
+    not a link (a real file or folder, which Q4 never replaces)."""
+    if link.is_symlink():
+        pointed = Path(os.readlink(link))
+        pointed = pointed if pointed.is_absolute() else link.parent / pointed
+        if os.path.normpath(pointed) != os.path.normpath(target):
+            return "wrong" if link.exists() else "broken"
+        return "ok" if target.exists() else "target missing"
+    return "not a link" if link.exists() else "missing"
+
+
+def _agent_tree_ready(target: Path) -> str | None:
+    """Why the vendor link's target cannot be used yet, or None. Q4's own copy must carry its import record at the
+    pinned version; a configured omp_packages override only has to exist."""
+    from dsq4 import agent_runtime
+    from dsq4.paths import AGENT_RUNTIME
+
+    if not target.is_dir():
+        return "Q4's agent runtime is not installed (bin/dsq4 agent-runtime acquire --yes)"
+    if os.path.normpath(target) == os.path.normpath(AGENT_RUNTIME / "node_modules/@oh-my-pi"):
+        record = agent_runtime.provenance(AGENT_RUNTIME)
+        if not record or record.get("version") != agent_runtime.pin()["version"]:
+            return "Q4's agent runtime has no import record at the pinned version (bin/dsq4 agent-runtime verify)"
+    return None
+
+
+def ensure_checkout_links(code: Path | None = None, targets: dict[str, Path] | None = None, apply: bool = True) -> list[dict]:
+    """Verify, and with ``apply`` create or repair, this checkout's links. A missing link is created; a link that
+    points elsewhere or at nothing is replaced (a symbolic link is Q4's generated state); a real file or folder in
+    its place is refused and left alone; a correct link is not touched (no rewrite, no timestamp change)."""
+    code = Path(code or CODE)
+    targets = targets or checkout_link_targets()
+    rows = []
+    for name, target in targets.items():
+        link = code / name
+        state = link_state(link, target)
+        row = {"link": name, "target": str(target), "state": state, "action": "none"}
+        if name != VENDOR_LINK and state in ("missing", "wrong", "broken", "target missing") and apply:
+            target.mkdir(parents=True, exist_ok=True)  # agent-tools' own folders in DATA and CACHE
+            state = link_state(link, target) if state == "target missing" else state
+        if state == "not a link":
+            row["action"] = "refused"
+            row["detail"] = "a real file or folder is in the link's place; it is never replaced (move it aside, then run setup)"
+        elif state in ("missing", "wrong", "broken") or (state == "target missing" and name == VENDOR_LINK):
+            problem = _agent_tree_ready(target) if name == VENDOR_LINK else None
+            if problem:
+                row["action"], row["detail"] = "unavailable", problem
+            elif apply:
+                if link.is_symlink():
+                    link.unlink()  # only ever a symbolic link: Q4's own generated state
+                link.parent.mkdir(parents=True, exist_ok=True)
+                link.symlink_to(target)
+                row["action"] = "created" if state == "missing" else "repaired"
+            else:
+                row["action"] = "would create" if state == "missing" else "would repair"
+        rows.append(row)
+    return rows
+
+
+def link_agent_tool_data() -> list[dict]:
+    """`generate` and `setup`: this checkout's links, unless the roots are temporary (then only the target folders
+    are made, and the checkout is left exactly as it was)."""
+    targets = checkout_link_targets()
+    if temporary_roots():
+        for name in ("agent-tools/state", "agent-tools/cache"):
+            targets[name].mkdir(parents=True, exist_ok=True)
+        return []
+    return ensure_checkout_links(targets=targets)
 
 
 def generate(model_id: str) -> dict:
