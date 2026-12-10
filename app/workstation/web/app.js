@@ -323,8 +323,11 @@ function renderModels() {
   S.modelTab = S.modelTab || S.model;
   const m = modelOf(S.modelTab), d = S.catalog.details[S.modelTab], measured = d.measured || {};
   const assets = d.assets, total = m.disk_bytes;
-  const order = [["main", "Model, part 1"], ["ple", "PLE table, part 2"], ["draft", "Draft model"], ["vision", "Vision projector"]];
-  const colors = { main: TONE[m.id], ple: "#3d6f8f", draft: "#6fb59a", vision: "#c98a8a" };
+  // The catalog's own assets, whatever they are (Q4: the MLX target directory, which holds the language model, the PLE
+  // table and the vision tower, and the DFlash2 draft); never a fixed list of keys.
+  const KNOWN = { target: ["Model: language model, PLE table, vision tower", TONE[m.id]], draft: ["Draft model", "#6fb59a"] };
+  const order = Object.keys(assets).map((k) => [k, KNOWN[k]?.[0] || k]);
+  const colors = Object.fromEntries(Object.keys(assets).map((k) => [k, KNOWN[k]?.[1] || "#8a8f98"]));
   const plan = m.memory_plan, limit = plan.metal_working_set_gib;
   const state = S.state?.models[m.id];
   const splash = state?.running ? (state.splash || {}) : {};

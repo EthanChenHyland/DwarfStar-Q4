@@ -67,14 +67,14 @@
     "models": [
       "qwen4"
     ],
-    "text": "The agent's shell may make outbound network connections (a deliberate decision, M10: package installs and documentation fetches work). The agent sandbox denies writes outside the workspace and Q4's roots, denies every production DwarfStar port, and refuses git push in every approval mode."
+    "text": "The agent's shell may make outbound network connections in every approval mode (a deliberate decision, M10: package installs and documentation fetches work). In Workspace Auto and Ask the sandbox also denies writes outside the workspace and Q4's roots and every production DwarfStar port; Full Auto has no sandbox. git push is refused in every mode."
   },
   {
     "id": "full-auto-scope",
     "models": [
       "qwen4"
     ],
-    "text": "Full Auto answers the agent's permission requests without asking; it is intentionally broad for the workspace and still refuses git push, writes to production DwarfStar and the guarded paths. Workspace Auto (the default) asks before any shell command it cannot classify as safe; Ask asks before every tool."
+    "text": "Approval modes decide what the agent can reach. Workspace Auto (the default): the shell runs in a macOS Seatbelt sandbox and the file tools stay inside the chat's workspace; writes elsewhere, credential and keychain paths, production DwarfStar's ports and computer use are refused, and shell commands it cannot classify as safe need approval. Ask: every tool call needs approval. Full Auto: no sandbox and no prompts; the agent acts as your macOS user, with the shell and file tools anywhere on disk (production DwarfStar included), the network, browser automation and, if KimiCU is installed and granted Accessibility and Screen Recording, computer use of the screen, mouse and keyboard. In every mode git push and git-configuration tampering are refused. Full Auto needs an explicit confirmation to enter and stays set until changed."
   },
   {
     "id": "agent-state-in-workspace",
@@ -102,6 +102,6 @@
     "models": [
       "qwen4"
     ],
-    "text": "If KimiCU.app is installed in /Applications, the agent also gets its local computer-use tools (inherited from DwarfStar 1.1.1, acp/kimicu.json). It shares the one screen with any other agent using computer use, including production DwarfStar's; do not run both at once."
+    "text": "If KimiCU.app is installed in /Applications, the agent gets its local computer-use tools in Full Auto (Workspace Auto and Ask refuse them). It shares the one screen with any other agent using computer use, including production DwarfStar's; do not run both at once."
   }
 ]

@@ -4,7 +4,7 @@ A local coding-agent workstation for **Qwen4-35B-A3B** on an Apple-Silicon Mac. 
 ([docs/PROVENANCE.md](docs/PROVENANCE.md)) and is an independent product that runs beside a production DwarfStar
 installation without sharing any path, port, app identity, editor entry, agent runtime, session or backup with it.
 
-**Release: 0.1.2** ([changelog](CHANGELOG.md), [release notes](docs/RELEASE-NOTES-0.1.2.md); first release [0.1.0](docs/RELEASE-NOTES-0.1.0.md)).
+**Release: 0.1.3** ([changelog](CHANGELOG.md), [release notes](docs/RELEASE-NOTES-0.1.3.md); first release [0.1.0](docs/RELEASE-NOTES-0.1.0.md)).
 
 | | DwarfStar Q4 |
 |---|---|
@@ -28,7 +28,7 @@ about 1.5 GB for the runtime and agent.
 
 Prerequisites: Homebrew Python 3.12, Bun, Node 22.15+, the Xcode command-line tools; Zed is optional. Downloads: about
 0.3 GB of npm packages for the agent, 0.13 GB for the runtime and 33 GB for the model and its draft, each from its
-original source. Clone the repository, then from a checkout of the release tag (`git checkout v0.1.2`):
+original source. Clone the repository, then from a checkout of the release tag (`git checkout v0.1.3`):
 
 ```bash
 bin/dsq4 agent-runtime acquire --yes   # Q4's own agent from acp/omp-lock (npm, pinned; never the global install)
@@ -53,7 +53,10 @@ never touches production DwarfStar; running it again changes nothing.
 ## Use
 
 * **Workstation**: open `DwarfStar Q4.app`. Chats run the coding agent in a per-chat workspace; attach or paste images;
-  choose the reasoning profile per chat; approvals are Workspace Auto (default), Ask or Full Auto.
+  choose the reasoning profile per chat. Tool approval (Settings, for every chat and Zed session): Workspace Auto
+  (default: sandboxed to the chat's workspace), Ask (every tool call needs approval) or Full Auto (no sandbox, no prompts:
+  the agent acts as your macOS user across the disk and the network, and with KimiCU the screen). `git push` is refused in
+  every mode.
 * **Zed**: pick a `Q4 · Qwen4-35B-A3B LOW` (or OFF / HIGH / XHIGH) agent in the Agent panel.
 * **Live → Advanced**: throughput, time to first token, prefix reuse, DFlash2 acceptance, memory, PLE rows and vision
   while a model runs, and the last agent request's numbers. Numbers only; turn it off with `DSQ4_TELEMETRY=0` or

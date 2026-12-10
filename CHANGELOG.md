@@ -2,6 +2,18 @@
 
 DwarfStar Q4 versions are independent of DwarfStar's and are never compared with them.
 
+## 0.1.3, 2026-12-10: Models page fix
+
+A patch release; no model, runtime, agent, profile or setting change. Release notes:
+[docs/RELEASE-NOTES-0.1.3.md](docs/RELEASE-NOTES-0.1.3.md).
+
+* The Workstation's Models page drew a fixed list of production DwarfStar's older model files and failed on Q4's
+  catalog, so it stayed empty. Its storage panel now lists the catalog's own assets (the model folder and the draft).
+  A headless test renders the page from the service's real catalog.
+* The known limitations and README now state what each tool-approval mode allows. 0.1.2 said Full Auto still refused
+  writes to production DwarfStar; it does not: Full Auto runs without a sandbox and refuses only git push and
+  git-configuration tampering.
+
 ## 0.1.2, 2026-12-10: DFlash2 licence re-pin
 
 A licensing and reproducibility patch; no feature, model behaviour, quality or speed change. Release notes:
