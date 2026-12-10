@@ -6,6 +6,8 @@ import {classify} from './latency.ts';
 import {observe,activeProfile} from './lifecycle.ts';
 import {ROOT} from './paths.ts';
 import {RepetitionGuard,GUARD_STOPPED} from './repetition-guard.ts';
+import {emit} from './events.ts';
+import {absorb,requestFacts,outcome} from './inference-receipt.ts';
 import {getOpenAIStreamIdleTimeoutMs,getOpenAIStreamFirstEventTimeoutMs} from './vendor/omp/pi-ai/src/utils/idle-iterator.ts';
 export const API='dsq4-infrastructure-completions';
 export class Wire {
@@ -13,10 +15,13 @@ export class Wire {
  eof_received=false;consumer_cancelled=false;protocol_error=false;terminal_signal:any=null;connection_state='open';transport_exception:any=null;
  timeout_watchdog:any=null;
  guard:RepetitionGuard|null=null;trip:any=null;
+ // M13: Splash's own numbers for this request (timings, usage, metrics), folded from the stream's last chunks.
+ splash:any=null;
  line(line:string){if(line===''){if(this.dataLines.length)this.data(this.dataLines.join('\n'));this.dataLines=[];}else if(line.startsWith('data:'))this.dataLines.push(line.slice(5).replace(/^ /,''));}
  data(raw:string){
   raw=raw.trim();if(!raw)return;if(raw==='[DONE]'){this.done=true;this.normal=true;return;}
   let v:any;try{v=JSON.parse(raw);}catch{this.protocol_error=true;return;}
+  try{this.splash=absorb(this.splash,v);}catch{}
   if(v.usage)this.usage_observed=true;
   for(const c of v.choices??[]){if(c.finish_reason){this.finish=c.finish_reason;this.normal=true;}
    // A tool call disarms the repetition guard before anything else in its chunk is looked at.
@@ -61,6 +66,9 @@ export function guardedStream(model:any,context:any,options:any={},latency:any,d
  const record:any=observe(()=>latency.start(),{start:performance.now()/1000});observe(()=>latency.nextRequest(record));
  const event=(type:string,data:any={})=>observe(()=>latency.event(type,{...core?.facts(request),...data}));
  const controlledFetch=async(input:any,init:any)=>{
+  // M13: one inference_request receipt per request to the telemetry hub, numbers only, sent once at its end.
+  const facts=observe(()=>requestFacts(init?.body),{})??{};let sent=false;
+  const receipt=(o:string)=>{if(sent)return;sent=true;observe(()=>emit('inference_request',{...(wire.splash??{}),...facts,outcome:o}));};
   // Record request configuration without altering messages, payload, or response.
   try {
    const receipt=process.env.DSQ4_WIRE_RECEIPT;
@@ -95,7 +103,7 @@ export function guardedStream(model:any,context:any,options:any={},latency:any,d
    }
    // reader.cancel() resolves an outstanding read with done:true. This is NOT EOF.
    if(cancelled||closed)return;
-   if(item.done){closed=true;wire.close();observe(()=>core?.streamItem(wire.safe()));if(wire.failure&&recoveryEnabled)controller.error(new Error(HOLD));else controller.close();}
+   if(item.done){closed=true;wire.close();observe(()=>core?.streamItem(wire.safe()));receipt(outcome(wire.finish,wire.failure));if(wire.failure&&recoveryEnabled)controller.error(new Error(HOLD));else controller.close();}
    else {
     // Observation is fail-open; it never suppresses, rewrites or delays a chunk.
     observe(()=>wire.feed(item.value));
@@ -103,7 +111,7 @@ export function guardedStream(model:any,context:any,options:any={},latency:any,d
     // this chunk, and end the stream with the guard's own reason. Nothing from the response is dispatched.
     if(wire.trip&&!wire.failure){
      guardTrips++;wire.fail('MODEL_REPETITION','repetition_guard');wire.connection_state='guard_stopped';closed=true;
-     event('repetition_guard',{...wire.safe()});observe(()=>(deps.recordGuard??recordGuard)(wire.trip));
+     event('repetition_guard',{...wire.safe()});observe(()=>(deps.recordGuard??recordGuard)(wire.trip));receipt('guard_stopped');
      try{await reader.cancel('DwarfStar Q4 repetition guard');}catch{}
      controller.error(new Error(GUARD_STOPPED(wire.trip)));return;
     }
@@ -113,6 +121,7 @@ export function guardedStream(model:any,context:any,options:any={},latency:any,d
    }
   },async cancel(reason){
    cancelled=true;wire.consumer_cancelled=true;wire.connection_state=wire.normal?'complete':'consumer_closed';
+   receipt(wire.normal?outcome(wire.finish,wire.failure):'cancelled');
    event('stream_consumer_closed',{condition:wire.normal?'normal provider terminal cleanup':'provider/user consumer closed',...wire.safe()});
    try{await reader.cancel(reason);}catch(error){
     if(wire.normal||options.signal?.aborted){event('stream_cleanup_exception_ignored',{...wire.safe(),condition:'terminal consumer cancellation cleanup'});return;}

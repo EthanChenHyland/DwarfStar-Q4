@@ -41,6 +41,7 @@
         "install/gguf.py": "23c3f5756ea37717a5eeab31f307bc543f95e41453830815142c321bee11a406"
       },
       "advanced_telemetry": {
+        "inference": "status",
         "dflash": "none",
         "routing": "unavailable",
         "experts": "unavailable",

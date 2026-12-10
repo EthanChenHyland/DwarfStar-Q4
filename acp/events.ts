@@ -8,7 +8,8 @@ let socket:any;
 export function emit(kind:string,fields:any={}){
  if(!enabled)return;
  try{
-  if(!socket){socket=dgram.createSocket('udp4');socket.unref?.();socket.on?.('error',()=>{});}
+  // Bound to loopback, the one UDP bind the agent's sandbox allows (agent-tools/boundary.py); a send waits for the bind.
+  if(!socket){socket=dgram.createSocket('udp4');socket.on?.('error',()=>{});socket.bind(0,'127.0.0.1');socket.unref?.();}
   const data=Buffer.from(JSON.stringify({v:1,t:Date.now()/1000,src:'agent',model:process.env.DSQ4_MODEL,profile:process.env.DSQ4_PROFILE_ID,kind,...fields}));
   if(data.length<=8192)socket.send(data,port,'127.0.0.1',()=>{});
  }catch{/* telemetry never affects the session */}

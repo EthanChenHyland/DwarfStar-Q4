@@ -7,9 +7,10 @@ One hub runs inside the Workstation service. It
 * fans events out to subscribers (the Workstation's event stream);
 * records a bounded history per session (one per model start) for replay.
 
-Inference telemetry (decode cycles, router and PLE aggregates) does not pass through the hub: the Workstation reads it
-from the model server's GET /telemetry (docs/GUI-TELEMETRY-AUDIT.md). The retired native runtime's per-token `tick`
-events, their router heat and detail levels are gone; no retained recording contains them.
+Inference telemetry (M13, dsq4.telemetry.inference) passes through the hub but is never recorded: the service's
+sampler publishes a `dsq4.inference/1` snapshot of Splash's /status at 5 Hz while somebody watches, and each agent sends
+one `inference_request` receipt (numbers only) per finished request. Both reach subscribers and the live snapshot;
+session files keep runtime, agent and tool events only. A datagram claiming to be a sampler snapshot is refused.
 """
 from __future__ import annotations
 
@@ -23,6 +24,7 @@ import time
 from pathlib import Path
 
 from dsq4 import telemetry
+from dsq4.telemetry import inference
 from dsq4.paths import TELEMETRY
 
 RING = 4000
@@ -122,6 +124,18 @@ class Hub:
 
     def ingest(self, event: dict) -> None:
         kind = event["kind"]
+        if kind == "inference":  # only the in-process sampler publishes snapshots
+            self.counts["refused"] += 1
+            return
+        if kind == "inference_request":
+            value = inference.receipt(event)
+            if value is None:
+                self.counts["malformed"] += 1
+                return
+            self.counts[kind] += 1
+            self.live["inference_request"] = value
+            self.publish({"kind": kind, "src": "agent", **value}, record=False)
+            return
         self.counts[kind] += 1
         if kind == "tool":
             self._tool(event)
@@ -130,6 +144,12 @@ class Hub:
         elif kind == "agent":
             self.live["agent"] = {k: event.get(k) for k in ("phase", "profile", "effort", "approval_mode")}
         self.publish(event)
+
+    def inference(self, value: dict) -> None:
+        """A sampler snapshot: kept as the live picture and sent to subscribers, never recorded."""
+        self.counts["inference"] += 1
+        self.live["inference"] = value
+        self.publish({"kind": "inference", "src": "service", **value}, record=False)
 
     def publish(self, event: dict, record: bool = True) -> None:
         with self.lock:

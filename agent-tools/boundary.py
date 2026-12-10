@@ -108,6 +108,12 @@ def tooling_policy(workspace, read_extra=()):
     # or a Workspace Auto chat could switch the installation to Full Auto. Later rules win in seatbelt.
     for port in sorted({telemetry.DEFAULT_HTTP_PORT, telemetry.http_port(), *Production.PORTS}):
         rules += '(deny network-outbound (remote tcp "localhost:' + str(int(port)) + '"))\n'
+    # M13: the agent's telemetry datagrams (acp/events.ts: tool events and inference receipts, numbers only) leave from
+    # a UDP socket bound to loopback, which Seatbelt treats as a bind; before this every one was refused (EPERM) and
+    # dropped. Loopback binds only; production DwarfStar's ports stay closed to UDP as to TCP.
+    rules += '(allow network-bind (local udp "localhost:*"))\n'
+    for port in sorted(Production.PORTS):
+        rules += '(deny network-outbound (remote udp "localhost:' + str(int(port)) + '"))\n'
     return rules
 
 

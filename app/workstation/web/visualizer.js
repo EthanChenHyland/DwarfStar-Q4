@@ -4,7 +4,8 @@
  * - the model server's GET /telemetry, polled while this view is open: DFlash2 verify cycles (exact per cycle),
  *   router aggregates and optional sampled selections (ds3), PLE row-store aggregates (ds3);
  * - the service: the catalog, Splash's /status (via /api/state), the agent's request receipt, host samples, and the
- *   agent's tool events on the event stream.
+ *   agent's tool events on the event stream;
+ * - M13: the Qwen4 runtime cards above the canvas (inference.js), from dsq4.inference/1 snapshots and receipts.
  * What each runtime reports comes from its catalog capabilities (dflash, routing, routing_levels, ple); ds2 reports
  * decode cycles only, and its router and PLE regions say "not reported". A replayed session file carries the agent's
  * tool actions and runtime events only. No token text, reasoning or tool arguments are ever shown. */
@@ -80,6 +81,7 @@
         <select id="viz-session" aria-label="Session"><option value="">Live</option></select>
         <button class="ghost small-button" id="viz-pause">Pause</button>
       </div>
+      <div id="viz-inference" style="margin-bottom:12px"></div>
       <canvas id="viz-canvas" style="height:600px" aria-label="Model visualizer"></canvas>
       <div class="row" style="margin-top:8px"><span class="small muted" style="width:70px">Timeline</span>
         <input type="range" id="viz-scrub" min="0" max="0" value="0" style="flex:1" aria-label="Scrub recent events">
@@ -117,6 +119,8 @@
     };
     new ResizeObserver(resize).observe(V.canvas);
     S.listeners.push(onEvent);
+    // M13: Qwen4 runtime cards (inference.js), live events only.
+    if (D.Inference) { D.Inference.mountInto(V.root.querySelector("#viz-inference")); S.listeners.push(D.Inference.onEvent); }
     V.mounted = true;
     V.root.querySelector("#viz-status").innerHTML = D.runningLine();
     resize();
@@ -500,8 +504,15 @@
     drawBottom(colL, top + mainH + 12, W - 28, bottomH, tick, now);
     renderFacts(m);
   }
+  /* The PLE n-gram table: a GGUF catalog names it as an asset; Q4's MLX checkpoint keeps it in the model directory,
+   * whose size Splash itself reports (M13: inference.js snapshot, streamed_table.table_bytes). Never guessed. */
+  function pleTable(m) {
+    const asset = ((S.catalog.details[m.id] || {}).assets || {}).ple, snap = D.Inference && D.Inference.state.snap;
+    const bytes = asset ? asset.bytes : snap && snap.ple && snap.ple.table_bytes;
+    return { gib: typeof bytes === "number" ? (bytes / 2 ** 30).toFixed(1) + " GiB" : "size not reported yet", file: asset ? asset.file : "the model directory's n-gram shards" };
+  }
   function drawStorage(x, y, w, h, m, now) {
-    const g = V.g, assets = S.catalog.details[m.id].assets;
+    const g = V.g, table = pleTable(m), assets = (S.catalog.details[m.id] || {}).assets || {};
     box(x, y, w, h, "Storage", "SSD");
     const reading = now - V.pleReadAt < 900;
     const pleY = y + 34, pleH = 96;
@@ -509,9 +520,9 @@
     g.beginPath(); g.roundRect(x + 10, pleY, w - 20, pleH, 7); g.fill(); g.stroke();
     const inner = w - 36;  // text width inside a card: 18 px inset on both sides
     label("PLE n-gram table", x + 18, pleY + 8, COLORS.ple, "600 11.5px -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif", "left", inner);
-    label(m.quantization.ple.split(",")[0] + " · " + (assets.ple.bytes / 2 ** 30).toFixed(1) + " GiB", x + 18, pleY + 25, COLORS.muted, undefined, "left", inner);
+    label(m.quantization.ple.split(",")[0] + " · " + table.gib, x + 18, pleY + 25, COLORS.muted, undefined, "left", inner);
     label("stays on disk · read per token", x + 18, pleY + 41, COLORS.faint, "10.5px -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif", "left", inner);
-    hint(x + 10, pleY, w - 20, pleH, `PLE n-gram table: ${assets.ple.file} (${(assets.ple.bytes / 2 ** 30).toFixed(2)} GiB, ${m.quantization.ple})`);
+    hint(x + 10, pleY, w - 20, pleH, `PLE n-gram table: ${table.file} (${table.gib}, ${m.quantization.ple})`);
     // ds3: the row store's own counters (requests, cache hits, SSD reads), aggregated per poll interval.
     const ple = V.ple || {};
     if (!pleReported()) label(V.replay ? "read rate: not in this recording" : "read rate: not reported", x + 18, pleY + 60, COLORS.muted, "10.5px -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif", "left", inner);
@@ -522,7 +533,10 @@
     if (pleReported() && V.ple) hint(x + 10, pleY + 56, w - 20, pleH - 56, `This session: ${(ple.requested || 0).toLocaleString()} rows requested, ${(ple.hits || 0).toLocaleString()} served from the row cache, ${(ple.rows || 0).toLocaleString()} read from the SSD (${((ple.bytes || 0) / 2 ** 20).toFixed(2)} MiB). Read latency p50 ${ple.p50 != null ? ple.p50 + " ms" : "–"}, p95 ${ple.p95 != null ? ple.p95 + " ms" : "–"}. Row cache ${(ple.cached_rows || 0).toLocaleString()} of ${(ple.capacity_rows || 0).toLocaleString()} rows.`);
     let fy = pleY + pleH + 14;
     label("MODEL FILES · resident", x + 12, fy, COLORS.faint, "600 9.5px -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif", "left", w - 24); fy += 16;
-    [["main", "Model, part 1"], ["draft", "Draft model"], ["vision", "Vision projector"]].forEach(([k, name]) => {
+    // The catalog's own assets: a GGUF split (main, vision projector) or Q4's MLX directory (target with its vision
+    // tower) and the draft.
+    const NAMES = { target: "Model (MLX, vision tower inside)", main: "Model, part 1", draft: "Draft model", vision: "Vision projector" };
+    Object.keys(assets).filter((k) => k !== "ple" && assets[k] && typeof assets[k].bytes === "number").map((k) => [k, NAMES[k] || k]).forEach(([k, name]) => {
       if (fy + 44 > y + h - 40) return;  // never draw below the panel
       g.fillStyle = "#0c1017"; g.strokeStyle = COLORS.line; g.lineWidth = 1; g.beginPath(); g.roundRect(x + 10, fy, w - 20, 44, 6); g.fill(); g.stroke();
       label(name + " · " + (assets[k].bytes / 2 ** 30).toFixed(2) + " GiB", x + 18, fy + 5, COLORS.text, "11px -apple-system, BlinkMacSystemFont, \"Helvetica Neue\", sans-serif", "left", inner);
@@ -548,8 +562,11 @@
     g.fillStyle = "#0c1017"; g.strokeStyle = COLORS.line; g.beginPath(); g.roundRect(bx, by, bw, bh, 5); g.fill(); g.stroke();
     const receipt = (S.state?.models?.[D.runningModel()] || {}).last_request || {};
     const used = (receipt.input_tokens || 0) + (receipt.output_tokens || 0), kvFilled = Math.min(mem.kv_gib, used * m.cache.kv_bytes_per_token / 2 ** 30);
-    const expertsGib = mem.routed_experts_gib, trunk = Math.max(0, mem.resident_model_gib - expertsGib);
-    const parts = [["Routed experts", expertsGib, tone()], ["Trunk + draft", trunk, "#3f6fa0"], ["Vision projector", mem.projector_gib || 0, "#e58f8f"], ["KV cache (filled)", kvFilled, COLORS.good], ["KV cache (reserved)", mem.kv_gib - kvFilled, "#1f4a37"], ["Graph buffers", mem.buffers_gib, COLORS.warn]];
+    // A catalog that splits out the routed experts draws them apart; Q4's (no routed_experts_gib) draws the model whole.
+    const known = (v) => typeof v === "number" && Number.isFinite(v), expertsGib = mem.routed_experts_gib;
+    const model = known(expertsGib) ? [["Routed experts", expertsGib, tone()], ["Trunk + draft", Math.max(0, mem.resident_model_gib - expertsGib), "#3f6fa0"]]
+      : [["Model", mem.resident_model_gib, "#3f6fa0"], ["Draft", mem.draft_gib, "#7fd6a3"]];
+    const parts = [...model, ["Vision", mem.projector_gib || 0, "#e58f8f"], ["KV cache (filled)", kvFilled, COLORS.good], ["KV cache (reserved)", mem.kv_gib - kvFilled, "#1f4a37"], ["Graph buffers", mem.buffers_gib, COLORS.warn]].filter(([, gib]) => known(gib));
     let cy = by + bh, ly = by;
     parts.forEach(([name, gibs, color]) => {
       const ph = gibs / total * bh; cy -= ph;
@@ -814,7 +831,7 @@
     syncLayerSlider();
     if (hasRouting()) {
       V.root.querySelector("#viz-facts").innerHTML = `
-      <p><b>Storage.</b> Only the PLE n-gram table (${D.esc(m.quantization.ple.split(",")[0])}, ${(S.catalog.details[m.id].assets.ple.bytes / 2 ** 30).toFixed(1)} GiB) is read from disk while the model runs, a few rows per token; the row store reports its requests, cache hits and SSD reads, shown here per poll. The model, the draft model and the vision projector stay resident in unified memory.</p>
+      <p><b>Storage.</b> Only the PLE n-gram table (${D.esc(m.quantization.ple.split(",")[0])}, ${pleTable(m).gib}) is read from disk while the model runs, a few rows per token; the row store reports its requests, cache hits and SSD reads, shown here per poll. The model, the draft model and the vision projector stay resident in unified memory.</p>
       <p><b>Processor.</b> Each token passes through the layers; in every layer a router picks a few of the experts. The GPU's own grouping step counts those routes per layer and expert into a small page the engine reads when this view polls: an <b>aggregate</b>, not a per-token record, and it includes speculative rows a later check rejects. <i>Sampled selections</i> also copies the experts one decode step in N chose (no weights). Nothing is recomputed and nothing waits for this view.</p>
       <p><b>Draft.</b> A small DFlash2 draft model proposes tokens and the target verifies them; only verified tokens are output. This panel shows proposals, acceptances and rejections per verify cycle; the Standard view keeps the running total.</p>
       <p><b>Context.</b> The KV cache (K ${D.esc(m.cache.k_cache_dtype)}, V ${D.esc(m.cache.v_cache_dtype)}) is reserved for the full ${m.context_label} context at load and fills as the conversation grows.</p>
@@ -824,11 +841,11 @@
       return;
     }
     V.root.querySelector("#viz-facts").innerHTML = `
-      <p><b>Storage.</b> The n-gram (PLE) table (${(S.catalog.details[m.id].assets.ple.bytes / 2 ** 30).toFixed(1)} GiB in the candidate GGUF) is read from disk while the model runs, a few rows per token; the rest of the model is loaded into unified memory at start.</p>
+      <p><b>Storage.</b> The n-gram (PLE) table (${pleTable(m).gib}) stays on the SSD and is read a few rows per token through a host row cache; the cards above show the row store's own counters (lookups, cache hits, SSD reads). The rest of the model is loaded into unified memory at start.</p>
       <p><b>Processor.</b> The model's published configuration has ${arch().layers ?? "?"} layers; in each, a router picks ${arch().experts_active ?? "?"} of ${arch().experts_per_layer ?? "?"} routed experts, plus a shared expert. DwarfStar Q4's runtime does not report those selections, so the processor says so instead of drawing estimates.</p>
-      <p><b>Draft.</b> Speculative decoding is unconfigured in DwarfStar Q4: no draft model is loaded, so there are no draft proposals or acceptances to show.</p>
+      <p><b>Draft.</b> A DFlash2 draft model proposes up to 8 tokens a cycle and the target verifies them; only verified tokens are output. The cards above show proposals, acceptances, verify cycles and tokens per cycle per request and since start; this runtime does not report each cycle, so no per-cycle bars are drawn.</p>
       <p><b>Context.</b> The KV cache (K ${D.esc(m.cache.k_cache_dtype)}, V ${D.esc(m.cache.v_cache_dtype)}) is reserved for the configured ${m.context_label} context at load and fills as the conversation grows.</p>
-      <p><b>Runtime.</b> Splash-m1 reports requests, rates, latency, prefix-cache use and its memory plan. Router, expert, n-gram and draft activity are not reported by DwarfStar Q4's runtime; those regions say so instead of drawing estimates.</p>
+      <p><b>Runtime.</b> Stock Splash-m1 1.7.7-m1 reports requests, rates, latency, prefix-cache use, draft totals, the n-gram row store and its memory, shown in the cards above. Router selections, expert activity and per-cycle draft detail are not reported by DwarfStar Q4's runtime; those regions say so instead of drawing estimates. Routing counts would be operational telemetry only, never evidence of what an expert "knows".</p>
       <p><b>Privacy.</b> The view shows counts, ids and timings. It never shows token text, reasoning or tool arguments.</p>`;
     renderActions(); renderHistory();
   }

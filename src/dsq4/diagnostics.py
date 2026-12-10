@@ -222,9 +222,14 @@ def _installation() -> list[dict]:
             rows.append(_check("Models", f"{model['short_name']} agent integration", "pending",
                                agent_status or "deferred: the Q4 agent (Oh My Pi copy, tools) is not yet connected to the live model",
                                "The agent milestone connects the agent to the live model."))
-        if status.get("telemetry"):
-            rows.append(_check("Models", f"{model['short_name']} advanced telemetry", "pending", "unavailable by design: request metrics only",
-                               "Not planned before the telemetry milestone."))
+        # M13: ready once the runtime reports inference telemetry (backend "inference": "status") and the live
+        # validation is recorded; routing and other engine-internal detail stay deferred (docs/M13-TELEMETRY.md).
+        telemetry_status = status.get("telemetry", "")
+        if telemetry_status:
+            ready = telemetry_status.startswith("validated") and (model.get("backend") or {}).get("telemetry", {}).get("inference") == "status"
+            rows.append(_check("Models", f"{model['short_name']} advanced telemetry", "ok" if ready else "pending",
+                               telemetry_status if ready else "unavailable by design: request metrics only",
+                               "Live Qwen4 runtime cards in Live → Advanced; validate with scripts/validate/m13/ (docs/M13-TELEMETRY.md)."))
         # M7: durable output controls (per-request ceiling, reasoning budget, repetition guard) as the agent loads them.
         controls = instance.output_controls(model_id)
         g = controls["guard"]

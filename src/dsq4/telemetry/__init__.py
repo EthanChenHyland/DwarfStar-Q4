@@ -48,7 +48,16 @@ def http_port() -> int:
 
 
 def enabled() -> bool:
-    return os.environ.get("DSQ4_TELEMETRY", "1") != "0"
+    """Telemetry is on unless DSQ4_TELEMETRY=0 or config/local.json sets "telemetry": false. Off, nothing is sent and
+    the service's inference sampler never reads the model's /status; inference itself is the same either way."""
+    if os.environ.get("DSQ4_TELEMETRY", "1") == "0":
+        return False
+    try:
+        from dsq4.paths import local_config
+
+        return local_config().get("telemetry", True) is not False
+    except Exception:
+        return True
 
 
 def emit(kind: str, **fields) -> None:

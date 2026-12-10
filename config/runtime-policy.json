@@ -69,7 +69,7 @@
       "vision_zed": "validated (M4): an image pasted into a 'Q4 · ' thread in Zed 1.22 reached Qwen4 as a native ACP image and was read correctly; the session stayed in the workspace's .omp-dsq4-* folder",
       "speculative_decoding": "required by Splash: RadixArk DFlash2 draft loaded (license not stated; local use only); not tuned",
       "context": "131072 served (default); measured in M6: correct to 996,783 tokens on a measurement-only launch (peak 31.7 GiB, no SSD spill), cold prefill 687 tok/s at 8K falling to 367 tok/s at 1M (TTFT 4 min at 128K, 9 min at 256K, 21 min at 512K, 45 min at 1M); follow-ups reuse the prefix (0.2-0.3 s). Larger contexts are not offered",
-      "telemetry": "request metrics from Splash /status only; router, expert, n-gram and draft detail unavailable",
+      "telemetry": "validated (M13): Layer A from stock Splash, no engine patch: live 5 Hz /status snapshots while a window watches (phase, now/lifetime prefill and decode rates, TTFT, prefix reuse, DFlash2 acceptance, Metal and process memory, KV, PLE row store, vision encodes) and one numbers-only receipt per agent request (TTFT, rates, cached tokens, proposed/accepted, verify cycles, tokens per cycle); overhead within noise; routing, shared-expert and per-stage timing deferred (need an engine patch)",
       "agent_output": "M7: each agent request may produce up to 32,768 tokens, its reasoning closed by Splash at 24,576; a repetition guard in Q4's agent transport stops a response whose reasoning or reply repeats itself, records it, and lets the agent continue once. Direct API requests keep the model's 65,536-token ceiling",
       "agent": "validated (M3): Q4's Oh My Pi copy through bin/dsq4-acp, sandboxed (Workspace Auto), fixed a failing test project in two turns; sessions persist and resume; Workstation chats work; Zed entry applied and smoke-tested from Zed (M3.5)"
     }
@@ -82,7 +82,7 @@
     "speculative": "RadixArk/Qwen4-35B-A3B-Dflash2 (required by Splash); every drafted token verified by the target",
     "vision": "the BF16 tower in the target directory, loaded resident (0.84 GiB); images arrive as base64 data URLs only, resized to multiples of 32 px within 4,194,304 pixels",
     "batch": "one model at a time",
-    "telemetry": "request metrics and the memory plan from the runtime's /status once installed; nothing else",
+    "telemetry": "M13: dsq4.inference/1 from the runtime's own /status (read at 5 Hz only while a Workstation window watches) and the responses' own timings, usage and metrics; numbers only, never recorded; no engine patch",
     "logging": "one server log per start in <logs>/<model>/ (newest 10 kept); lifecycle journal <logs>/lifecycle.jsonl"
   },
   "lifecycle": {

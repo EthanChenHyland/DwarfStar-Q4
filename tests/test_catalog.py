@@ -200,7 +200,7 @@ class RuntimeTests(unittest.TestCase):
         self.assertTrue(pin["directory"].startswith("Runtimes/") and pin["source_directory"].startswith("Sources/splash-m1/"))
         self.assertEqual(pin["release_artifacts"]["install-m1.sh"]["use"], "forbidden: global installer")
         model = catalog.model("qwen4")
-        self.assertEqual(model["backend"]["telemetry"], {"dflash": "none", "routing": "unavailable", "routing_levels": [], "ple": "none"})
+        self.assertEqual(model["backend"]["telemetry"], {"inference": "status", "dflash": "none", "routing": "unavailable", "routing_levels": [], "ple": "none"})
 
 
 if __name__ == "__main__":

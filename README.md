@@ -5,7 +5,7 @@ from DwarfStar 1.1.1 ([docs/PROVENANCE.md](docs/PROVENANCE.md)) and is an indepe
 production DwarfStar installation without sharing any path, port, app identity, editor entry, agent runtime, session or
 backup with it.
 
-**Status: milestone M12 (agent correctness: Python `//` no longer refused, whole-file writes keep a file's final newline, git push denied in every approval mode).** The pinned MLX model, its required draft and the packaged
+**Status: milestone M13 (Qwen4-native telemetry: live runtime, prefix-reuse, DFlash2, memory, PLE and vision telemetry from stock Splash in Live → Advanced, numbers only; routing deferred).** The pinned MLX model, its required draft and the packaged
 Splash runtime are installed through explicit, verified acquisition. Prompt tokens match Qwen's official reference
 encoder, tool calls round-trip exactly, and Q4's own sandboxed agent completes real coding turns in a terminal client
 and in the Workstation. The `Q4 · Qwen4-35B-A3B HIGH` Zed entry is applied beside production's entries and was
@@ -54,6 +54,7 @@ runs Splash's global installer.
 | [M10 hardening](docs/M10-HARDENING.md) | git-push denial, OMP history rewrites traced and turned off, IQ3 cleanup, network and state-location decisions |
 | [M11 Burst feasibility](docs/M11-BURST-FEASIBILITY.md) | DankAttn's Burst from source, Splash primitive audit, Q4's copied-span corpus, replace vs whole-file economics |
 | [M12 correctness](docs/M12-CORRECTNESS.md) | `//` path false positive and here-documents, final-newline preservation on whole-file writes, git push denied in Full Auto and Ask; M12.5 storage reference model (canonical assets referenced, never offered for cleanup) |
+| [M13 telemetry](docs/M13-TELEMETRY.md) | Qwen4 architecture verified; `dsq4.inference/1` from Splash's own `/status` and per-request receipts; overhead within noise; agent telemetry out of the sandbox; routing deferred (engine patch) |
 | [M5 reasoning](docs/M5-REASONING.md) | The four reasoning profiles, their comparison, the default, Workstation and Zed |
 | [M4 vision](docs/M4-VISION.md) | Splash's vision path, image tests, memory, Workstation, agent and Zed image input |
 | [M3.5 Zed](docs/M3.5-ZED.md) | App rebuild, the real Zed entry, coexistence with production's entries, the Zed smoke test |

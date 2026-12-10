@@ -58,7 +58,7 @@ const model = (caps) => ({ id: "qwen4", display_name: "Qwen4-35B-A3B", context_l
   memory_plan: { metal_working_set_gib: 51.8, planned_gib: 41.6, metal_working_set_source: "measured", metal_headroom_gib: 10 } });
 const S = { view: "visualizer", listeners: [], live: { tools: { timeline: [] } }, model: "qwen4", system: {},
   state: { active_profile: "qwen4-high", models: { qwen4: { last_request: { input_tokens: 9000, output_tokens: 900 }, splash: { scheduler: {}, prefix_cache: { reused_tokens: 32, hit_rate: 0.5 } } } } },
-  catalog: { details: { qwen4: { architecture: { layers: 40, experts_per_layer: 256, experts_active: 8 }, assets: { ple: { bytes: 2 ** 34, file: "ple" }, main: { bytes: 2 ** 35, file: "m" }, draft: { bytes: 2 ** 30, file: "d" }, vision: { bytes: 2 ** 29, file: "v" } } } } } };
+  catalog: { details: { qwen4: { architecture: { layers: 40, experts_per_layer: 256, experts_active: 8 }, assets: { target: { bytes: 2 ** 35, file: "m" }, draft: { bytes: 2 ** 30, file: "d" } } } } } };
 let current = model({});
 sandbox.DwarfStarQ4 = { S, esc: String, toast() {}, runningModel: () => "qwen4", modelOf: () => current, profileLabel: () => "Qwen4-35B-A3B HIGH",
   runningLine: () => "", liveModeSwitch: () => "", bindLiveModes() {},

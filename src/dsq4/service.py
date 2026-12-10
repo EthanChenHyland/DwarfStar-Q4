@@ -436,6 +436,11 @@ class Service:
         self.serve_ui = serve_ui
         self.hub = Hub()
         self.sampler = Sampler()
+        from dsq4.telemetry.inference import Sampler as InferenceSampler
+
+        # M13: Splash's /status as dsq4.inference/1 snapshots at 5 Hz, only while a window is subscribed and a model runs.
+        self.inference = InferenceSampler(publish=self.hub.inference, endpoint=self._running_endpoint, watched=self.hub.watched,
+                                          enabled=telemetry.enabled)
         self.lifecycle = Lifecycle(notify=self._notify)
         from dsq4.chats import Turns
 
@@ -470,6 +475,11 @@ class Service:
         if not detail and generation == self.state_generation and not (document.get("lifecycle") or {}).get("busy"):
             self.state_cache = (now, document, generation)
         return document
+
+    def _running_endpoint(self) -> str | None:
+        state = self.state()
+        running = (state.get("running_models") or [None])[0]
+        return (state["models"].get(running) or {}).get("endpoint") if running else None
 
     def _system_loop(self) -> None:
         """Sample host counters once a second, but only while somebody is watching."""
@@ -516,6 +526,7 @@ class Service:
         self.recovery = {}
         threading.Thread(target=self.recover, name="recovery", daemon=True).start()
         threading.Thread(target=self._system_loop, name="system-sampler", daemon=True).start()
+        self.inference.start()
         service = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -829,6 +840,7 @@ class Service:
             pass
         finally:
             self.stop_flag.set()
+            self.inference.stop()
             self.hub.stop()
             server.server_close()
 

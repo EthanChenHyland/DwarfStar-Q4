@@ -79,10 +79,13 @@ def _backend(model: dict, runtimes: dict) -> dict:
     # What the runtime's /telemetry reports, for the user interfaces (requests, memory and context come from /status
     # for every build): dflash "cycle" (ds2+, exact per verify cycle) or "none"; routing "aggregate" | "sampled" (ds3:
     # GPU-side aggregates, optionally one decode step in N's selections) or "unavailable"; the routing levels a view may
-    # ask for (never the engine's research "exact"); ple "aggregate" (ds3 row-store aggregates) or "none".
+    # ask for (never the engine's research "exact"); ple "aggregate" (ds3 row-store aggregates) or "none". inference
+    # "status" (M13): dsq4.inference/1 snapshots of the stock runtime's own /status and per-request receipts
+    # (dsq4.telemetry.inference), which the Advanced view's Qwen4 runtime cards draw; "none" otherwise.
     routing = advanced.get("routing", "unavailable")
     return {"id": model["runtime"], "kind": pin["kind"], "release": pin.get("release"), "model_name": model["splash_model_name"],
-            "telemetry": {"dflash": advanced.get("dflash", "none"),
+            "telemetry": {"inference": "status" if advanced.get("inference") == "status" else "none",
+                          "dflash": advanced.get("dflash", "none"),
                           "routing": routing if routing in ("aggregate", "sampled") else "unavailable",
                           "routing_levels": [level for level in advanced.get("routing_levels", []) if level in ("aggregate", "sampled")],
                           "ple": "aggregate" if advanced.get("ple") == "aggregate" else "none"},
