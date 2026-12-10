@@ -64,9 +64,9 @@
       ["Decode", r && has(r.predicted_per_second) ? n1(r.predicted_per_second) + " tok/s" : null, "last request"],
       ["Prefill", r && has(r.prompt_per_second) ? n1(r.prompt_per_second) + " tok/s" : null, "last request"],
       ["Wall", r ? ms(r.wall_ms) : null, "last request"],
-      ["TTFT p50 / p95", has(T.ttft_ms && T.ttft_ms.p50) ? `${ms(T.ttft_ms.p50)} / ${ms(T.ttft_ms.p95)}` : null, "since start"],
-      ["Decode", has(T.decode_tokens_per_second) ? n1(T.decode_tokens_per_second) + " tok/s" : null, "since start"],
-      ["Prefill", has(T.prefill_tokens_per_second) ? n1(T.prefill_tokens_per_second) + " tok/s" : null, "since start"],
+      ["TTFT p50 / p95", T.requests > 0 && has(T.ttft_ms && T.ttft_ms.p50) ? `${ms(T.ttft_ms.p50)} / ${ms(T.ttft_ms.p95)}` : null, "since start"],
+      ["Decode", T.decode_tokens > 0 && has(T.decode_tokens_per_second) ? n1(T.decode_tokens_per_second) + " tok/s" : null, "since start"],
+      ["Prefill", T.prefill_tokens > 0 && has(T.prefill_tokens_per_second) ? n1(T.prefill_tokens_per_second) + " tok/s" : null, "since start"],
     ]) + sparkline(Q.rates);
     const context = rows([
       ["Prompt", live ? `${n0(live.prompt_processed)} of ${n0(live.prompt_tokens)}` : null, "now"],
@@ -75,7 +75,7 @@
       ["Reused from cache", r && has(r.cached_tokens) ? `${n0(r.cached_tokens)} (${pct(r.reuse)})` : null, "last request"],
       ["Reuse ended", r && r.reuse_end ? r.reuse_end.replace(/_/g, " ") : null, "last request"],
       ["Output / reasoning", r && has(r.output_tokens) ? `${n0(r.output_tokens)} / ${n0(r.reasoning_tokens) ?? "–"}` : null, "last request"],
-      ["Prefix reuse", has(T.reuse) ? `${pct(T.reuse)} of ${n0(T.prompt_tokens)}` : null, "since start"],
+      ["Prefix reuse", T.prompt_tokens > 0 && has(T.reuse) ? `${pct(T.reuse)} of ${n0(T.prompt_tokens)}` : null, "since start"],
       ["Context limit", n0(R.max_context_tokens), null],
     ]);
     const draft = rows([
@@ -84,7 +84,7 @@
       ["Proposed / accepted", r && has(r.drafted) ? `${n0(r.drafted)} / ${n0(r.accepted)} (${pct(r.acceptance)})` : null, "last request"],
       ["Verify cycles", r ? n0(r.cycles) : null, "last request"],
       ["Tokens per cycle", r ? n1(r.tokens_per_cycle) : null, "last request"],
-      ["Acceptance", has(T.acceptance) ? `${pct(T.acceptance)} of ${n0(T.drafted)}` : null, "since start"],
+      ["Acceptance", T.drafted > 0 && has(T.acceptance) ? `${pct(T.acceptance)} of ${n0(T.drafted)}` : null, "since start"],
       ["Verify rows", R.verify_rows || null, null],
     ]);
     const kv = M.kv || {}, wts = M.weights || {};

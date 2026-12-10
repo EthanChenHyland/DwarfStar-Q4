@@ -4,7 +4,7 @@
     dsq4 seal --verify   cheap check of the installation against the seal (no model is loaded)
     dsq4 seal --verify --hash-models   also recompute every model file's SHA-256
 
-What a seal binds (schema 2). Identity is content, not history: the repository's git tree hash and a hash of the
+What a seal binds (schema 3; schema 3 adds the agent runtime, the product identity and the release manifest). Identity is content, not history: the repository's git tree hash and a hash of the
 product files (code, configuration, launchers, app, agent and runtime patches), plus the pinned runtime hashes, the
 model manifest (every file's size and SHA-256), generated configuration, the persistent data schemas and the
 Workstation executable. The commit, branch and tag are recorded as metadata only, so the same tree sealed on two
@@ -31,7 +31,7 @@ from dsq4.paths import CODE, SEAL_DIRECTORY, workstation_binary
 SEAL = SEAL_DIRECTORY / "DSQ4-SEAL.json"
 BASELINE = SEAL_DIRECTORY / "DSQ4-BASELINE.json"
 LIMITATIONS = CODE / "docs" / "known-limitations.json"
-SCHEMA = 2
+SCHEMA = 3
 # Tracked paths whose differences are notes, not seal failures: documentation, tests, CI and research evidence.
 NOT_PRODUCT_PREFIXES = ("docs/", "tests/", ".github/", "scripts/validate/")
 NOT_PRODUCT_FILES = ("README.md", "LICENSE", "CHANGELOG.md", ".gitignore")
@@ -131,8 +131,11 @@ def build() -> tuple[dict, dict]:
                     "profiles": {p["id"]: text_sha({k: p[k] for k in ("id", "model", "reasoning_effort", "label", "context")}) for p in catalog.profiles()}},
         "launchers": {name: sha(CODE / name) for name in ("bin/dsq4", "bin/dsq4-acp")},
         "models": models,
-        "workstation": {"executable": str(app), "executable_sha256": sha(app) if app.is_file() else None,
-                        "web_ui_sha256": tree_sha(CODE / "app/workstation/web")},
+        "workstation": {"executable": _home_relative(app), "executable_sha256": sha(app) if app.is_file() else None,
+                        "web_ui_sha256": tree_sha(CODE / "app/workstation/web"), **_app_info()},
+        "agent_runtime": _agent_runtime(),
+        "identity": _identity(),
+        "release": _release(),
         "editor": {"entries_sha256": text_sha(zed.entries()), "installed_matches": _zed_ok()},
         "memory_policy": catalog.policy()["memory"],
         "telemetry": {"schema_version": telemetry.SCHEMA_VERSION, "event_port": telemetry.DEFAULT_EVENT_PORT,
@@ -141,6 +144,42 @@ def build() -> tuple[dict, dict]:
         "known_limitations": limitations,
     }
     return seal, baseline
+
+
+def _home_relative(path: Path) -> str:
+    """A path with the home folder written as ~, so a seal names no personal folder."""
+    home = str(Path.home())
+    return "~" + str(path)[len(home):] if str(path).startswith(home) else str(path)
+
+
+def _app_info() -> dict:
+    from dsq4 import release_manifest
+
+    info = release_manifest._app_identity()
+    return {"bundle_id": info.get("bundle_id"), "version": info.get("version"), "revision": info.get("revision")}
+
+
+def _agent_runtime() -> dict:
+    from dsq4 import agent_runtime
+
+    result = agent_runtime.verify()
+    return {"version": result.get("version"), "pin": result.get("pin"), "cli_state": result.get("cli_state"),
+            "cli_sha256": result.get("cli_sha256"), "changed_files": result.get("changed_files"), "q4_record": result.get("q4_record")}
+
+
+def _identity() -> dict:
+    from dsq4 import identity
+
+    return {"product_id": identity.PRODUCT_ID, "bundle_id": identity.BUNDLE_ID, "executable": identity.EXECUTABLE,
+            "ports": [identity.MODEL_PORT, identity.SERVICE_PORT, identity.TELEMETRY_PORT], "env_prefix": identity.ENV_PREFIX,
+            "zed_prefix": identity.ZED_PREFIX, "backup": [identity.BACKUP_KIND, identity.BACKUP_PRODUCT]}
+
+
+def _release() -> dict:
+    from dsq4 import release_manifest
+
+    path = release_manifest.PATH
+    return {"manifest": "release/manifest.json", "manifest_sha256": sha(path) if path.is_file() else None}
 
 
 def _zed_ok() -> bool | None:
@@ -161,7 +200,15 @@ def verify(hash_models: bool = False) -> dict:
     for key in ("catalog", "launchers", "telemetry"):
         if recorded[key] != current[key]:
             problems.append(f"{key} differs from the seal")
-    if schema >= 2 and recorded.get("schemas") != current["schemas"]:
+    if schema >= 3:
+        for key in ("agent_runtime", "identity", "release"):
+            if recorded.get(key) != current[key]:
+                problems.append(f"{key} differs from the seal")
+        if {k: recorded["workstation"].get(k) for k in ("bundle_id", "version", "revision")} != \
+                {k: current["workstation"].get(k) for k in ("bundle_id", "version", "revision")}:
+            problems.append("Workstation app identity differs from the seal")
+    data_schemas = lambda value: {k: v for k, v in (value or {}).items() if k != "seal"}  # noqa: E731 (an older seal names its own schema)
+    if schema >= 2 and data_schemas(recorded.get("schemas")) != data_schemas(current["schemas"]):
         problems.append(f"data schemas differ from the seal: sealed {recorded.get('schemas')}, now {current['schemas']}")
     sealed_files = json.loads(BASELINE.read_text()).get("tracked_files") if BASELINE.is_file() else None
     if recorded["repository"]["baseline_sha256"] != current["repository"]["baseline_sha256"]:
@@ -198,6 +245,10 @@ def verify(hash_models: bool = False) -> dict:
         result = instance.verify_assets(model_id, full_hash=hash_models)
         if not result["verified"]:
             problems.append(f"{model_id}: model files: {result['errors']}")
+    if schema >= 3:  # the installed runtime files, agent copy and app against the release manifest (no download)
+        from dsq4 import release_manifest
+
+        problems += [f"release manifest: {p}" for p in release_manifest.verify()["problems"]]
     expected = catalog.default_profile()["id"]
     if current["catalog"]["default_profile"] != expected:
         problems.append(f"default profile is not {expected}")

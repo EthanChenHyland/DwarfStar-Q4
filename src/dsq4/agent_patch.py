@@ -178,8 +178,8 @@ def report() -> dict:
     cli = bundle()
     if not cli.is_file():
         return {"ok": False, "state": "missing", "cli": str(cli),
-                "remedy": "Create Q4's own agent runtime: bin/dsq4 agent-runtime import (copies the pinned tree into <assets>/Tools/omp; "
-                          "never `bun add -g`, which would change the install production DwarfStar pins), then bin/dsq4 agent-patch --apply"}
+                "remedy": "Create Q4's own agent runtime: bin/dsq4 agent-runtime acquire --yes (installs the pinned tree from acp/omp-lock "
+                          "into <assets>/Tools/omp and patches it; never `bun add -g`, which would change the install production DwarfStar pins)"}
     if version_of(cli) != data["version"]:
         return {"ok": False, "state": "unsupported version", "version": version_of(cli), "expected": data["version"], "cli": str(cli),
                 "remedy": f"The edits are written for {data['package']} {data['version']}; install that version or update acp/omp-patch.json"}

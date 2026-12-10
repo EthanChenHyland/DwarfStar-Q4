@@ -13,11 +13,12 @@
     dsq4 switch PROFILE               stop any other model, start the profile's model
     dsq4 seal [--verify]              write or check the installation seal
     dsq4 setup [--dry-run] [--rebuild-app]   bring this Mac's installation to the checkout's state; idempotent
-    dsq4 release-check [--json]       is this checkout fit to tag and release (no model is loaded)
+    dsq4 release-check [--json] [--full]   is this checkout fit to tag and release (no model is loaded)
+    dsq4 release-manifest [--write|--verify [--full]]   the release's pins; check the installation against them
     dsq4 backup [--out DIR]           chats, settings and provenance to DwarfStarQ4-Backup-<UTC>.zip
     dsq4 restore BACKUP [--apply]     validate and restore a backup (dry run without --apply)
     dsq4 migrate [--apply]            bring persistent data to the current schema (dry run without --apply)
-    dsq4 agent-runtime [import|verify]   Q4's own pinned Oh My Pi copy in <assets>/Tools/omp
+    dsq4 agent-runtime [acquire|import|verify]   Q4's own pinned Oh My Pi copy in <assets>/Tools/omp
     dsq4 agent-patch [--apply|--revert]  scoped approval edits to Q4's own agent copy (from acp/omp-patch.json)
     dsq4 doctor                       installation and health checks with remedies
     dsq4 storage [--json]            disk use by category, unreferenced large files (--empty-chat-trash [--apply])
@@ -167,6 +168,10 @@ def main(argv: list[str] | None = None) -> int:
         from dsq4 import agent_runtime
 
         return agent_runtime.main(rest)
+    if command == "release-manifest":
+        from dsq4 import release_manifest
+
+        return release_manifest.main(rest)
     if command in ("storage", "cache"):
         from dsq4 import storage
 

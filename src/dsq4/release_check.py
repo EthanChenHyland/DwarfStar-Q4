@@ -1,13 +1,18 @@
 """`dsq4 release-check`: is this checkout fit to tag and release? Loads no model and changes nothing.
 
     dsq4 release-check            every check; exit 1 if any fails
+    dsq4 release-check --full     also re-hash every model and draft file (minutes; reads ~31 GiB)
     dsq4 release-check --json     the same as JSON
 
 Checks: clean tree; branch and tag (an annotated v<version> tag at HEAD for a release); version consistency;
-the production runtime pin and its installed hashes; the model manifest (files present at catalog sizes); doctor
-(no blocking check); repository hygiene (no giant files, weights, secrets, home paths or chats); documentation
-links; persistent data at the current schemas (dry run); the seal (current schema, same tree, verifies); canonical
-roots (no override in effect). "warn" marks something to look at that does not block a release.
+the runtime pin and its installed hashes; the model and draft files (sizes, or every SHA-256 with --full); the
+release manifest (committed = this checkout's pins, installation = manifest); Q4's agent runtime (the pinned tree,
+Q4's patched bundle); profiles and the default; no experimental artifact wired in; doctor (no blocking check);
+isolation (doctor's Isolation group, no heavyweight runtime of either product); Zed's Q4 entries; storage (every
+canonical asset referenced, nothing unexpected or unreferenced); no partial download; listeners (nothing on Q4's
+ports while released, nothing on a non-loopback address); repository hygiene; documentation links; persistent data
+at the current schemas (dry run); the seal (current schema, same tree, verifies); canonical roots (no override).
+"warn" marks something to look at that does not block a release.
 """
 from __future__ import annotations
 
@@ -42,7 +47,7 @@ def _validator(module: str):
     return loaded
 
 
-def checks() -> list[dict]:
+def checks(full: bool = False) -> list[dict]:
     rows = []
     _, status = _git("status", "--porcelain")
     rows.append(_row("Clean tree", "ok" if not status else "error",
@@ -70,10 +75,15 @@ def checks() -> list[dict]:
     runtime_rows = [r for r in doctor if r["name"].startswith("Runtime ")]
     rows.append(_row("Runtime pin", "ok" if runtime_rows and all(r["level"] == "ok" for r in runtime_rows) else "error",
                      f"{production} for every model: " + "; ".join(r["detail"] for r in runtime_rows)))
-    model_rows = [r for r in doctor if r["group"] == "Models" and not r["name"].endswith("generated configuration")]
-    missing = [r["name"] for r in model_rows if r["level"] != "ok"]
-    rows.append(_row("Model manifest", "ok" if not missing else "error",
-                     f"{len(model_rows)} models present at catalog sizes" if not missing else "missing or wrong size: " + ", ".join(missing)))
+    from dsq4 import acquire
+
+    for model_id in catalog.models():
+        result = acquire.verify_model(model_id, full=full)
+        for role, row in result["roles"].items():
+            rows.append(_row(f"Model {role}", "ok" if row["complete"] and not row["problems"] else "error",
+                             f"{model_id} {role}: " + ("every file's SHA-256 matches the catalog" if full else "every file present at its catalog size (--full re-hashes)")
+                             if row["complete"] and not row["problems"] else f"{model_id} {role}: {row['problems']}"))
+    rows += _release_rows(full)
     blocking = [r["name"] for r in doctor if r["level"] == "error"]
     optional = [r["name"] for r in doctor if r["level"] == "warn"]
     rows.append(_row("Doctor", "error" if blocking else "warn" if optional else "ok",
@@ -124,8 +134,99 @@ def checks() -> list[dict]:
     return rows
 
 
+def _listeners() -> list[tuple[str, str]]:
+    """(command, address:port) of every listening TCP socket and bound UDP socket (lsof; empty if lsof is unavailable)."""
+    found = []
+    for args in (["-iTCP", "-sTCP:LISTEN"], ["-iUDP"]):
+        try:
+            out = subprocess.run(["/usr/sbin/lsof", "-nP", *args], capture_output=True, text=True, timeout=30).stdout
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        for line in out.splitlines()[1:]:
+            words = line.split()
+            if len(words) >= 9:
+                found.append((words[0], words[8]))
+    return found
+
+
+def _release_rows(full: bool) -> list[dict]:
+    """The durable release invariants added for the first tagged release (M14)."""
+    from dsq4 import agent_runtime, catalog, diagnostics, identity, release_manifest, storage, zed
+    os.environ.setdefault("DSQ4_MODEL", next(iter(catalog.models())))  # runtime_control binds a model at import; only its process scan is used
+    from dsq4.runtime_control import heavyweight_processes
+
+    rows = []
+    manifest = release_manifest.verify(full=False)  # the model files are checked above, with --full when asked
+    rows.append(_row("Release manifest", "ok" if manifest["ok"] else "error",
+                     f"{manifest.get('manifest')} sha256 {str(manifest.get('manifest_sha256'))[:16]}: " + (
+                         ", ".join(f"{k} {v}" for k, v in manifest.get("checked", {}).items()) if manifest["ok"] else "; ".join(manifest["problems"]))))
+
+    agent = agent_runtime.verify()
+    rows.append(_row("Agent runtime", "ok" if agent["ok"] else "error",
+                     f"Oh My Pi {agent.get('version')}: tree {agent.get('pin')}, bundle {agent.get('cli_state')}, record {agent.get('q4_record')}"
+                     + (f", changed {agent.get('changed_files')}" if agent.get("changed_files") else "")))
+
+    profiles = catalog.profiles()
+    default = catalog.default_profile()["id"]
+    wanted = json.loads(release_manifest.PATH.read_text())["profiles"] if release_manifest.PATH.is_file() else {}
+    unknown = [p["id"] for p in profiles if p["model"] not in catalog.models()]
+    ok = not unknown and wanted and default == wanted.get("default") and {p["id"] for p in profiles} == set(wanted.get("available", {}))
+    rows.append(_row("Profiles", "ok" if ok else "error",
+                     f"default {default}; {', '.join(p['id'] for p in profiles)}" + (f"; unknown model in {unknown}" if unknown else "")
+                     + ("" if not wanted or default == wanted.get("default") else f"; the manifest's default is {wanted.get('default')}")))
+
+    experiments = []
+    for path in sorted((CODE / "config" / "experiments").glob("*.json")):
+        spec = json.loads(path.read_text())
+        experiments += [spec.get(k) for k in ("id", "profile", "splash_model_name", "repository") if spec.get(k)]  # its own names, not the base profile it borrowed
+    served = {m.get("splash_model_name") for m in catalog.models().values()} | {a["repository"] for m in catalog.models().values() for a in m["assets"].values()}
+    wired = sorted(({p["id"] for p in profiles} | set(catalog.models()) | served) & set(experiments))
+    omp = Path(os.path.realpath(paths.omp()))
+    stray = [] if omp.is_relative_to(Path(os.path.realpath(paths.AGENT_RUNTIME))) else [f"the agent resolves to {omp}"]
+    rows.append(_row("No experimental defaults", "ok" if not wired and not stray else "error",
+                     f"{len(experiments)} experiment identifiers, none a profile or model; the agent is Q4's own copy" if not wired and not stray
+                     else "; ".join(([f"wired: {', '.join(wired)}"] if wired else []) + stray)))
+
+    doctor = diagnostics.checks()
+    isolation = [r for r in doctor if r["group"] == "Isolation"]
+    heavy = heavyweight_processes()
+    bad = [r["name"] for r in isolation if r["level"] != "ok"]
+    rows.append(_row("Isolation", "ok" if not bad and not heavy else "error",
+                     f"{len(isolation)} isolation checks ready; no heavyweight runtime of either product" if not bad and not heavy
+                     else "; ".join(([f"not ready: {', '.join(bad)}"] if bad else []) + ([f"running: {heavy}"] if heavy else []))))
+
+    try:
+        entries = zed.check() if zed.SETTINGS.is_file() else None
+    except (OSError, ValueError) as error:
+        entries = {"ok": False, "error": str(error)}
+    rows.append(_row("Zed entries", "ok" if entries is None or entries["ok"] else "error",
+                     "Zed is not installed (the entries are optional)" if entries is None else
+                     f"{len(zed.entries())} '{identity.ZED_PREFIX}' entries match the catalog" if entries["ok"] else f"differ: {entries}"))
+
+    report = storage.report()
+    referenced = [r for r in report["referenced"] if not r["present"]]
+    rows.append(_row("Storage", "ok" if not report["unreferenced"] and not report["unexpected_in_assets"] and not referenced else "error",
+                     f"{len(report['referenced'])} canonical assets referenced and present; nothing unexpected; nothing offered for cleanup"
+                     if not report["unreferenced"] and not report["unexpected_in_assets"] and not referenced else
+                     f"missing {[r['what'] for r in referenced]}; unexpected {len(report['unexpected_in_assets'])}; unreferenced {len(report['unreferenced'])}"))
+
+    partial = sorted(str(p) for root in (paths.MODELS, paths.RUNTIMES, paths.TOOLS, paths.SOURCES) if root.is_dir()
+                     for p in root.rglob("*") if p.name.endswith((".partial", ".partial.json", ".rejected")))
+    rows.append(_row("Partial downloads", "ok" if not partial else "error",
+                     "none in Models, Runtimes, Tools or Sources" if not partial else ", ".join(diagnostics.safe_path(Path(p)) for p in partial[:6])))
+
+    ours = {identity.MODEL_PORT, identity.SERVICE_PORT, identity.TELEMETRY_PORT}
+    listening = _listeners()
+    q4 = sorted({address for _, address in listening if address.rsplit(":", 1)[-1].isdigit() and int(address.rsplit(":", 1)[-1]) in ours})
+    public = [address for address in q4 if not address.startswith(("127.0.0.1:", "[::1]:", "localhost:"))]
+    rows.append(_row("Listeners", "error" if public else "warn" if q4 else "ok",
+                     f"Q4 bound to a non-loopback address: {public}" if public else
+                     f"Q4 is running ({', '.join(q4)}); stop it for the release state" if q4 else "nothing on Q4's ports 8130/8138/8139"))
+    return rows
+
+
 def main(argv: list[str]) -> int:
-    rows = checks()
+    rows = checks(full="--full" in argv)
     failed = [r for r in rows if r["level"] == "error"]
     if "--json" in argv:
         print(json.dumps({"ok": not failed, "version": __version__, "checks": rows}, indent=1))

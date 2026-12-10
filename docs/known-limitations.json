@@ -4,14 +4,14 @@
     "models": [
       "qwen4"
     ],
-    "text": "Validated through M4: text generation, tokenizer and chat-template fidelity, tool calls, a real agent session (Q4's Oh My Pi copy, sandboxed) with session persistence, Workstation chats, Zed, and still-image vision in the model, Workstation, agent and Zed. Not validated: long context, memory and speed under sustained work. 1M context is not advertised."
+    "text": "Validated through the 0.1.0 release checks: text generation, tokenizer and chat-template fidelity, tool calls, real agent sessions (Q4's Oh My Pi copy, sandboxed) with session persistence, Workstation chats, Zed, still-image vision, four reasoning profiles, 128K context with prefix reuse, the repetition guard, backup and restore, and Layer A telemetry. One supported machine class: Apple Silicon with 64 GiB unified memory (measured on an M1 Max). Smaller memory, other Macs and other operating systems are not validated."
   },
   {
     "id": "draft-required",
     "models": [
       "qwen4"
     ],
-    "text": "Splash 1.7.7-m1 cannot serve without the Qwen4 family's DFlash2 draft (its engine requires a draft beside the target; verification keeps the target's output distribution, and --verify-rows all makes greedy output repeatable). Q4 will load RadixArk/Qwen4-35B-A3B-Dflash2 from M2; its license is not stated by its repository, so it is used locally only and never redistributed. Production DwarfStar's Qwen3.8 draft is refused by Splash's own check."
+    "text": "Splash 1.7.7-m1 cannot serve without the Qwen4 family's DFlash2 draft (its engine requires a draft beside the target; verification keeps the target's output distribution, and --verify-rows all makes greedy output repeatable). Q4 loads RadixArk/Qwen4-35B-A3B-Dflash2; its license is not stated by its repository, so it is fetched only from that repository, used locally and never redistributed. Production DwarfStar's Qwen3.8 draft is refused by Splash's own check."
   },
   {
     "id": "vision-scope",
@@ -21,11 +21,11 @@
     "text": "Vision is validated for still images (PNG, JPEG, WebP, GIF) only: Splash reads them as base64 data URLs, resized within 4,194,304 pixels, costing (H/32)*(W/32)+2 tokens each. Video, PDFs as images, many-image requests, image-heavy long contexts and image speed are not validated. Splash does not report image preprocessing time on its own; it is part of prefill."
   },
   {
-    "id": "telemetry-request-level-only",
+    "id": "telemetry-layer-a-only",
     "models": [
       "qwen4"
     ],
-    "text": "Telemetry will be request-level only (Splash's /status). Router, expert, n-gram (PLE) and draft activity are reported as unavailable, never estimated; production DwarfStar's ds2/ds3 telemetry patches are not part of Q4."
+    "text": "Advanced telemetry reports what stock Splash 1.7.7-m1 exposes (Layer A): throughput, TTFT, prefix reuse, DFlash2 drafted/accepted and tokens per cycle, memory, KV, the PLE row store, vision encodes, and one numbers-only receipt per agent request. Router and expert selections, the shared-expert gate and per-stage (Gated DeltaNet, sparse attention, MoE) timing need an engine patch and are shown as not reported, never estimated. Direct API calls to port 8130 appear in the live snapshots but have no per-request receipt."
   },
   {
     "id": "tokenizer-compat",
@@ -61,5 +61,47 @@
       "qwen4"
     ],
     "text": "Qwen4 occasionally falls into a reasoning loop (M6-M7: four in about 35 agent sessions, at LOW and XHIGH). Exact cycles are cut by Oh My Pi's own guard and re-sampled; paraphrasing loops are stopped by Q4's repetition guard (M7), which continues the agent once and records the stop. Each agent request is limited to 32,768 output tokens with its reasoning closed at 24,576, so a loop that evades both guards costs minutes, not the old 65,536-token ceiling. A slow, recycling deliberation that stays above the guard's threshold still runs until it ends on its own."
+  },
+  {
+    "id": "agent-network-open",
+    "models": [
+      "qwen4"
+    ],
+    "text": "The agent's shell may make outbound network connections (a deliberate decision, M10: package installs and documentation fetches work). The agent sandbox denies writes outside the workspace and Q4's roots, denies every production DwarfStar port, and refuses git push in every approval mode."
+  },
+  {
+    "id": "full-auto-scope",
+    "models": [
+      "qwen4"
+    ],
+    "text": "Full Auto answers the agent's permission requests without asking; it is intentionally broad for the workspace and still refuses git push, writes to production DwarfStar and the guarded paths. Workspace Auto (the default) asks before any shell command it cannot classify as safe; Ask asks before every tool."
+  },
+  {
+    "id": "agent-state-in-workspace",
+    "models": [
+      "qwen4"
+    ],
+    "text": "The agent keeps its session state inside each workspace (.omp-dsq4-<profile>-agent and .dsq4-<profile>-{tmp,root}), so a workspace folder holds Q4 state files; add them to the project's .gitignore if the workspace is a repository. Deleting a workspace deletes its agent sessions."
+  },
+  {
+    "id": "whole-file-newline",
+    "models": [
+      "qwen4"
+    ],
+    "text": "The agent edits with replace by default. When it rewrites a whole existing file, Q4 restores the file's original trailing line breaks (M12); a new file is written exactly as the model produced it."
+  },
+  {
+    "id": "local-only-release",
+    "models": [
+      "qwen4"
+    ],
+    "text": "DwarfStar Q4 has no remote repository yet: releases are local annotated tags, installs start from a local checkout, and the agent's git push denial applies to Q4's own repository as to any other. Publishing is an operator decision outside the agent."
+  },
+  {
+    "id": "computer-use-optional",
+    "models": [
+      "qwen4"
+    ],
+    "text": "If KimiCU.app is installed in /Applications, the agent also gets its local computer-use tools (inherited from DwarfStar 1.1.1, acp/kimicu.json). It shares the one screen with any other agent using computer use, including production DwarfStar's; do not run both at once."
   }
 ]

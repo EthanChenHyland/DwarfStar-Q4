@@ -5,9 +5,9 @@
  "file": "dist/cli.js",
  "name": "dsq4-omp-permission-v1",
  "purpose": "Scope DwarfStar Q4's tool-approval presets inside Q4's own copy of the Oh My Pi ACP agent (<assets>/Tools/omp): Workspace Auto never auto-allows or caches bash approvals (p0-p2); Full Auto answers ACP permission requests through acp/permission-policy.ts, located by DSQ4_PERMISSION_MODULE, which only bin/dsq4-acp sets (p3). Never applied to the global install production DwarfStar patched.",
- "stock_sha256": "5e44c4ee54753fa166d04449a24ad42ec5d988f4a15a02dabaafa46d44a92868",
- "patched_sha256": "84a0ffcb6241000f4467dba752eefc3d23dbc1744208e8f44cd07be06f8e5bf2",
- "stock_sha256_source": "the 18.4.5 bundle before any edits (identical to production DwarfStar 1.1.1's stock reference)",
+ "stock_sha256": "63fc92a4e33fd7febc4f5703868a618cb60c26a0cb625f6cabb530b32b8f6f96",
+ "patched_sha256": "26d9892d510b7a1b80d40fd53d946672bd67a4c1238a25a8593cc79156ac3974",
+ "stock_sha256_source": "the published 18.4.5 bundle as `bun install --frozen-lockfile` of acp/omp-lock installs it (M14). The reference recorded before M14 (5e44c4ee..., also production DwarfStar 1.1.1's stock reference) came from a shared global install that carried two inert edits from an unrelated local project (gated on another provider and ports 8020/8021); Q4's patched bundle through M13 was 84a0ffcb....",
  "patches": [
   {
    "id": "p0",

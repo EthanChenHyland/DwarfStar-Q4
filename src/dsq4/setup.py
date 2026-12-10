@@ -9,8 +9,8 @@ to Q4's own agent copy (<assets>/Tools/omp) if it is there and not patched; buil
 ~/Applications/DwarfStar Q4.app if it is missing, from another checkout or another version; then run the doctor.
 
 What it never does: touch production DwarfStar (its checkout, roots, app, runtime, data or the global agent install
-it patched); write the real Zed settings (milestone M0: the Q4 entries are only printed); download a model, a runtime
-or anything else; run Splash's global installer. A missing model or runtime is reported as expected and not installed.
+it patched); write the real Zed settings (only `dsq4 zed --apply` does); download a model, a runtime, the agent or
+anything else (each has its own explicit, verified `acquire` command); run Splash's global installer. A missing model or runtime is reported as expected and not installed.
 Every path it writes is a Q4 path, checked against production's roots. Running it twice changes nothing the second time.
 """
 from __future__ import annotations
@@ -90,7 +90,7 @@ def run(dry_run: bool = False, rebuild_app: bool = False) -> dict:
     patch = agent_patch.report()
     if patch["state"] == "missing":
         steps.append({"step": "Agent runtime", "result": "not imported",
-                      "detail": "Q4's own agent copy is missing; run `bin/dsq4 agent-runtime import` (setup never copies or installs it)"})
+                      "detail": "Q4's own agent copy is missing; run `bin/dsq4 agent-runtime acquire --yes` (setup never copies or installs it)"})
     else:
         step("Agent approval patch", not patch["ok"] and patch["state"] in ("stock", "dwarfstar-patched", "patched"),
              lambda: f"applied to Q4's copy ({agent_patch.apply()['after']})", f"Q4 agent {patch['state']}; permission record {patch.get('runtime_record')}")

@@ -4,7 +4,7 @@ DwarfStar Q4 is a one-model local coding-agent workstation for **Qwen4-35B-A3B**
 64 GiB). It reuses DwarfStar 1.1.1's generic infrastructure ([PROVENANCE.md](PROVENANCE.md)) and shares the Mac with a
 production DwarfStar installation it must never disturb.
 
-**State: milestone M13 complete ([M13-TELEMETRY.md](M13-TELEMETRY.md), [M12-CORRECTNESS.md](M12-CORRECTNESS.md), [M11-BURST-FEASIBILITY.md](M11-BURST-FEASIBILITY.md), [M10-HARDENING.md](M10-HARDENING.md), [M9-QUANT-STUDY.md](M9-QUANT-STUDY.md), [M8-HARNESS-SHOOTOUT.md](M8-HARNESS-SHOOTOUT.md), [M7-RELIABILITY.md](M7-RELIABILITY.md), [M6-PERFORMANCE.md](M6-PERFORMANCE.md), [M5-REASONING.md](M5-REASONING.md), [M3-AGENT.md](M3-AGENT.md), [M3.5-ZED.md](M3.5-ZED.md), [M4-VISION.md](M4-VISION.md)).**
+**State: release 0.1.0 (M14, [RELEASE.md](RELEASE.md), [M14-RELEASE.md](M14-RELEASE.md)); engineering notes: [M13-TELEMETRY.md](M13-TELEMETRY.md), [M12-CORRECTNESS.md](M12-CORRECTNESS.md), [M11-BURST-FEASIBILITY.md](M11-BURST-FEASIBILITY.md), [M10-HARDENING.md](M10-HARDENING.md), [M9-QUANT-STUDY.md](M9-QUANT-STUDY.md), [M8-HARNESS-SHOOTOUT.md](M8-HARNESS-SHOOTOUT.md), [M7-RELIABILITY.md](M7-RELIABILITY.md), [M6-PERFORMANCE.md](M6-PERFORMANCE.md), [M5-REASONING.md](M5-REASONING.md), [M3-AGENT.md](M3-AGENT.md), [M3.5-ZED.md](M3.5-ZED.md), [M4-VISION.md](M4-VISION.md)).**
 
 * The MLX 4-bit model, its draft and the packaged Splash runtime are installed and verified
   ([M2-BRINGUP.md](M2-BRINGUP.md)).
@@ -66,15 +66,24 @@ birth time and argv hash in its own ledger.
 
 ## Agent runtime
 
-`dsq4 agent-runtime import` cloned (APFS `cp -c`) the known-good `@oh-my-pi/pi-coding-agent` 18.4.5 tree from the global
-install into `<assets>/Tools/omp`. The global install was only read, and its file hashes were compared before and after.
-`PROVENANCE.json` there records the source and the SHA-256 of all 24,757 files.
+Q4's agent is its own copy of `@oh-my-pi/pi-coding-agent` 18.4.5 in `<assets>/Tools/omp`, never the global install
+production DwarfStar patched. `dsq4 agent-runtime acquire --yes` installs it from the committed lockfile
+(`acp/omp-lock/bun.lock`, every package integrity-pinned): `bun install --frozen-lockfile` in Q4's cache, with Bun's HOME
+and install cache inside Q4's cache too, then a check against the committed pin (`acp/omp-lock/pin.json`: 24,757 files
+besides `dist/cli.js`, tree `62da40d6…`) before anything is imported (`PROVENANCE.json` records every file's SHA-256),
+then Q4's patch. It never writes `~/.bun/install/*` and never replaces an existing copy. (`dsq4 agent-runtime import
+SOURCE` still copies a known-good tree, and the result must match the same pin.)
 
-The copied `dist/cli.js` carries production DwarfStar's edits. `dsq4 agent-patch --apply` reverts them **in Q4's copy**
-using production's frozen v1.1.1 spec (`acp/provenance/dwarfstar-v1.1.1-omp-patch.json`), requires the result to be the
-exact stock bundle (SHA-256 `5e44c4ee…`), then applies Q4's edits (`acp/omp-patch.json`, keyed on `DSQ4_*`) and records
-the new hash in `<data>/config/permission-runtime.json`. `dsq4 agent-runtime verify` checks that every file except
-`dist/cli.js` is byte-identical to the import, and that `dist/cli.js` matches Q4's record.
+`dsq4 agent-patch --apply` applies Q4's edits (`acp/omp-patch.json`, keyed on `DSQ4_*`) to the stock bundle (npm
+SHA-256 `63fc92a4…`; patched `26d9892d…`) and records the hash in `<data>/config/permission-runtime.json`; it can also
+revert production DwarfStar's edits in a bundle copied from production's install (`acp/provenance/`).
+`dsq4 agent-runtime verify` checks every file except `dist/cli.js` against the import and the pin, and `dist/cli.js`
+against Q4's record.
+
+Through M13 Q4's copy had been cloned from the shared global install, which also carried two inert source edits from an
+unrelated local project (gated on another provider and ports 8020/8021, so they never ran for Q4). M14 found them when
+the lockfile install did not reproduce that tree, re-pinned to the clean npm tree and re-installed; the earlier copy is
+kept in `<assets>/Archive/omp-pre-m14`.
 
 ## Catalog
 
@@ -141,5 +150,5 @@ Done: M0 isolation → M1 format and runtime study (MLX 4-bit, packaged Splash, 
 M3 tokenizer, tool and agent fidelity → M3.5 app rebuild and Zed entry → M4 vision (still images; ahead of the Phase 0
 order, which had vision last) → M5 reasoning profiles → M6 performance
 and memory characterization (measurement only) → M7 reliability (output ceiling, repetition guard, edit tool, cache
-lifecycle) → M8 harness shootout (Oh My Pi kept; OpenCode 2.4.5 an experimental alternate, not wired in) → M9 quantization study (MLX 4-bit kept; GSQ-RCO IQ3_XXS runs on stock Splash but saves only about 3 GiB and decodes slower) → M10 hardening (git push denied; OMP history kept append-only for prefix reuse; IQ3 assets deleted; network and state location unchanged) → M11 Burst Speculative Editing feasibility (class C engine work; not worth it for Q4's output; no prototype) → M12 agent correctness (here-document `//` no longer refused, final newline kept on whole-file writes, git push denied in every approval mode; M12.5: storage derives referenced assets from the catalog and refuses to offer or remove them) → M13 Qwen4-native telemetry (Layer A from stock Splash; routing deferred). Not started: tuning, endpoint, speculative
+lifecycle) → M8 harness shootout (Oh My Pi kept; OpenCode 2.4.5 an experimental alternate, not wired in) → M9 quantization study (MLX 4-bit kept; GSQ-RCO IQ3_XXS runs on stock Splash but saves only about 3 GiB and decodes slower) → M10 hardening (git push denied; OMP history kept append-only for prefix reuse; IQ3 assets deleted; network and state location unchanged) → M11 Burst Speculative Editing feasibility (class C engine work; not worth it for Q4's output; no prototype) → M12 agent correctness (here-document `//` no longer refused, final newline kept on whole-file writes, git push denied in every approval mode; M12.5: storage derives referenced assets from the catalog and refuses to offer or remove them) → M13 Qwen4-native telemetry (Layer A from stock Splash; routing deferred) → M14 release readiness and the first tagged release, 0.1.0 (release manifest, seal schema 3, release-check invariants, the agent acquired from a committed lockfile, restore confined to what a backup holds and made all-or-nothing). Not started: tuning, endpoint, speculative
 decoding tuning (RadixArk DFlash2, Qwen4 MTP), long context. See [PHASE0-AUDIT.md](PHASE0-AUDIT.md).

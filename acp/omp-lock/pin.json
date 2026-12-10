@@ -1,0 +1,12 @@
+{
+ "schema": 1,
+ "package": "@oh-my-pi/pi-coding-agent",
+ "version": "18.4.5",
+ "lockfile": "bun.lock",
+ "lockfile_sha256": "c4c21169511eb39eac22345de8070dd00c6222b1bd859ede0c8e88ddc7401250",
+ "package_json_sha256": "ad23be1bde4627cdca13d3777982716cb7f60882393e167375f61efd0ee4787d",
+ "files_without_cli": 24757,
+ "tree_sha256_without_cli": "62da40d6f0af182d470d866392369607609bb8a8ef5c3ec6c142dd49c9f7f042",
+ "cli": "node_modules/@oh-my-pi/pi-coding-agent/dist/cli.js",
+ "note": "The clean npm tree of @oh-my-pi/pi-coding-agent 18.4.5 as installed by `bun install --frozen-lockfile` from this lockfile (M14): every file of <assets>/Tools/omp except PROVENANCE.json and dist/cli.js (agent_runtime.manifest_digest). dist/cli.js is pinned by acp/omp-patch.json (stock_sha256 before Q4's approval patch, patched_sha256 after). Q4's copy used through M13 was imported from a shared global install that also carried two inert source edits from an unrelated local project (gated on another provider and ports 8020/8021); M14 re-pinned to the clean tree and re-installed."
+}

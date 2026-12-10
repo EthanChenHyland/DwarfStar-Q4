@@ -20,7 +20,10 @@ def built(files: dict, tree: str = "tree-1", commit: str = "commit-1") -> tuple[
                        "metadata": {"commit": commit, "branch": "main", "tag": None}},
         "schemas": {"seal": seal.SCHEMA, "data.chat": 2},
         "catalog": {"default_profile": "qwen4-low"}, "launchers": {"l": 1}, "telemetry": {"t": 1},
-        "workstation": {"executable_sha256": "app"}, "editor": {"installed_matches": True},
+        "workstation": {"executable_sha256": "app", "bundle_id": "local.dwarfstar-q4.workstation", "version": "0.1.0", "revision": "abc"},
+        "editor": {"installed_matches": True},
+        "agent_runtime": {"pin": "matches", "cli_state": "patched"}, "identity": {"ports": [8130, 8138, 8139]},
+        "release": {"manifest_sha256": "m1"},
         "models": {"qwen4": {k: k for k in ("assets", "runtime_binary_sha256", "shader_set_sha256", "adapter_sha256", "context", "cache",
                                            "generated_config_sha256", "source", "overrides")} | {"generated_config_drift": []}},
     }
@@ -28,6 +31,14 @@ def built(files: dict, tree: str = "tree-1", commit: str = "commit-1") -> tuple[
 
 
 class SealTests(unittest.TestCase):
+    def test_a_schema_3_seal_fails_when_the_installation_differs_from_the_release_manifest(self):
+        recorded, _ = built(FILES)
+        self.write(recorded, FILES)
+        with mock.patch("dsq4.release_manifest.verify", return_value={"ok": False, "problems": ["splash: missing or different: install/gguf.py"]}):
+            result = self.verify(FILES)
+        self.assertFalse(result["ok"])
+        self.assertIn("release manifest: splash: missing or different: install/gguf.py", result["problems"])
+
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.addCleanup(self.folder.cleanup)
@@ -39,6 +50,9 @@ class SealTests(unittest.TestCase):
         assets = mock.patch.object(seal.instance, "verify_assets", return_value={"verified": True, "errors": []})
         assets.start()
         self.addCleanup(assets.stop)
+        manifest = mock.patch("dsq4.release_manifest.verify", return_value={"ok": True, "problems": []})
+        manifest.start()
+        self.addCleanup(manifest.stop)
 
     def write(self, recorded: dict, files: dict) -> None:
         seal.SEAL.write_text(json.dumps(recorded))

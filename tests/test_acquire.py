@@ -234,8 +234,15 @@ class RuntimeAcquisitionTests(unittest.TestCase):
 
 class NotInSetupTests(unittest.TestCase):
     def test_setup_never_acquires(self):
-        source = (Path(__file__).resolve().parents[1] / "src/dsq4/setup.py").read_text()
-        self.assertNotIn("acquire", source)
+        """Setup may name the explicit acquire commands in its advice, but never imports or calls one."""
+        import ast
+
+        tree = ast.parse((Path(__file__).resolve().parents[1] / "src/dsq4/setup.py").read_text())
+        imported = {alias.name for node in ast.walk(tree) if isinstance(node, (ast.Import, ast.ImportFrom)) for alias in node.names}
+        self.assertNotIn("acquire", imported)
+        called = {node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+                  for node in ast.walk(tree) if isinstance(node, ast.Call)}
+        self.assertFalse({name for name in called if "acquire" in name or name in ("download", "import_from")}, called)
 
 
 if __name__ == "__main__":

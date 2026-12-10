@@ -23,7 +23,7 @@ const snap = (over = {}) => ({
   kind: "inference", schema: "dsq4.inference/1", t: 100, state: "running",
   runtime: { instance: "aaaa0000aaaa", started_at: 50, verify_rows: "all", thermal_state: "nominal", memory_pressure: "normal", vision: true, max_context_tokens: 131072 },
   live: { phase: "idle", active_requests: 0, requests: [] },
-  lifetime: { decode_tokens_per_second: 110.2, prefill_tokens_per_second: 259.7, ttft_ms: { p50: 148, p95: 300, samples: 3 }, drafted: 428, accepted: 238, acceptance: 0.556, reuse: 0.4, prompt_tokens: 1000 },
+  lifetime: { requests: 3, decode_tokens: 900, prefill_tokens: 2000, decode_tokens_per_second: 110.2, prefill_tokens_per_second: 259.7, ttft_ms: { p50: 148, p95: 300, samples: 3 }, drafted: 428, accepted: 238, acceptance: 0.556, reuse: 0.4, prompt_tokens: 1000 },
   memory: { metal_current_bytes: 23 * 2 ** 30, metal_peak_bytes: 24 * 2 ** 30, process_footprint_bytes: 23 * 2 ** 30, kv: { pages_active: 3, pages_allocated: 512, active_bytes: 1e6 }, weights: { target_bytes: 1.9e10, draft_bytes: 4e8, vision_bytes: 9e8 }, headroom_bytes: 3e10 },
   ple: { cached_rows: 600, cache_capacity_rows: 2097152, cache_bytes: 2e8, prefill_hit_rate: 0.8, decode_hit_rate: 0.3, rows_read: 70, read_bytes: 4096, read_ms: { p95: 2 }, table_bytes: 1.15e10 },
   vision: { encodes: 0 },
@@ -50,6 +50,10 @@ Q.onEvent(snap({ t: 300, runtime: { instance: "bbbb0000bbbb", started_at: 200, v
 out.restarted = flush();
 Q.onEvent({ kind: "inference", schema: "dsq4.inference/1", state: "unavailable" });
 out.unavailable = flush();
+// A fresh engine has counted nothing yet: Splash's zero rates and empty percentiles are not measurements.
+Q.onEvent(snap({ t: 350, runtime: { instance: "cccc0000cccc", started_at: 340 }, lifetime: { requests: 0, decode_tokens: 0, prefill_tokens: 0, prompt_tokens: 0, drafted: 0,
+  decode_tokens_per_second: 0, prefill_tokens_per_second: 0, ttft_ms: { p50: 0, p95: 0, samples: 0 }, acceptance: 0, reuse: 0 } }));
+out.fresh = flush();
 Q.onEvent(snap({ schema: "dsq4.inference/2", t: 400, brand_new_section: { anything: [1, 2, 3] }, window: { decode_tokens: 0 } }));
 out.newer = flush();
 console.log(JSON.stringify(out));

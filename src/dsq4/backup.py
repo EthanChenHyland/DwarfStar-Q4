@@ -9,6 +9,7 @@
 
 In a backup (paths relative to the data root unless noted):
   chats/<id>/chat.json                       every chat record
+  chats/<id>/images/<sha256>.<ext>           the images attached to its messages
   chats/<id>/workspace/.omp-dsq4-*-agent/sessions/**
                                              the agent's session files: the canonical transcript of shared chats
   chats/<id>/workspace/<visible files>       files the agent wrote for you in the chat's workspace
@@ -90,6 +91,9 @@ def collect(data: Path | None = None, include_trash: bool = False) -> list[tuple
         if not record.is_file():
             continue
         files.append((str(PurePosixPath(*record.relative_to(data).parts)), record))
+        for path in sorted((folder / "images").glob("*")) if (folder / "images").is_dir() else ():  # attached images
+            if path.is_file() and not path.is_symlink():
+                files.append((str(PurePosixPath(*path.relative_to(data).parts)), path))
         for path in _workspace_files(folder / "workspace"):
             files.append((str(PurePosixPath(*path.relative_to(data).parts)), path))
     for name in STATE_FILES + (FOLDERS,):
@@ -154,6 +158,26 @@ def _safe(name: str) -> bool:
     return not path.is_absolute() and ".." not in path.parts and bool(path.parts) and "\\" not in name
 
 
+LOCAL_CONFIG = "code/config/local.json"
+
+
+def _allowed(name: str) -> bool:
+    """Only what `collect` and `_catalog_snapshot` write: a chat record or a file of its workspace (live or deleted),
+    the state files, the folders file, the checkout's local configuration and the catalog snapshot. Anything else in an
+    archive (another file under code/, a path outside chats/) is refused, so a crafted backup cannot write into the
+    checkout or anywhere else outside the data root."""
+    parts = PurePosixPath(name).parts
+    if name in STATE_FILES or name in (FOLDERS, LOCAL_CONFIG):
+        return True
+    if parts[0] == "catalog":
+        return len(parts) == 2
+    if parts[0] != "chats":
+        return False
+    rest = parts[2:] if len(parts) > 1 and parts[1] == ".deleted" else parts[1:]
+    return len(rest) >= 2 and (rest[1:] == ("chat.json",) or (rest[1] == "workspace" and len(rest) >= 3)
+                               or (rest[1] == "images" and len(rest) == 3))
+
+
 def _require_q4_identity(manifest: dict) -> None:
     """A backup is restored only if it names this product explicitly: kind AND product. Versions are never compared
     across products (Q4's 0.x sorts below DwarfStar's 1.1.1), so a production DwarfStar backup is refused by identity,
@@ -186,6 +210,8 @@ def read(backup: Path) -> tuple[dict, dict[str, bytes]]:
         for name, entry in listed.items():
             if not _safe(name):
                 raise ValueError(f"unsafe path in backup: {name}")
+            if not _allowed(name):
+                raise ValueError(f"unexpected path in backup (not something a DwarfStar Q4 backup holds): {name}")
             blob = archive.read(name)
             if len(blob) != entry["bytes"] or _sha(blob) != entry["sha256"]:
                 raise ValueError(f"checksum mismatch: {name}")
@@ -212,7 +238,7 @@ def plan(backup: Path, data: Path | None = None) -> dict:
         target = _destination(name, data)
         if target is None:
             continue
-        if name == "code/config/local.json" and target.is_file() and target.read_bytes() != blob:
+        if name == LOCAL_CONFIG and target.is_file() and target.read_bytes() != blob:
             changes["skip"].append(name)  # never overwrite this checkout's local configuration
         elif not target.exists():
             changes["add"].append(name)
@@ -249,6 +275,7 @@ def restore(backup: Path, data: Path | None = None, check_service: bool = True) 
     _, files = read(backup)
     safety = create(out=data / "backups" / "pre-restore", data=data) if (data / "chats").is_dir() or any(
         (data / n).is_file() for n in STATE_FILES) else None
+    data.mkdir(parents=True, exist_ok=True)  # a recovery after the data root was lost restores into a new one
     staging = Path(tempfile.mkdtemp(prefix=".restore-", dir=data))
     try:
         writes = []
@@ -267,9 +294,7 @@ def restore(backup: Path, data: Path | None = None, check_service: bool = True) 
             staged.parent.mkdir(parents=True, exist_ok=True)
             staged.write_text(json.dumps({"schema": 1, "folders": merged}, indent=1, ensure_ascii=False) + "\n")
             writes.append((staged, _destination(name, data)))
-        for staged, target in writes:  # each file replaced atomically; a failure leaves the safety backup to return to
-            target.parent.mkdir(parents=True, exist_ok=True)
-            os.replace(staged, target)
+        _commit(writes, staging)
     finally:
         shutil.rmtree(staging, ignore_errors=True)
     migrated = migrations.migrate_all(apply=True, root=data)
@@ -285,6 +310,31 @@ def restore(backup: Path, data: Path | None = None, check_service: bool = True) 
     return {"ok": not unreadable and migrated["ok"], "restored": steps["files"], "chats_added": steps["chats_added"],
             "chats_replaced": steps["chats_replaced"], "safety_backup": safety["backup"] if safety else None,
             "migrations": migrated["changed"], "unreadable": unreadable}
+
+
+def _commit(writes: list[tuple[Path, Path]], staging: Path) -> None:
+    """Move every staged file into place, all or nothing: each file is replaced atomically, the file it replaces is
+    kept in staging first, and if any replacement fails the ones already made are undone (replaced files put back,
+    added files removed) before the error is raised. The safety backup remains as a second way back."""
+    done: list[tuple[Path, Path | None]] = []
+    previous = staging / ".previous"
+    try:
+        for index, (staged, target) in enumerate(writes):
+            target.parent.mkdir(parents=True, exist_ok=True)
+            kept = None
+            if target.exists():
+                kept = previous / str(index)
+                kept.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(target, kept)
+            os.replace(staged, target)
+            done.append((target, kept))
+    except BaseException:
+        for target, kept in reversed(done):
+            if kept is None:
+                target.unlink(missing_ok=True)
+            else:
+                os.replace(kept, target)
+        raise
 
 
 class _chat_root:

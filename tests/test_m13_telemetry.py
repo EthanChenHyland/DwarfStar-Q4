@@ -378,6 +378,13 @@ class WorkstationCardsTests(unittest.TestCase):
         self.assertNotIn("999", restarted)
         self.assertNotIn("999", self.out["newer"])
 
+    def test_a_fresh_engine_shows_no_zero_rates_percentiles_reuse_or_acceptance(self):
+        fresh = self.out["fresh"]
+        for label in ("TTFT p50 / p95", "0.0 tok/s", "0 ms / 0 ms", "Prefix reuse", "Acceptance", "0.0% of 0"):
+            self.assertNotIn(label, fresh)
+        self.assertIn("Metal in use", fresh)  # what Splash did measure is still shown
+        self.assertIn("TTFT p50 / p95", self.out["idle"])
+
     def test_routing_is_never_drawn_and_is_named_as_not_reported(self):
         for state in ("idle", "decode", "receipt", "newer"):
             self.assertNotIn("<h2>Routing", self.out[state])

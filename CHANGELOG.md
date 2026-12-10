@@ -2,26 +2,69 @@
 
 DwarfStar Q4 versions are independent of DwarfStar's and are never compared with them.
 
-## 0.1.0 (M0: isolation), 2026-12-06
+## 0.1.0, 2026-12-10: first release
 
-DwarfStar Q4 derived from DwarfStar v1.1.1 (`7645db7`, see docs/PROVENANCE.md) and made unable to write to or modify
-production DwarfStar:
+The first tagged release of DwarfStar Q4: a local coding-agent workstation for Qwen4-35B-A3B on an Apple-Silicon Mac,
+derived once from DwarfStar v1.1.1 (`7645db7`, see [docs/PROVENANCE.md](docs/PROVENANCE.md)) and isolated from it.
+Release notes: [docs/RELEASE-NOTES-0.1.0.md](docs/RELEASE-NOTES-0.1.0.md).
 
-* New product identity: `DwarfStar Q4.app`, bundle `local.dwarfstar-q4.workstation`, executable `DwarfStarQ4`, Python
-  package `dsq4`, CLI `bin/dsq4`, environment `DSQ4_*`, ports 8130/8138/8139.
-* Own roots (`~/AI/DwarfStar-Q4`, `~/Library/{Application Support,Caches,Logs}/DwarfStar-Q4`). Any overlap with a
-  production root is refused, and inherited `DWARFSTAR_*` variables are removed and ignored.
-* Disjoint namespaces for Zed entries (`Q4 · `), agent session folders (`.omp-dsq4-*`) and backups (`product:
-  dwarfstar-q4`). Each product refuses the other's backups.
-* Q4's own pinned Oh My Pi 18.4.5 copy in `<assets>/Tools/omp`, with provenance and integrity checks. The global install
-  production patched is never written.
-* The runtime guard names production DwarfStar when it holds a model, and watches production's ports.
-* One-model catalog: Qwen4-35B-A3B (not installed), one planned profile, no draft, no vision, no capabilities claimed.
-  Splash 1.7.7-m1 (`cfffd2a`) is pinned as the intended runtime, not installed.
-* Setup is Q4-only and idempotent: no Zed writes, no downloads, no global installer. The doctor gains an Isolation group
-  and an "expected: not installed" level.
-* Removed DwarfStar-only material: the Scope/Swift/Cyber catalog, research history and benchmarks, the Splash 1.6.1
-  patches and build scripts, storage migrations, and live validators bound to production's ports.
-* `tests/test_isolation.py`: paths and environment, ports, process guard, Zed, sessions, backups, runtime locations, app
-  identity, git and catalog. Where the production checkout exists, it runs production's own code read-only against
-  temporary roots.
+### Qwen4 runtime
+
+* Qwen4-35B-A3B as the pinned MLX 4-bit conversion (`mlx-community/Qwen4-35B-A3B-4bit` @ `8f55c01`) of the official
+  release (`Qwen/Qwen4-35B-A3B` @ `849378c`), served by stock Splash-m1 1.7.7-m1 (packaged, published hashes verified).
+* DFlash2 speculative decoding with the RadixArk draft (`cb9d9b2`, local use only), `--verify-rows all` so greedy output
+  repeats exactly.
+* Prompt tokens identical to Qwen's reference encoder; tool calls round-trip exactly.
+* Explicit, resumable, hash-verified acquisition of the model, draft and runtime into Q4's own roots; setup downloads
+  nothing.
+
+### Agent
+
+* Q4's own pinned Oh My Pi 18.4.5 copy, sandboxed (Seatbelt), with Q4's scoped approval patch; acquired from the
+  committed lockfile (`bin/dsq4 agent-runtime acquire`), never from or into the global install.
+* Edits with `replace`; whole-file rewrites keep the file's trailing line breaks.
+* Stable history: earlier tool results are never rewritten between requests, so prefix reuse stays at 96-98 %.
+* git push is refused in every approval mode; writes to production DwarfStar are refused; outbound network is allowed.
+
+### Vision
+
+* Still images (PNG, JPEG, WebP, GIF) in Workstation chats (attach or paste), in the agent and in Zed.
+
+### Reasoning
+
+* Four profiles: OFF, LOW (default), HIGH, XHIGH, each with its own agent state and Zed entry.
+* Each agent request is limited to 32,768 output tokens, reasoning closed at 24,576.
+
+### Performance and context
+
+* 131,072-token served context with prefix reuse across turns (follow-ups answer in under a second after a cold
+  prefill). Larger contexts work in Splash but are not offered (cold prefill takes minutes).
+
+### Reliability
+
+* A repetition guard in the agent transport stops paraphrasing reasoning loops and continues once; Oh My Pi's own guard
+  cuts exact cycles.
+* Splash releases ~20 GiB ten minutes after the last request and restores it in seconds.
+
+### Isolation and safety
+
+* Own app identity (`DwarfStar Q4.app`, `local.dwarfstar-q4.workstation`), roots, ports (8130/8138/8139, loopback),
+  `DSQ4_*` environment, `Q4 · ` Zed entries, agent session folders and backups; production `DWARFSTAR_*` variables are
+  removed; the two products never hold a model at once.
+* Storage reports reference every canonical asset and never offer one for cleanup.
+* Backups hold chats, agent sessions, settings and approvals (never models or runtimes); restore is staged,
+  all-or-nothing, and refuses another product's backup and any path outside what a backup holds.
+
+### Telemetry
+
+* Live → Advanced shows Qwen4 runtime telemetry from stock Splash: throughput, TTFT, prefix reuse, DFlash2 acceptance
+  and tokens per cycle, memory, KV, the PLE row store and vision, plus a numbers-only receipt per agent request. No
+  measurable overhead. Routing, shared-expert and per-stage timing are not reported (they need an engine patch).
+
+### Setup and recovery
+
+* `bin/dsq4 setup` (idempotent), `doctor`, `release-check`, `release-manifest --verify`, `seal --verify`, `backup`,
+  `restore`; the release manifest (`release/manifest.json`) pins everything an installation is rebuilt from.
+
+Evaluated and not adopted (engineering notes in `docs/`): an OpenCode harness (M8), a GSQ-RCO IQ3_XXS quantization
+(M9), Burst speculative editing (M11).

@@ -1,0 +1,265 @@
+{
+ "agent": {
+  "files_without_cli": 24757,
+  "lockfile_sha256": "c4c21169511eb39eac22345de8070dd00c6222b1bd859ede0c8e88ddc7401250",
+  "package": "@oh-my-pi/pi-coding-agent",
+  "package_json_sha256": "ad23be1bde4627cdca13d3777982716cb7f60882393e167375f61efd0ee4787d",
+  "patch": "dsq4-omp-permission-v1",
+  "patched_cli_sha256": "26d9892d510b7a1b80d40fd53d946672bd67a4c1238a25a8593cc79156ac3974",
+  "stock_cli_sha256": "63fc92a4e33fd7febc4f5703868a618cb60c26a0cb625f6cabb530b32b8f6f96",
+  "tree_sha256_without_cli": "62da40d6f0af182d470d866392369607609bb8a8ef5c3ec6c142dd49c9f7f042",
+  "version": "18.4.5"
+ },
+ "app": {
+  "bundle": "DwarfStar Q4.app",
+  "bundle_id": "local.dwarfstar-q4.workstation",
+  "executable": "DwarfStarQ4",
+  "name": "DwarfStar Q4",
+  "version": "0.1.0"
+ },
+ "catalog_sha256": {
+  "acp/omp-lock/pin.json": "c699375177051fafb8dccc1745dc2cd12fdb4084f5c07f27f6a9d9fec3264336",
+  "acp/omp-patch.json": "653f9b92a0eefa1bdcbc43299cf716df10cdf04a487d8d1a7578148c0b9fe8e4",
+  "config/models/qwen4.json": "7b95cfcaeaeb7e10c525490124806afb9af789398192ef096a0318536b5982dc",
+  "config/profiles.json": "4a92f0db6b314b175a2cae201b4f0a1c6177207096f53d211d1ce37d21c2cb36",
+  "config/runtime-policy.json": "a4252d364491ddb72a9173a463c097043a17235c6332094e747403db395645cb",
+  "config/runtimes.json": "3713a1b1a87ab8f61dac0fda1ba226fe472242b242f2e7fdf2e76aaf8832b0ca"
+ },
+ "identity": {
+  "agent_state_prefix": ".omp-dsq4-",
+  "backup": {
+   "kind": "DwarfStar Q4 backup",
+   "product": "dwarfstar-q4"
+  },
+  "env_prefix": "DSQ4_",
+  "ports": {
+   "model": 8130,
+   "service": 8138,
+   "telemetry": 8139
+  },
+  "zed_prefix": "Q4 · "
+ },
+ "models": {
+  "qwen4": {
+   "assets": {
+    "draft": {
+     "bytes": 790333844,
+     "files": [
+      {
+       "bytes": 1519,
+       "git_blob_sha1": "a6344aac8c09253b3b630fb776ae94478aa0275b",
+       "name": ".gitattributes"
+      },
+      {
+       "bytes": 3901,
+       "git_blob_sha1": "dca082222ad56bde07ba321dde0adfa718d82777",
+       "name": "README.md"
+      },
+      {
+       "bytes": 2072,
+       "git_blob_sha1": "b2daeb1fd1a7ba4cd3949be7a999338747fe97ee",
+       "name": "config.json"
+      },
+      {
+       "bytes": 790326352,
+       "name": "model.safetensors",
+       "sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d"
+      }
+     ],
+     "license": "UNCLEAR: not explicitly stated by the draft repository. Local use only; never redistributed or packaged; fetched only from the original repository.",
+     "path": "Models/Qwen4-35B-A3B/RadixArk--Qwen4-35B-A3B-Dflash2@cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7",
+     "repository": "RadixArk/Qwen4-35B-A3B-Dflash2",
+     "revision": "cb9d9b21871526620506c9a6fb4d3f5ffff1bdc7"
+    },
+    "target": {
+     "bytes": 32179115760,
+     "files": [
+      {
+       "bytes": 1570,
+       "git_blob_sha1": "52373fe24473b1aa44333d318f578ae6bf04b49b",
+       "name": ".gitattributes"
+      },
+      {
+       "bytes": 1958,
+       "git_blob_sha1": "d358481e6c92770ab1bce6dceeafe84a2c288147",
+       "name": "README.md"
+      },
+      {
+       "bytes": 11897,
+       "git_blob_sha1": "b197b4ac286fe3d94b5958305738eb4467f7fd0c",
+       "name": "chat_template.jinja"
+      },
+      {
+       "bytes": 4765,
+       "git_blob_sha1": "5db7f48126571555a513fc3a2b60a577ca0d0027",
+       "name": "config.json"
+      },
+      {
+       "bytes": 201,
+       "git_blob_sha1": "8fd7f7dbbded6006f8dd45e83fca0bafe48f4a04",
+       "name": "generation_config.json"
+      },
+      {
+       "bytes": 3600846,
+       "git_blob_sha1": "082fa0b34cdf962184f3a67d538477c5dc2ee7d8",
+       "name": "merges.txt"
+      },
+      {
+       "bytes": 4840536296,
+       "name": "model-00001-of-00007.safetensors",
+       "sha256": "5e92b2bce2d6d16b1109e88368a5a9719742e28a30ff00ebe3d8fa8715ffaa46"
+      },
+      {
+       "bytes": 5040107375,
+       "name": "model-00002-of-00007.safetensors",
+       "sha256": "6394247eb54b945dd0d29cd29fc77a26573575d419c73c8b8075d63b89e89cbd"
+      },
+      {
+       "bytes": 5309039490,
+       "name": "model-00003-of-00007.safetensors",
+       "sha256": "677267e5808516df50aacf7ea9b388156901aac6b70c77a781708c6fe4c421bd"
+      },
+      {
+       "bytes": 5269865294,
+       "name": "model-00004-of-00007.safetensors",
+       "sha256": "cab1e494c925968c31be7502034576f4046c26e71fc23ee6f59a40063317c229"
+      },
+      {
+       "bytes": 5266925558,
+       "name": "model-00005-of-00007.safetensors",
+       "sha256": "cce33105d02b5ce64e8d4d45ddda0e90c760be25c1c683255510d903691ba8c2"
+      },
+      {
+       "bytes": 5360164735,
+       "name": "model-00006-of-00007.safetensors",
+       "sha256": "27fecdee1a97dc43e943c2541e0989b3e23c1c977df691f3a7332986e0ce62bc"
+      },
+      {
+       "bytes": 1068319037,
+       "name": "model-00007-of-00007.safetensors",
+       "sha256": "dc74cdf43a2e5f072801154001fe05b290117a73d8d6def012bfe8b3ade488a3"
+      },
+      {
+       "bytes": 251324,
+       "git_blob_sha1": "2ce82d6978e082662316ee581408b9d5ef6b5077",
+       "name": "model.safetensors.index.json"
+      },
+      {
+       "bytes": 348,
+       "git_blob_sha1": "dd2ec73d9ed74b0d90b5db1a4bb0114e8a3ce600",
+       "name": "preprocessor_config.json"
+      },
+      {
+       "bytes": 13305274,
+       "name": "tokenizer.json",
+       "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+      },
+      {
+       "bytes": 8645,
+       "git_blob_sha1": "3d4cff7c4b6ccdd4b1eecebdd23568b6508997ca",
+       "name": "tokenizer_config.json"
+      },
+      {
+       "bytes": 343,
+       "git_blob_sha1": "3fa9225863807683f66050c9e1a39406bc524837",
+       "name": "video_preprocessor_config.json"
+      },
+      {
+       "bytes": 6970804,
+       "git_blob_sha1": "c36b3f76fb349636411f482a284d25df1bf7fdd1",
+       "name": "vocab.json"
+      }
+     ],
+     "license": "apache-2.0 (card metadata)",
+     "path": "Models/Qwen4-35B-A3B/mlx-community--Qwen4-35B-A3B-4bit@8f55c0174eea7d6ee46ccaefdc1b59b219800209",
+     "repository": "mlx-community/Qwen4-35B-A3B-4bit",
+     "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
+    }
+   },
+   "context": 131072,
+   "display_name": "Qwen4-35B-A3B",
+   "max_output": 65536,
+   "runtime": "splash-m1-1.7.7-m1",
+   "served_model_id": "qwen4-35b-a3b",
+   "upstream": {
+    "license": "Apache-2.0",
+    "repository": "Qwen/Qwen4-35B-A3B",
+    "revision": "849378c8db0d4537b7c6731738147378729d8920"
+   }
+  }
+ },
+ "product": "DwarfStar Q4",
+ "product_id": "dwarfstar-q4",
+ "profiles": {
+  "available": {
+   "qwen4-high": {
+    "model": "qwen4",
+    "reasoning_effort": "high"
+   },
+   "qwen4-low": {
+    "model": "qwen4",
+    "reasoning_effort": "low"
+   },
+   "qwen4-off": {
+    "model": "qwen4",
+    "reasoning_effort": "off"
+   },
+   "qwen4-xhigh": {
+    "model": "qwen4",
+    "reasoning_effort": "xhigh"
+   }
+  },
+  "default": "qwen4-low"
+ },
+ "provenance": {
+  "ancestor": "DwarfStar",
+  "ancestor_commit": "7645db7d36692ff119c4e077fab3e3f8944735ba",
+  "ancestor_tag": "v1.1.1",
+  "ancestor_tag_object": "2aa1b72036879bdb85a7bfc9e5c9895c2e24ffe0",
+  "provenance_tag_here": "dwarfstar-v1.1.1"
+ },
+ "runtimes": {
+  "splash-m1-1.7.7-m1": {
+   "adapter_sha256": {
+    "install/gguf.py": "23c3f5756ea37717a5eeab31f307bc543f95e41453830815142c321bee11a406"
+   },
+   "binary_sha256": "2828572a72224143b3b9e64023895649a23b54fdcb1b0d5877547baea7d8358f",
+   "directory": "Runtimes/splash-m1-1.7.7-m1",
+   "release": "1.7.7-m1",
+   "shader_sha256": {
+    "host-step.metallib": "dc7d6916fbae274bdcff3f3dcf16838a777ae6772f2457c926d839f13833967d",
+    "splash.metallib": "ace0a76440e8c6ba891387c24e22f199dcd10a9fa7a55e94703dc50c3d5e4224"
+   },
+   "source": {
+    "commit": "cfffd2a35c9794ef33eab85664c33eb8f177c944",
+    "patches": "none (stock)",
+    "published_utc": "2026-12-06T06:55:00Z",
+    "release_page": "https://github.com/paperniuk/splash/releases/tag/1.7.7-m1",
+    "tag": "1.7.7-m1",
+    "upstream": "https://github.com/incoai/splash/releases/tag/1.7.7",
+    "url": "https://github.com/paperniuk/splash"
+   },
+   "tarball": {
+    "bytes": 131607815,
+    "name": "splash-1.7.7-m1-arm64-macos26.tar.gz",
+    "sha256": "81d82add18263a8cbe487519361edafbec955fb1344f58cb7a0fcbe5152704f2",
+    "url": "https://github.com/paperniuk/splash/releases/download/1.7.7-m1/splash-1.7.7-m1-arm64-macos26.tar.gz"
+   }
+  }
+ },
+ "schema": 1,
+ "schemas": {
+  "backup_format": 1,
+  "data.approval": 1,
+  "data.chat": 3,
+  "data.folders": 1,
+  "data.permission_runtime": 1,
+  "data.workstation_state": 1,
+  "inference": "dsq4.inference/1",
+  "release_manifest": 1,
+  "seal": 3,
+  "telemetry_events": 1
+ },
+ "tag": "v0.1.0",
+ "version": "0.1.0"
+}

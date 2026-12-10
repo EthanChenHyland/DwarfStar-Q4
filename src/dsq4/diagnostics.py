@@ -117,7 +117,7 @@ def _software() -> list[dict]:
                    "Install Python 3.10 or newer (for example `brew install python@3.12`).")]
     for name, function, level, remedy in (
         ("Bun", paths.bun, "error", "Install Bun (https://bun.sh); the agent runs on it."),
-        ("Oh My Pi agent (Q4's own copy)", paths.omp, "error", "Run `bin/dsq4 agent-runtime import`, then `bin/dsq4 agent-patch --apply` (never `bun add -g`)."),
+        ("Oh My Pi agent (Q4's own copy)", paths.omp, "error", "Run `bin/dsq4 agent-runtime acquire --yes` (the pinned tree from acp/omp-lock, patched; never `bun add -g`)."),
         ("Node.js", paths.node, "warn", "Install Node 20+ for the browser tools (`brew install node`)."),
     ):
         path = function()

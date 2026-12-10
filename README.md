@@ -1,71 +1,97 @@
 # DwarfStar Q4
 
-A local coding-agent workstation for **Qwen4-35B-A3B** on an Apple-Silicon Mac (target: M1 Max, 64 GiB). It is derived
-from DwarfStar 1.1.1 ([docs/PROVENANCE.md](docs/PROVENANCE.md)) and is an independent product. It runs beside a
-production DwarfStar installation without sharing any path, port, app identity, editor entry, agent runtime, session or
-backup with it.
+A local coding-agent workstation for **Qwen4-35B-A3B** on an Apple-Silicon Mac. It is derived from DwarfStar 1.1.1
+([docs/PROVENANCE.md](docs/PROVENANCE.md)) and is an independent product that runs beside a production DwarfStar
+installation without sharing any path, port, app identity, editor entry, agent runtime, session or backup with it.
 
-**Status: milestone M13 (Qwen4-native telemetry: live runtime, prefix-reuse, DFlash2, memory, PLE and vision telemetry from stock Splash in Live → Advanced, numbers only; routing deferred).** The pinned MLX model, its required draft and the packaged
-Splash runtime are installed through explicit, verified acquisition. Prompt tokens match Qwen's official reference
-encoder, tool calls round-trip exactly, and Q4's own sandboxed agent completes real coding turns in a terminal client
-and in the Workstation. The `Q4 · Qwen4-35B-A3B HIGH` Zed entry is applied beside production's entries and was
-smoke-tested from Zed. Vision works for still images directly, in Workstation chats (attach or paste), in the agent
-and in Zed. Four reasoning profiles (OFF, LOW, HIGH, XHIGH; LOW by default) each have a Zed entry. M6 measured cold prefill from 8K to 1M tokens (Q4 serves 128K), memory, prefix reuse, images and real agent work. M7 limits each agent request (32,768 output tokens, reasoning closed at 24,576), stops repetitive output with a guard in Q4's agent transport, and switches the agent's edit tool to `replace`.
+**Release: 0.1.0** ([changelog](CHANGELOG.md), [release notes](docs/RELEASE-NOTES-0.1.0.md)).
 
 | | DwarfStar Q4 |
 |---|---|
+| Model | `Qwen/Qwen4-35B-A3B` @ `849378c` as `mlx-community/Qwen4-35B-A3B-4bit` @ `8f55c01`, with the DFlash2 draft `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2` (local use only) |
+| Runtime | Splash-m1 `1.7.7-m1` @ `cfffd2a`, packaged, stock (published hashes verified) |
+| Agent | Q4's own Oh My Pi 18.4.5 copy (pinned lockfile, scoped approval patch), sandboxed |
+| Profiles | OFF, **LOW (default)**, HIGH, XHIGH reasoning; 131,072-token context; still-image vision |
 | App | `~/Applications/DwarfStar Q4.app` (`local.dwarfstar-q4.workstation`) |
-| Roots | `~/AI/DwarfStar-Q4`, `~/Library/Application Support/DwarfStar-Q4`, `~/Library/Caches/DwarfStar-Q4`, `~/Library/Logs/DwarfStar-Q4` |
+| Roots | `~/AI/DwarfStar-Q4` (models, runtime, agent, manifests, backups), `~/Library/{Application Support,Caches,Logs}/DwarfStar-Q4` |
 | Ports | model 8130, Workstation service 8138, telemetry 8139 (loopback only) |
 | CLI / environment | `bin/dsq4`, `bin/dsq4-acp`; `DSQ4_*` |
-| Model | `Qwen/Qwen4-35B-A3B` @ `849378c`, as `mlx-community/Qwen4-35B-A3B-4bit` @ `8f55c01` + draft `RadixArk/Qwen4-35B-A3B-Dflash2` @ `cb9d9b2` (local use only) |
-| Runtime | Splash-m1 `1.7.7-m1` @ `cfffd2a`, packaged, stock (published hashes verified) |
 
-## Set up
+## Supported hardware
 
-Prerequisites: Apple Silicon with macOS 26.4+, Homebrew Python 3.12, Bun, Node 22.15+, the Xcode command-line tools;
-Zed is optional.
+Apple Silicon with **64 GiB** of unified memory and macOS 26.4 or later (measured on an M1 Max). The model needs about
+22 GiB of memory at rest and up to about 32 GiB with a full prefix cache. Disk: about 33 GB for the model and draft,
+about 1.5 GB for the runtime and agent.
+
+## Install
+
+Prerequisites: Homebrew Python 3.12, Bun, Node 22.15+, the Xcode command-line tools; Zed is optional. From a checkout
+of the release tag (`git checkout v0.1.0`):
 
 ```bash
-bin/dsq4 agent-runtime import     # once: Q4's own copy of the pinned Oh My Pi agent (the global install is only read)
-bin/dsq4 setup                    # Q4 roots, configuration, Q4's agent patch, DwarfStar Q4.app; then the doctor
-bin/dsq4 runtime acquire --yes    # explicit: the pinned packaged Splash runtime (~0.13 GB), verified
-bin/dsq4 model acquire --yes      # explicit: the pinned MLX model and its draft (~33 GB), verified, resumable
-bin/dsq4 doctor                   # Isolation checks first; telemetry shows as deferred
+bin/dsq4 agent-runtime acquire --yes   # Q4's own agent from acp/omp-lock (npm, pinned; never the global install)
+bin/dsq4 setup                         # Q4 roots, configuration, the agent's approval patch, DwarfStar Q4.app; doctor
+bin/dsq4 runtime acquire --yes         # the pinned Splash runtime (~0.13 GB), verified
+bin/dsq4 model acquire --yes           # the pinned model and draft (~33 GB), verified, resumable
+bin/dsq4 zed --apply                   # optional: the four 'Q4 · ' Zed entries (existing entries are kept)
+bin/dsq4 doctor                        # every check ready
+bin/dsq4 release-manifest --verify     # the installation matches release/manifest.json
 ```
 
-`setup` never touches production DwarfStar, never writes the Zed settings (only `bin/dsq4 zed --apply` does), never downloads anything and never
-runs Splash's global installer.
+Each `acquire` without `--yes` prints its plan and changes nothing; an interrupted download resumes; a file that is
+already present and verified is never downloaded again. `setup` downloads nothing, never writes the Zed settings and
+never touches production DwarfStar; running it again changes nothing.
+
+> **Isolation.** If production DwarfStar is installed, leave it alone: Q4 refuses to load its model while DwarfStar
+> has one loaded (and DwarfStar refuses the same), refuses production's backups, ports and roots, and removes
+> `DWARFSTAR_*` variables from its environment.
+
+## Use
+
+* **Workstation**: open `DwarfStar Q4.app`. Chats run the coding agent in a per-chat workspace; attach or paste images;
+  choose the reasoning profile per chat; approvals are Workspace Auto (default), Ask or Full Auto.
+* **Zed**: pick a `Q4 · Qwen4-35B-A3B LOW` (or OFF / HIGH / XHIGH) agent in the Agent panel.
+* **Live → Advanced**: throughput, time to first token, prefix reuse, DFlash2 acceptance, memory, PLE rows and vision
+  while a model runs, and the last agent request's numbers. Numbers only; turn it off with `DSQ4_TELEMETRY=0` or
+  `"telemetry": false` in `config/local.json`.
+* **Model**: started on demand by the Workstation (or `bin/dsq4 runtime --model qwen4 start|stop|status`); it releases
+  about 20 GiB ten idle minutes after the last request.
+
+## Backup and restore
+
+```bash
+bin/dsq4 backup                        # ~/AI/DwarfStar-Q4/Backups/DwarfStarQ4-Backup-<UTC>.zip
+bin/dsq4 restore <backup.zip>          # dry run: what would change
+bin/dsq4 restore <backup.zip> --apply  # the current state is backed up first; all files or none are restored
+```
+
+A backup holds chats, the agent's session files and the files it wrote in each chat workspace, folders, approvals and
+Workstation settings, the checkout's `config/local.json` and the catalog's identities. It never holds models,
+runtimes, caches, logs or telemetry. See [docs/RELEASE.md](docs/RELEASE.md#backup-contract).
+
+## Troubleshooting
+
+`bin/dsq4 doctor` lists every check with a remedy. `bin/dsq4 storage` shows disk use (canonical assets are never
+offered for cleanup), `bin/dsq4 cache clean` (dry run unless `--apply`) removes recreatable caches, and
+`bin/dsq4 runtime --model qwen4 logs` shows the runtime's log. Known limitations:
+[docs/known-limitations.json](docs/known-limitations.json).
 
 ## Documentation
 
 | | |
 |---|---|
+| [Release](docs/RELEASE.md) | Release procedure, artifact policy, manifest and seal, backup contract, verification |
 | [Architecture](docs/ARCHITECTURE.md) | Roots, ports, namespaces, the isolation table, agent runtime, catalog, setup and doctor |
 | [Provenance](docs/PROVENANCE.md) | Ancestor, independence, push policy, pins |
-| [Phase 0 audit](docs/PHASE0-AUDIT.md) | The isolation and architecture audit that defined Q4 |
-| [M1 format study](docs/M1-FORMAT-STUDY.md) | GGUF vs MLX, Splash's Qwen4 paths, draft, memory, disk, recommendation |
 | [Acquisition](docs/ACQUISITION.md) | The explicit, verified, Q4-only download commands |
-| [M2 bring-up](docs/M2-BRINGUP.md) | First real load: Splash's measured memory plan, generation, guards, integrity |
-| [M6 performance](docs/M6-PERFORMANCE.md) | Cold prefill 8K–1M, prefix reuse, memory and the prefix cache, images, draft acceptance, agent workloads |
-| [M7 reliability](docs/M7-RELIABILITY.md) | Agent output ceiling, repetition guard, edit tool A/B, prefix-cache lifecycle, verify-rows A/B |
-| [M8 harness shootout](docs/M8-HARNESS-SHOOTOUT.md) | Oh My Pi vs OpenCode 2.4.5 on Q4: isolation, tasks A–D, edits, runaway, prefix, sessions, vision, Zed |
-| [M9 quantization study](docs/M9-QUANT-STUDY.md) | MLX 4-bit vs GSQ-RCO IQ3_XXS on Q4's Splash: compatibility, memory, speed, prefill, reuse, agents, vision |
-| [M10 hardening](docs/M10-HARDENING.md) | git-push denial, OMP history rewrites traced and turned off, IQ3 cleanup, network and state-location decisions |
-| [M11 Burst feasibility](docs/M11-BURST-FEASIBILITY.md) | DankAttn's Burst from source, Splash primitive audit, Q4's copied-span corpus, replace vs whole-file economics |
-| [M12 correctness](docs/M12-CORRECTNESS.md) | `//` path false positive and here-documents, final-newline preservation on whole-file writes, git push denied in Full Auto and Ask; M12.5 storage reference model (canonical assets referenced, never offered for cleanup) |
-| [M13 telemetry](docs/M13-TELEMETRY.md) | Qwen4 architecture verified; `dsq4.inference/1` from Splash's own `/status` and per-request receipts; overhead within noise; agent telemetry out of the sandbox; routing deferred (engine patch) |
-| [M5 reasoning](docs/M5-REASONING.md) | The four reasoning profiles, their comparison, the default, Workstation and Zed |
-| [M4 vision](docs/M4-VISION.md) | Splash's vision path, image tests, memory, Workstation, agent and Zed image input |
-| [M3.5 Zed](docs/M3.5-ZED.md) | App rebuild, the real Zed entry, coexistence with production's entries, the Zed smoke test |
-| [M3 agent](docs/M3-AGENT.md) | Tokenizer and tool fidelity, prefix reuse, the first real agent session, Workstation chats, Zed dry run |
-| [Known limitations](docs/known-limitations.json) | What is not installed or not validated yet |
-| [Changelog](CHANGELOG.md) | Q4 releases |
+| [Phase 0 audit](docs/PHASE0-AUDIT.md) | The isolation and architecture audit that defined Q4 |
+| Engineering notes | [M1 format](docs/M1-FORMAT-STUDY.md), [M2 bring-up](docs/M2-BRINGUP.md), [M3 agent](docs/M3-AGENT.md), [M3.5 Zed](docs/M3.5-ZED.md), [M4 vision](docs/M4-VISION.md), [M5 reasoning](docs/M5-REASONING.md), [M6 performance](docs/M6-PERFORMANCE.md), [M7 reliability](docs/M7-RELIABILITY.md), [M8 harness shootout](docs/M8-HARNESS-SHOOTOUT.md), [M9 quantization](docs/M9-QUANT-STUDY.md), [M10 hardening](docs/M10-HARDENING.md), [M11 Burst](docs/M11-BURST-FEASIBILITY.md), [M12 correctness](docs/M12-CORRECTNESS.md), [M13 telemetry](docs/M13-TELEMETRY.md), [M14 release](docs/M14-RELEASE.md) |
 
 ## Tests
 
 ```bash
 scripts/validate/check.sh         # unit and isolation tests against temporary roots, syntax, lint, hygiene, links
+bin/dsq4 release-check            # release invariants on this Mac (add --full to re-hash every model file)
 ```
 
 ## Licence
