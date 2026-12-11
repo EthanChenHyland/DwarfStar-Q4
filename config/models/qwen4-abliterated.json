@@ -190,12 +190,12 @@
     "vision": "validated (M17): Splash loads the official BF16 mmproj (--mmproj); M4's text, spatial and code-screenshot images answered correctly (8 of 8); image token costs as predicted",
     "vision_workstation": "validated (M17): an image chat answered, the image served back byte-identical from the chat's own folder, the follow-up resumed the same agent session after a service restart",
     "vision_agent": "validated (M17): a native ACP image block through Q4's Oh My Pi copy read correctly (value and bug)",
-    "vision_zed": "not validated for this model: Zed's image path is the agent's (validated); paste an image into a 'Q4 · Qwen4-35B-A3B Abliterated' thread to confirm",
+    "vision_zed": "validated (0.2.1): an image pasted into the 'Q4 · Qwen4-35B-A3B Abliterated LOW' thread in Zed reached this model as a native ACP image (TIMEOUT_MS = 4500 read correctly) and a follow-up about the code was answered in the same session; resuming that thread after an agent restart was not exercised",
     "speculative_decoding": "required by Splash: the same RadixArk DFlash2 draft as qwen4 (Apache-2.0); 38% acceptance in the M17 agent session; not tuned",
-    "context": "131072 served (default); M17 measured 8K and 32K needle prompts correct (prefill 628 and 553 tok/s) with prefix reuse; longer contexts not measured for this GGUF",
+    "context": "131072 served (default); validated through 32K (M17: 8K and 32K needle prompts correct, prefill 628 and 553 tok/s, with prefix reuse); contexts beyond 32K are not validated for this GGUF",
     "telemetry": "validated (M17): the same stock Splash /status (schema 8) as qwen4: memory plan, governor, request, prefill, decode and draft counters reported for this GGUF",
     "agent_output": "M7's controls apply unchanged: up to 32,768 tokens per agent request, reasoning closed at 24,576, the repetition guard in Q4's agent transport",
-    "agent": "validated (M17): Q4's Oh My Pi copy through bin/dsq4-acp fixed M3's failing project and added a test in two turns (Full Auto, the operator's chosen mode); Workstation chats work"
+    "agent": "validated (M17, Zed text 0.2.1): Q4's Oh My Pi copy through bin/dsq4-acp fixed M3's failing project and added a test in two turns (Full Auto, the operator's chosen mode); Workstation chats work; text turns in a Zed thread answered by this model"
   },
   "override_reasons": {
     "capability_status": "Each status records a live validation of the model it describes; qwen4's M3-M13 validations were of the MLX target, so this GGUF carries only what M17 checked on it."

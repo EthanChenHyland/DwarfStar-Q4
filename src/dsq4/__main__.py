@@ -10,7 +10,7 @@
     dsq4 acp --profile ID [--cwd DIR] run the ACP agent for a profile (what an editor launches)
     dsq4 zed [--check|--apply] [--settings PATH]  print, check or apply the editor entries (M0: never the real Zed settings)
     dsq4 serve                        Workstation service: API, telemetry hub and user interface
-    dsq4 switch PROFILE               stop any other model, start the profile's model
+    dsq4 switch PROFILE               check the profile's model, then stop any other and start it
     dsq4 seal [--verify]              write or check the installation seal
     dsq4 setup [--dry-run] [--rebuild-app]   bring this Mac's installation to the checkout's state; idempotent
     dsq4 release-check [--json] [--full]   is this checkout fit to tag and release (no model is loaded)

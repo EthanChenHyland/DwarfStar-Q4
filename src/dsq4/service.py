@@ -34,6 +34,7 @@ WEB_ROOT = CODE / "app" / "workstation" / "web"
 STATE_FILE = DATA / "state" / "workstation.json"
 PORT_CLOSE_TIMEOUT_S = catalog.policy()["lifecycle"]["port_close_timeout_s"]
 CONTROLLER_TIMEOUT_S = 700
+PREFLIGHT_TIMEOUT_S = 120  # generation, pin hashes and the verified-files record; no model load
 MAX_REQUEST_BYTES = 48 << 20  # largest POST body: a chat message with its images (at most 4 of 8 MB, base64)
 
 
@@ -305,29 +306,54 @@ class Lifecycle:
         return None
 
     def _switch(self, profile_id: str) -> dict:
+        """Make `profile_id`'s model the running model (0.2.1: transactional).
+
+        1. read every model's state; 2. preflight the destination (its generated configuration, regenerated when
+        stale, the pinned runtime, its verified files, memory with the running model's share counted as freed) while
+        the current model keeps running; 3. only then stop the current model; 4. start the destination; 5. confirm
+        it is healthy; 6. record the selection and the active profile. A preflight failure changes nothing. A start
+        or health failure after the stop restores the previous model once (no retry loop); the recorded active
+        profile is always the one actually running, or none.
+        """
         profile = catalog.profile(profile_id)
         target = profile["model"]
         self._step(f"Selected {profile['label']}")
-        store_selection(profile_id)
         states = model_states()
         broken = [m for m, s in states.items() if not s.get("ok")]
         if broken:
             return self._fail("Cannot read the status of: " + ", ".join(broken) + ". Nothing was changed.")
         if states[target]["running"] and not states[target]["healthy"]:
             return self._fail(f"{target} is running but not healthy. It was not restarted.")
-        for other, state in states.items():
-            if other != target and state["running"]:
+        others = [m for m, s in states.items() if m != target and s["running"]]
+        running_names = " and ".join(catalog.model(m)["display_name"] for m in others)
+        previous = self._previous_profile(others)
+        if states[target]["running"]:
+            # Destination already active: a reasoning change needs no restart (and no preflight).
+            for other in others:  # never two at once; only reachable if something else started one
+                error = self._stop_model(other)
+                if error:
+                    return self._fail(error + " Nothing else was changed.")
+            self._step("Model already running; reasoning changes without a restart")
+        else:
+            freeing = sum(catalog.memory_plan(m)["planned_gib"] for m in others)
+            self._step(f"Checking {catalog.model(target)['display_name']} before changing anything", stage="preflight")
+            checked = controller(target, "preflight", "--stopping", ",".join(others), "--freeing-gib", f"{freeing:.2f}",
+                                 timeout=PREFLIGHT_TIMEOUT_S)
+            if not checked.get("ok"):
+                kept = f" {running_names} is still running." if others else " Nothing was started."
+                return self._fail(checked.get("error", "preflight failed") + kept)
+            if checked.get("regenerated"):
+                self._step("Regenerated its configuration from the catalog: " + ", ".join(checked["regenerated"]),
+                           regenerated=checked["regenerated"], stage="preflight")
+            need = checked.get("admission") or {}
+            if need:
+                self._step(f"Memory check: needs {need['required_gib']:.1f} GiB, {need['available_gib']:.1f} GiB available"
+                           + (" once the current model stops" if others else ""), requirement=need, stage="memory")
+            for other in others:
                 error = self._stop_model(other)
                 if error:
                     return self._fail(error + " The selected model was not started.")
                 store_active(None)
-        if states[target]["running"]:
-            self._step("Model already running; reasoning changes without a restart")
-        else:
-            requirement = controller(target, "requirement", timeout=30)
-            if requirement.get("ok"):
-                self._step(f"Memory check: needs {requirement['required_gib']:.1f} GiB, "
-                           f"{requirement['available_gib']:.1f} GiB available", requirement=requirement, stage="memory")
             self._step(f"Starting {catalog.model(target)['display_name']}", stage="load")
             started = controller(target, "start")
             if not started.get("ok"):
@@ -341,7 +367,7 @@ class Lifecycle:
                 else:
                     if after.get("running"):
                         controller(target, "stop")
-                    return self._fail(started.get("error", "start failed"))
+                    return self._restore(previous, started.get("error", "start failed"))
             else:
                 self._step(f"Loaded in {started.get('load_seconds', 0):.1f} s", load_seconds=started.get("load_seconds"), stage="load")
         self._step("Health check", stage="health")
@@ -354,10 +380,44 @@ class Lifecycle:
         if not health.get("ok"):
             controller(target, "stop")
             store_active(None)
-            return self._fail("Health check failed after start; the model was stopped.")
+            return self._restore(previous, "Health check failed after start; the model was stopped.")
+        store_selection(profile_id)
         store_active(profile_id)
         self._step(f"Ready: {profile['label']}", ready=True, stage="ready")
         return {"ok": True, "profile": profile}
+
+    @staticmethod
+    def _previous_profile(others: list[str]) -> str | None:
+        """The profile to restore if the switch fails after stopping `others`: the active one, else that model's LOW."""
+        if not others:
+            return None
+        active = active_profile()
+        if active and catalog.profile(active)["model"] == others[0]:
+            return active
+        rows = catalog.profiles(others[0])
+        return next((r["id"] for r in rows if r["reasoning_effort"] == "low"), rows[0]["id"])
+
+    def _restore(self, previous: str | None, reason: str) -> dict:
+        """After a failed start: bring the previous model back, once. Never retries the destination or loops."""
+        store_active(None)
+        if not previous:
+            return self._fail(reason)
+        profile = catalog.profile(previous)
+        name = catalog.model(profile["model"])["display_name"]
+        self._step(f"Switch failed ({reason}); restoring {profile['label']}", error=True, stage="rollback")
+        started = controller(profile["model"], "start")
+        healthy = started.get("ok") and controller(profile["model"], "health", timeout=30).get("ok")
+        if not healthy:
+            after = controller(profile["model"], "status", timeout=30)
+            if after.get("running") and not after.get("healthy"):
+                controller(profile["model"], "stop")
+            return self._fail(f"{reason} Restoring {name} also failed ({started.get('error') or 'not healthy'}); "
+                              "no model is running.")
+        store_active(previous)
+        self._step(f"Restored {profile['label']}", restored=previous, stage="rollback")
+        message = f"{reason} {name} was restored."
+        self._step("Failed: " + message, error=True)
+        return {"ok": False, "error": message, "restored": previous}
 
     def _stop_all(self) -> dict:
         results = {}

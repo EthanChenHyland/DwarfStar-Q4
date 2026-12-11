@@ -241,8 +241,9 @@ async function setApproval(mode, confirm) {
   toast(result.ok ? `Tool approval: ${result.permissions.label}` : result.error);
   await refreshState(); S.renderedKey = null; if (S.view === "settings") renderSettings(); else renderRun();
 }
-/* Switch stages, from the service's step records: the current one pulses while a job runs. */
-const STAGES = [["stop", "Stop current"], ["memory", "Memory check"], ["load", "Load weights"], ["health", "Health check"], ["ready", "Ready"]];
+/* Switch stages, from the service's step records: the current one pulses while a job runs. 0.2.1: the destination is
+ * checked (and its memory) before the current model is stopped. */
+const STAGES = [["preflight", "Check destination"], ["memory", "Memory check"], ["stop", "Stop current"], ["load", "Load weights"], ["health", "Health check"], ["ready", "Ready"]];
 function stageBar() {
   const job = S.state.lifecycle;
   if (!job || job.kind !== "switch" || !(job.steps || []).length) return "";
@@ -252,7 +253,7 @@ function stageBar() {
   const expected = S.catalog.details[S.model]?.measured?.cold_load_s;
   const elapsed = job.busy && startedStep ? Date.now() / 1000 - startedStep.t : null;
   if (!job.busy && !failed && Date.now() / 1000 - (job.finished || 0) > 30) return "";  // the step list below keeps the record
-  return `<ol class="stages ${failed ? "failed" : ""}" aria-label="Switch progress">${STAGES.filter(([id]) => id !== "stop" || seen.has("stop")).map(([id, label]) => {
+  return `<ol class="stages ${failed ? "failed" : ""}" aria-label="Switch progress">${STAGES.filter(([id]) => !["stop", "preflight"].includes(id) || seen.has(id)).map(([id, label]) => {
     const state = id === current && job.busy ? "active" : seen.has(id) ? (failed && id === current ? "error" : "done") : "";
     const extra = id === "load" && elapsed != null ? ` · ${Math.round(elapsed)} s${expected ? " of ~" + Math.round(expected) + " s" : ""}` : "";
     return `<li class="${state}">${label}${extra}</li>`;
@@ -262,7 +263,7 @@ function switchSummary(profile, running, requirement, available, freed) {
   const answering = (S.state.answering_chats || []).length;
   const runningLabel = running ? (profileLabel(S.state.active_profile) || modelOf(running).display_name) : null;
   return `<div class="notice switch-summary" style="margin-top:14px"><b>Before switching to ${esc(profile.label.replace("DwarfStar Q4 ", ""))}</b>
-    <ul>${running && running !== S.model ? `<li>${esc(runningLabel.replace("DwarfStar Q4 ", ""))} will be stopped (pid ${S.state.models[running].pid}); Zed sessions on it lose their model until you switch back.</li>` : ""}
+    <ul>${running && running !== S.model ? `<li>${esc(runningLabel.replace("DwarfStar Q4 ", ""))} will be stopped (pid ${S.state.models[running].pid}) once ${esc(shortName(modelOf(S.model).display_name))} passes its checks; Zed sessions on it lose their model until you switch back.</li>` : ""}
       ${answering ? `<li>${answering} chat${answering === 1 ? " is" : "s are"} still answering and will be interrupted.</li>` : ""}
       <li>Needs ${requirement.required_gib.toFixed(1)} GiB available${available != null ? `; ${(available + freed).toFixed(1)} GiB will be` : ""}.</li></ul>
     <div class="row"><button class="primary small-button" id="switch-confirm">Switch now</button><button class="ghost small-button" id="switch-cancel">Cancel</button></div></div>`;

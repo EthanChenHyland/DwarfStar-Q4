@@ -99,6 +99,6 @@
     "system_reserve_gib": 1.5,
     "metal_working_set": "the GPU's recommendedMaxWorkingSetSize, read from Metal on this machine; a model whose plan exceeds it fails at depth even when unified memory is free",
     "metal_working_set_reference_gib": 51.84,
-    "switching": "a switch stops the running model first, so its planned memory counts as available for the target"
+    "switching": "a switch checks the destination first (configuration, regenerated when stale; pinned runtime; verified files; memory, counting the running model's planned memory as freed) and stops the running model only if those pass; a start that still fails restores the previous model once"
   }
 }

@@ -304,6 +304,48 @@ def rotate_server_logs(keep: int = SERVER_LOG_KEEP) -> list[str]:
     return removed
 
 
+def preflight(stopping: tuple[str, ...] = (), freeing_gib: float = 0.0, table: str | None = None, occupied_port=None) -> dict:
+    """Everything start() would check, without starting and without touching any other model (0.2.1).
+
+    The switch runs this for its destination before it stops the running model, so a destination that cannot start
+    never costs the user the model they have. `stopping` names the Q4 models the switch will stop first: their own
+    processes and ports are expected; anything else that start() would refuse is refused here. `freeing_gib` is the
+    planned memory of those models, which counts as available (the policy's switching rule). A stale generated
+    configuration is regenerated from the catalog (deterministic; only this model's generated files), then re-checked.
+    """
+    row = owned()
+    if row:
+        return {"ok": True, "already_running": True, "healthy": health()["ok"]}
+    for pid, _name, kind in heavyweight_processes(table):
+        if kind == "dsq4" and stopping:
+            continue  # the running Q4 model's server and engine, which the switch stops next
+        if kind == "production-dwarfstar":
+            raise RuntimeError(f"Production DwarfStar has a model loaded (PID {pid}). DwarfStar Q4 will not load Qwen4 "
+                               "alongside it; stop it from DwarfStar Workstation first. Q4 changed nothing.")
+        raise RuntimeError(f"Another heavyweight runtime is running (PID {pid}). Stop it first; DwarfStar Q4 changed nothing.")
+    occupied_port = occupied_port or occupied
+    expected_ports = {catalog.model(m)["port"] for m in stopping}
+    for port in sorted({*FOREIGN_PORTS, *(m["port"] for m in catalog.models().values())} - expected_ports):
+        if occupied_port(port):
+            owner = " (production DwarfStar)" if port in Production.PORTS else ""
+            raise RuntimeError(f"Local port {port}{owner} is occupied. No process was stopped.")
+    regenerated = []
+    if instance.check(MODEL):
+        written = instance.generate(MODEL)
+        regenerated = written["written"] + written["removed"]
+    c = pinned()
+    need = memory_requirement(MODEL)
+    if need["metal_headroom_gib"] < 0:
+        raise RuntimeError(f"{catalog.model(MODEL)['short_name']}'s plan ({need['planned_gib']:.2f} GiB) exceeds this GPU's "
+                           f"Metal working set ({need['metal_working_set_gib']:.2f} GiB). Nothing was changed.")
+    available = available_memory_gib() + freeing_gib
+    need.update(available_gib=round(available, 1), freeing_gib=round(freeing_gib, 2), ok=available >= need["required_gib"])
+    if not need["ok"]:
+        raise RuntimeError(f"{catalog.model(MODEL)['short_name']} requires approximately {need['required_gib']:.1f} GiB; "
+                           f"{available:.1f} GiB would be available. Nothing was changed.")
+    return {"ok": True, "model": MODEL, "endpoint": c["endpoint"], "regenerated": regenerated, "admission": need}
+
+
 def start() -> dict:
     row = owned()
     if row:
@@ -586,7 +628,7 @@ def launch_workspace(profile_id: str, folder: str | None = None) -> dict:
     }
 
 
-ACTIONS = ("start", "stop", "restart", "status", "health", "logs", "chat", "requirement", "reconcile", "_serve")
+ACTIONS = ("start", "stop", "restart", "status", "health", "logs", "chat", "requirement", "preflight", "reconcile", "_serve")
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -596,6 +638,8 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("action", choices=ACTIONS)
     parser.add_argument("--profile", "--kind", dest="profile", choices=list(registry()["profiles"]), default=registry()["default"])
     parser.add_argument("--folder")
+    parser.add_argument("--stopping", default="", help="preflight: comma-separated Q4 models the switch stops first")
+    parser.add_argument("--freeing-gib", type=float, default=0.0, help="preflight: their planned memory, counted as available")
     args = parser.parse_args(argv)
     if args.action == "_serve":
         serve_owned()
@@ -614,6 +658,8 @@ def main(argv: list[str] | None = None) -> None:
                 value = start()
             elif args.action == "start":
                 value = start()
+            elif args.action == "preflight":
+                value = preflight(tuple(m for m in args.stopping.split(",") if m), args.freeing_gib)
             elif args.action == "stop":
                 value = stop()
             else:

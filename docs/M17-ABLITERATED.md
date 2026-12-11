@@ -71,8 +71,8 @@ not changed.
 ## Observed
 
 A switch whose target's generated configuration is stale (the catalog changed after `setup`) stops the running model
-and then refuses to start the target, leaving nothing running. `bin/dsq4 generate` (run by `setup`) fixes the target;
-checking it before stopping would be the better order. Unchanged in 0.2.0.
+and then refuses to start the target, leaving nothing running. Fixed in 0.2.1: the destination is checked (and a stale
+configuration regenerated) before the running model is stopped.
 
 Evidence: `~/AI/DwarfStar-Q4/Manifests/evidence/m17/` (acquisition, `/status`, each validator's output, agent
 transcripts' summaries, switch journals, production snapshots before and after the Zed change).

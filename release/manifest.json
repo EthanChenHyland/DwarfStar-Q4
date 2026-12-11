@@ -15,14 +15,14 @@
   "bundle_id": "local.dwarfstar-q4.workstation",
   "executable": "DwarfStarQ4",
   "name": "DwarfStar Q4",
-  "version": "0.2.0"
+  "version": "0.2.1"
  },
  "catalog_sha256": {
   "acp/omp-lock/pin.json": "c699375177051fafb8dccc1745dc2cd12fdb4084f5c07f27f6a9d9fec3264336",
   "acp/omp-patch.json": "653f9b92a0eefa1bdcbc43299cf716df10cdf04a487d8d1a7578148c0b9fe8e4",
   "config/models/qwen4.json": "03024951cf3628b800c3ca280411fa21cc0447ae4526bf920facde226ba0e1b5",
   "config/profiles.json": "80fab3dbac6c032f1db99b243bf9c07c4d3b61a705b99c60c259ecf5b8b484c9",
-  "config/runtime-policy.json": "a4252d364491ddb72a9173a463c097043a17235c6332094e747403db395645cb",
+  "config/runtime-policy.json": "6310bb14b0f0af46d6790d6d45e16e76a5ee6e905e65c6bce10bcf5745a7a17f",
   "config/runtimes.json": "3713a1b1a87ab8f61dac0fda1ba226fe472242b242f2e7fdf2e76aaf8832b0ca"
  },
  "identity": {
@@ -356,6 +356,6 @@
   "seal": 3,
   "telemetry_events": 1
  },
- "tag": "v0.2.0",
- "version": "0.2.0"
+ "tag": "v0.2.1",
+ "version": "0.2.1"
 }

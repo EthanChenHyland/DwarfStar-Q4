@@ -2,6 +2,22 @@
 
 DwarfStar Q4 versions are independent of DwarfStar's and are never compared with them.
 
+## 0.2.1, 2026-12-11: transactional model switching
+
+A stabilization patch; no model, runtime, agent, profile, default or setting change. Release notes:
+[docs/RELEASE-NOTES-0.2.1.md](docs/RELEASE-NOTES-0.2.1.md).
+
+* A switch checks the destination model before stopping the running one: its generated configuration (rewritten from
+  the catalog when stale), verified files, pinned runtime hashes, ports, other runtimes and memory (counting the
+  running model's memory as freed). Any failure keeps the running model and leaves the selected and active profiles
+  unchanged; 0.2.0 stopped the running model first, so a stale configuration left no model running.
+* If the destination fails to start or to become healthy after the stop, the previous model is started once and the
+  error says whether that worked. There is no retry loop.
+* The selected and active profiles are stored only once the destination is ready. The Workstation and
+  `bin/dsq4 switch` share one switch; the Workstation shows a "Check destination" stage.
+* The abliterated model's capability statuses record Zed image input (validated) and its context validation (through
+  32K; longer contexts not validated).
+
 ## 0.2.0, 2026-12-10: second model, Qwen4-35B-A3B Abliterated
 
 A feature release; the default model and every 0.1.x behaviour are unchanged. Release notes:

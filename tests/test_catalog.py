@@ -181,8 +181,18 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(set(own), set(shared))
         for key, text in own.items():
             if text.startswith("validated"):
-                self.assertTrue(text.startswith("validated (M17)"), key)
+                self.assertRegex(text, r"^validated \((M17|0\.2\.1)[,)]", key)
             self.assertNotEqual(text, shared[key], key)
+
+    def test_the_abliterated_models_validated_surfaces_are_its_own(self):
+        # 0.2.1: every surface the abliterated GGUF was checked on, Zed image included, and nothing past 32K.
+        own = catalog.model("qwen4-abliterated")["capability_status"]
+        for key in ("text_generation", "reasoning", "tool_calls", "vision", "vision_workstation",
+                    "vision_agent", "vision_zed", "agent", "telemetry"):
+            self.assertTrue(own[key].startswith("validated ("), key)
+        self.assertIn("Zed text", own["agent"])
+        self.assertIn("validated through 32K", own["context"])
+        self.assertIn("beyond 32K are not validated", own["context"])
 
     def test_the_policy_is_q4s(self):
         policy = catalog.policy()["model_defaults"]

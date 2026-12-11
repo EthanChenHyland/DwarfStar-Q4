@@ -4,7 +4,7 @@ A local coding-agent workstation for **Qwen4-35B-A3B** on an Apple-Silicon Mac. 
 ([docs/PROVENANCE.md](docs/PROVENANCE.md)) and is an independent product that runs beside a production DwarfStar
 installation without sharing any path, port, app identity, editor entry, agent runtime, session or backup with it.
 
-**Release: 0.2.0** ([changelog](CHANGELOG.md), [release notes](docs/RELEASE-NOTES-0.2.0.md); first release [0.1.0](docs/RELEASE-NOTES-0.1.0.md)).
+**Release: 0.2.1** ([changelog](CHANGELOG.md), [release notes](docs/RELEASE-NOTES-0.2.1.md); first release [0.1.0](docs/RELEASE-NOTES-0.1.0.md)).
 
 | | DwarfStar Q4 |
 |---|---|
@@ -30,7 +30,7 @@ agent.
 
 Prerequisites: Homebrew Python 3.12, Bun, Node 22.15+, the Xcode command-line tools; Zed is optional. Downloads: about
 0.3 GB of npm packages for the agent, 0.13 GB for the runtime, 33 GB for the model and its draft and 37 GB for the
-abliterated model, each from its original source. Clone the repository, then from a checkout of the release tag (`git checkout v0.2.0`):
+abliterated model, each from its original source. Clone the repository, then from a checkout of the release tag (`git checkout v0.2.1`):
 
 ```bash
 bin/dsq4 agent-runtime acquire --yes   # Q4's own agent from acp/omp-lock (npm, pinned; never the global install)
@@ -65,8 +65,10 @@ never touches production DwarfStar; running it again changes nothing.
   while a model runs, and the last agent request's numbers. Numbers only; turn it off with `DSQ4_TELEMETRY=0` or
   `"telemetry": false` in `config/local.json`.
 * **Models**: started on demand by the Workstation, one at a time; choosing a profile of the other model switches
-  (`bin/dsq4 switch qwen4-abliterated-low`, or `bin/dsq4 runtime --model ID start|stop|status`). A model releases its
-  memory ten idle minutes after the last request.
+  (`bin/dsq4 switch qwen4-abliterated-low`, or `bin/dsq4 runtime --model ID start|stop|status`). A switch checks the
+  other model first (files, runtime, memory; a stale generated configuration is rewritten from the catalog) and stops
+  the running model only if that passes; if the new model then fails to start, the previous one is started again once.
+  A model releases its memory ten idle minutes after the last request.
 
 ## Backup and restore
 

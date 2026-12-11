@@ -13,8 +13,14 @@ SYNTHETIC = synthetic_catalog.build()
 class FakeControllers:
     """Stands in for `dsq4 runtime --model ID ACTION` and records the calls."""
 
-    def __init__(self, running=None, healthy=True, available_gib=60.0, start_error=None, stop_error=None, start_error_but_up=False):
+    def __init__(self, running=None, healthy=True, available_gib=60.0, start_error=None, stop_error=None, start_error_but_up=False,
+                 preflight_error=None, regenerated=(), start_errors=None, unhealthy_after_start=()):
         self.start_error_but_up = start_error_but_up
+        self.preflight_error = preflight_error
+        self.regenerated = list(regenerated)
+        self.start_errors = dict(start_errors or {})      # model -> error, for that model's start only
+        self.unhealthy_after_start = set(unhealthy_after_start)
+        self.preflights = []
         self.running = set(running or [])
         self.healthy = healthy
         self.available_gib = available_gib
@@ -35,8 +41,16 @@ class FakeControllers:
             return {"ok": True, "stopped": 100}
         if action == "requirement":
             return {"ok": True, "required_gib": 52.09, "available_gib": self.available_gib}
+        if action == "preflight":
+            self.preflights.append((model_id, arguments[1:]))
+            if self.preflight_error:
+                return {"ok": False, "error": self.preflight_error}
+            return {"ok": True, "regenerated": self.regenerated,
+                    "admission": {"required_gib": 29.25, "available_gib": self.available_gib}}
         if action == "start":
             self.assert_exclusive(model_id)
+            if model_id in self.start_errors:
+                return {"ok": False, "error": self.start_errors[model_id]}
             if self.start_error_but_up:
                 self.running.add(model_id)
                 return {"ok": False, "error": "controller interrupted"}
@@ -45,7 +59,7 @@ class FakeControllers:
             self.running.add(model_id)
             return {"ok": True, "pid": 101, "load_seconds": 2.0}
         if action == "health":
-            return {"ok": self.healthy}
+            return {"ok": self.healthy and model_id not in self.unhealthy_after_start}
         raise AssertionError(action)
 
     def assert_exclusive(self, model_id):
@@ -153,6 +167,127 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(fake.running, {"beta"})
         self.assertNotIn(("beta", "stop"), fake.calls)
         store.assert_called_with("beta-low")
+
+    # ------------------------------------------------------------------ 0.2.1: transactional switching
+
+    def test_the_destination_is_preflighted_before_the_running_model_is_stopped(self):
+        fake = FakeControllers(running=["qwen4"])
+        result, _ = self.switch(fake, "alpha-low")
+        self.assertTrue(result["ok"], result.get("error"))
+        self.assertLess(fake.calls.index(("alpha", "preflight")), fake.calls.index(("qwen4", "stop")))
+        model, arguments = fake.preflights[0]
+        self.assertEqual(model, "alpha")
+        self.assertEqual(arguments[:2], ("--stopping", "qwen4"))          # its process and port are expected
+        self.assertEqual(arguments[2], "--freeing-gib")                    # its planned memory counts as freed
+        self.assertGreater(float(arguments[3]), 0)
+
+    def test_every_preflight_failure_keeps_the_running_model_and_all_state(self):
+        for error in ("Generated configuration differs from the catalog (runtime.json: missing). Nothing was started.",
+                      "Model files are missing; nothing was started: target: /x",
+                      "Model files are not verified yet. Run `dsq4 assets --model alpha`.",
+                      "Splash engine, shaders or metadata adapter differ from the pinned build; reinstall Q4's pinned runtime.",
+                      "Alpha requires approximately 99.0 GiB; 60.0 GiB would be available. Nothing was changed.",
+                      "Local port 8031 (production DwarfStar) is occupied. No process was stopped."):
+            with self.subTest(error=error[:40]):
+                self.saved.clear()
+                self.selection.reset_mock()
+                self.active.reset_mock()
+                fake = FakeControllers(running=["qwen4"], preflight_error=error)
+                result, store = self.switch(fake, "alpha-low")
+                self.assertFalse(result["ok"])
+                self.assertTrue(result["error"].startswith(error))
+                self.assertIn("is still running", result["error"])
+                self.assertEqual(fake.running, {"qwen4"})                # the healthy model stays available
+                self.assertNotIn(("qwen4", "stop"), fake.calls)
+                self.assertNotIn(("alpha", "start"), fake.calls)
+                store.assert_not_called()                                 # active profile untouched
+                self.selection.assert_not_called()                        # selection untouched
+
+    def test_a_regenerated_configuration_is_reported_and_the_switch_completes(self):
+        fake = FakeControllers(running=["qwen4"], regenerated=["runtime.json"])
+        result, _ = self.switch(fake, "alpha-low")
+        self.assertTrue(result["ok"], result.get("error"))
+        self.assertTrue(any("Regenerated" in s["text"] and "runtime.json" in s["text"] for s in result["steps"]))
+        self.assertEqual(fake.running, {"alpha"})
+
+    def test_a_start_failure_after_the_stop_restores_the_previous_model_once(self):
+        fake = FakeControllers(running=["qwen4"], start_errors={"alpha": "startup exited 1"})
+        with mock.patch.object(service, "active_profile", return_value="qwen4-high"):
+            result, _ = self.switch(fake, "alpha-low")
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["restored"], "qwen4-high")
+        self.assertIn("startup exited 1", result["error"])
+        self.assertIn("was restored", result["error"])
+        self.assertEqual(fake.running, {"qwen4"})
+        self.assertEqual(self.saved["active"], "qwen4-high")             # truthful: the restored profile
+        self.assertEqual([c for c in fake.calls if c[1] == "start"], [("alpha", "start"), ("qwen4", "start")])
+        self.selection.assert_not_called()
+
+    def test_a_failed_restore_is_not_retried_and_leaves_truthful_metadata(self):
+        fake = FakeControllers(running=["qwen4"], start_errors={"alpha": "startup exited 1", "qwen4": "port busy"})
+        result, _ = self.switch(fake, "alpha-low")
+        self.assertFalse(result["ok"])
+        self.assertNotIn("restored", result)
+        self.assertIn("no model is running", result["error"])
+        self.assertEqual(fake.running, set())
+        self.assertIsNone(self.saved["active"])
+        self.assertEqual([c for c in fake.calls if c[1] == "start"], [("alpha", "start"), ("qwen4", "start")])  # one each, no loop
+
+    def test_without_an_active_profile_the_previous_models_low_profile_is_restored(self):
+        fake = FakeControllers(running=["qwen4"], start_errors={"alpha": "boom"})
+        with mock.patch.object(service, "active_profile", return_value=None):
+            result, _ = self.switch(fake, "alpha-low")
+        self.assertEqual(result["restored"], "qwen4-low")
+
+    def test_an_unhealthy_destination_is_stopped_and_the_previous_model_restored(self):
+        fake = FakeControllers(running=["qwen4"], unhealthy_after_start=["alpha"])
+        with mock.patch.object(service, "active_profile", return_value="qwen4-low"), mock.patch.object(service.time, "sleep"):
+            result, _ = self.switch(fake, "alpha-low")
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["restored"], "qwen4-low")
+        self.assertEqual(fake.running, {"qwen4"})
+        self.assertIn(("alpha", "stop"), fake.calls)
+
+    def test_a_failed_start_from_idle_has_nothing_to_restore(self):
+        fake = FakeControllers(start_errors={"alpha": "startup exited 1"})
+        result, _ = self.switch(fake, "alpha-low")
+        self.assertFalse(result["ok"])
+        self.assertEqual(result["error"], "startup exited 1")
+        self.assertEqual([c for c in fake.calls if c[1] == "start"], [("alpha", "start")])
+        self.assertEqual(fake.preflights[0][1][:2], ("--stopping", ""))
+
+    def test_a_destination_already_active_is_neither_preflighted_nor_restarted(self):
+        fake = FakeControllers(running=["alpha"])
+        result, store = self.switch(fake, "alpha-high")
+        self.assertTrue(result["ok"])
+        self.assertEqual(fake.preflights, [])
+        self.assertNotIn(("alpha", "start"), fake.calls)
+        store.assert_called_once_with("alpha-high")
+        self.selection.assert_called_once_with("alpha-high")
+
+    def test_selection_and_active_profile_change_only_after_readiness(self):
+        fake = FakeControllers(running=["qwen4"])
+        order = []
+        self.selection.side_effect = lambda p: order.append(("selection", p, sorted(fake.running)))
+        self.active.side_effect = lambda p: (self.saved.__setitem__("active", p), order.append(("active", p, sorted(fake.running))))
+        result, _ = self.switch(fake, "alpha-low")
+        self.assertTrue(result["ok"])
+        self.assertEqual(order[-2:], [("selection", "alpha-low", ["alpha"]), ("active", "alpha-low", ["alpha"])])
+        self.assertTrue(all(entry[1] is None for entry in order[:-2]))   # before readiness only "nothing active"
+
+    def test_the_command_line_and_the_service_api_share_one_switch(self):
+        """`dsq4 switch` and POST /api/switch both reach Lifecycle._switch; there is no second implementation."""
+        import inspect
+
+        reached = []
+        with mock.patch.object(service.Lifecycle, "_switch", lambda self, p: reached.append(p) or {"ok": True}), \
+             mock.patch("builtins.print"):
+            self.assertEqual(service.main(["switch", "alpha-low"]), 0)
+            service.Lifecycle().submit("switch", "beta-low", wait=True)
+        self.assertEqual(reached, ["alpha-low", "beta-low"])
+        handler = inspect.getsource(service)
+        self.assertIn('service.lifecycle.submit("switch"', handler)
+        self.assertEqual(handler.count("def _switch("), 1)
 
     def test_stop_waits_until_the_process_is_gone(self):
         fake = FakeControllers(running=["beta"])
