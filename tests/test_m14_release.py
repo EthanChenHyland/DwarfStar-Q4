@@ -210,8 +210,8 @@ class ReleaseManifestTests(unittest.TestCase):
         self.assertEqual(value["tag"], f"v{value['version']}")
         self.assertEqual(value["provenance"]["ancestor_commit"], "7645db7d36692ff119c4e077fab3e3f8944735ba")
         self.assertEqual(value["profiles"]["default"], "qwen4-low")
-        self.assertEqual(set(value["profiles"]["available"]), {"qwen4-off", "qwen4-low", "qwen4-high", "qwen4-xhigh"})
-        self.assertEqual(value["identity"]["ports"], {"model": 8130, "service": 8138, "telemetry": 8139})
+        self.assertEqual(set(value["profiles"]["available"]), {f"{m}-{e}" for m in ("qwen4", "qwen4-abliterated") for e in ("off", "low", "high", "xhigh")})
+        self.assertEqual(value["identity"]["ports"], {"models": {"qwen4": 8130, "qwen4-abliterated": 8131}, "service": 8138, "telemetry": 8139})
         for role in ("target", "draft"):
             self.assertTrue(all("sha256" in f or "git_blob_sha1" in f for f in value["models"]["qwen4"]["assets"][role]["files"]))
 

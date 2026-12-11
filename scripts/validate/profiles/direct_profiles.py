@@ -15,9 +15,8 @@ import time
 import urllib.request
 from pathlib import Path
 
-BASE = "http://127.0.0.1:8130"
-MODEL = "qwen4-35b-a3b"
-LOGS = Path.home() / "Library/Logs/DwarfStar-Q4/qwen4"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from target import BASE, LOGS, MODEL  # noqa: E402  (DSQ4_VALIDATE_MODEL; qwen4 by default)
 DONE = re.compile(r"^(\d\d:\d\d:\d\d) Done · request (\d+) · input ([\d,]+) · cached ([\d,]+)(?: · deduplicated [\d,]+)? · output ([\d,]+)"
                   r"(?: · tools (\S+))? · TTFT ([\d.]+)s · ([\d.]+) tok/s · ([\d.]+) tok/cycle")
 LEAKS = ("<think>", "</think>", "<tool_call>", "</tool_call>", "<|im_end|>", "<|im_start|>", "<function=", "<parameter=")

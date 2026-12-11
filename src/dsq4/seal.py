@@ -171,7 +171,7 @@ def _identity() -> dict:
     from dsq4 import identity
 
     return {"product_id": identity.PRODUCT_ID, "bundle_id": identity.BUNDLE_ID, "executable": identity.EXECUTABLE,
-            "ports": [identity.MODEL_PORT, identity.SERVICE_PORT, identity.TELEMETRY_PORT], "env_prefix": identity.ENV_PREFIX,
+            "ports": sorted({m["port"] for m in catalog.models().values()} | {identity.SERVICE_PORT, identity.TELEMETRY_PORT}), "env_prefix": identity.ENV_PREFIX,
             "zed_prefix": identity.ZED_PREFIX, "backup": [identity.BACKUP_KIND, identity.BACKUP_PRODUCT]}
 
 

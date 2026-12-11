@@ -7,9 +7,10 @@ import json
 import sys
 import time
 import urllib.request
+from pathlib import Path
 
-BASE = "http://127.0.0.1:8130"
-MODEL = "qwen4-35b-a3b"
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from target import BASE, MODEL  # noqa: E402  (DSQ4_VALIDATE_MODEL; qwen4 by default)
 GET = {"type": "function", "function": {"name": "get_test_value", "description": "Return the test value stored under a name.",
                                         "parameters": {"type": "object", "properties": {"name": {"type": "string"}}, "required": ["name"]}}}
 NOTE = {"type": "function", "function": {"name": "write_note", "description": "Store a note with a title and exact text.",

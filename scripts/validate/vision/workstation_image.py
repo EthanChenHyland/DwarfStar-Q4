@@ -15,6 +15,9 @@ import time
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from target import ID  # noqa: E402  (DSQ4_VALIDATE_MODEL; qwen4 by default)
+
 BASE = "http://127.0.0.1:8138"
 FIRST = "What is the value of TIMEOUT_MS in the attached screenshot? Answer with the number."
 SECOND = "Looking at the same screenshot from my previous message: what is wrong with the function total()? One sentence."
@@ -56,7 +59,7 @@ def main(out, action, arg):
     out.mkdir(parents=True, exist_ok=True)
     if action == "create":
         payload = Path(arg).read_bytes()
-        chat = call("POST", "/api/chats", {"profile": "qwen4-high"})["chat"]
+        chat = call("POST", "/api/chats", {"profile": f"{ID}-high"})["chat"]
         result = {"chat_id": chat["id"], "image_sha256": hashlib.sha256(payload).hexdigest(), "image_bytes": len(payload),
                   "turn": turn(chat["id"], FIRST, [{"mimeType": "image/png", "data": base64.b64encode(payload).decode()}])}
         stored = result["turn"]["user_images"][0]

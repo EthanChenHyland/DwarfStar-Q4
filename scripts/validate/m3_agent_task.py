@@ -18,9 +18,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from acp_client import run_session  # noqa: E402
+from target import BASE, ID, LOGS  # noqa: E402  (DSQ4_VALIDATE_MODEL; qwen4 by default)
 
 REPO = Path(__file__).resolve().parents[2]
-LOGS = Path.home() / "Library/Logs/DwarfStar-Q4/qwen4"
 TURNS = [
     {"text": "The tests in this project are failing. Find the bug, fix it, and verify the tests pass."},
     {"text": "Add one edge-case test for mixed capitalization and make sure everything still passes."},
@@ -29,7 +29,7 @@ DONE = re.compile(r"^(\d\d:\d\d:\d\d) Done · request (\d+) · input ([\d,]+) ·
 
 
 def status():
-    with urllib.request.urlopen("http://127.0.0.1:8130/status", timeout=10) as response:
+    with urllib.request.urlopen(BASE + "/status", timeout=10) as response:
         return json.load(response)
 
 
@@ -58,7 +58,7 @@ def main(workspace, out):
     log = max(LOGS.glob("server-*.log"), key=lambda p: p.stat().st_mtime)
     before_tests, before = tests(workspace), status()
     started = time.time()
-    result = run_session(out / "acp", [str(REPO / "bin/dsq4-acp"), "--profile", "qwen4-high"], workspace, TURNS, turn_timeout=900)
+    result = run_session(out / "acp", [str(REPO / "bin/dsq4-acp"), "--profile", f"{ID}-high"], workspace, TURNS, turn_timeout=900)
     after = status()
     summary = {"workspace": str(workspace), "session_id": result.get("session_id"), "initialize_ok": result.get("initialize_ok"),
                "launch_environment": result.get("launch_environment"), "exception": result.get("exception"),

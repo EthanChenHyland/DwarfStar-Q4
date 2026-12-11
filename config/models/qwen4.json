@@ -4,7 +4,7 @@
   "family": "Qwen4",
   "display_name": "Qwen4-35B-A3B",
   "short_name": "Qwen4-35B-A3B",
-  "summary": "DwarfStar Q4's only model: Qwen4-35B-A3B as mlx-community's vision-capable MLX 4-bit conversion, served by Splash 1.7.7-m1 with RadixArk's DFlash2 draft. Text, tools, agent and vision (images) validated through M4.",
+  "summary": "DwarfStar Q4's default model: Qwen4-35B-A3B as mlx-community's vision-capable MLX 4-bit conversion, served by Splash 1.7.7-m1 with RadixArk's DFlash2 draft. Text, tools, agent and vision (images) validated through M4.",
   "default": true,
   "install_state": "installed",
   "architecture": {

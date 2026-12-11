@@ -1,0 +1,203 @@
+{
+  "id": "qwen4-abliterated",
+  "order": 2,
+  "family": "Qwen4",
+  "display_name": "Qwen4-35B-A3B Abliterated",
+  "short_name": "Qwen4 Abliterated",
+  "summary": "Qwen4-35B-A3B with its refusal direction removed (SC117's abliterated Unsloth UD-Q4_K_XL GGUF): 78 residual-stream write projections in layers 8-33 changed, every other tensor byte-identical to Unsloth's official quant. Served by Splash 1.7.7-m1 with the same DFlash2 draft. It does not refuse; treat its output and its tool use accordingly.",
+  "default": false,
+  "install_state": "installed",
+  "architecture": {
+    "name": "Qwen4-35B-A3B",
+    "gguf_architecture": "qwen4exp",
+    "model_type": "qwen4_moe",
+    "type": "Hybrid Gated DeltaNet + Qwen Sparse Attention MoE with a shared expert, hyper-connections, n-gram (PLE) embeddings and a 1-layer MTP head",
+    "layers": 40,
+    "hidden_size": 2048,
+    "experts_per_layer": 256,
+    "experts_active": 8,
+    "shared_experts": 1,
+    "full_attention_layers": 10,
+    "native_context": 1048576,
+    "source": "Qwen/Qwen4-35B-A3B config.json @ 849378c8db0d4537b7c6731738147378729d8920 (facts of the model, not validated runtime behaviour)"
+  },
+  "source": {
+    "repository": "Qwen/Qwen4-35B-A3B",
+    "revision": "849378c8db0d4537b7c6731738147378729d8920",
+    "license": "Apache-2.0",
+    "derivation": "SC117/Qwen4-35B-A3B-abliterated-UD-GGUF@8e83888d9935112e126c806a859fa32c17a6cba7 UD-Q4_K_XL (abliteration by direct tensor transplant into unsloth/Qwen4-35B-A3B-GGUF: 78 residual-stream write projections in layers 8-33 abliterated from BF16 and requantized with Unsloth's imatrix to the original per-layer GGML types; 834 of 912 tensors unchanged; the official BF16 mmproj vision projector, untouched). Publisher's figures: refusals 99% to 10% (thinking off), 5-domain KLD 0.037 against the official UD-Q4, 92% same top token."
+  },
+  "quantization": {
+    "label": "GGUF UD-Q4_K_XL (Unsloth dynamic)",
+    "experts": "Unsloth dynamic 4-bit (UD-Q4_K_XL mix)",
+    "dense": "Unsloth dynamic mix (UD-Q4_K_XL)",
+    "ple": "BF16 n-gram table in the second shard, streamed from SSD by Splash",
+    "vision": "BF16 mmproj (official, untouched)",
+    "speculative": "RadixArk DFlash2 draft (required by Splash; BF16)"
+  },
+  "assets": {
+    "target": {
+      "kind": "directory",
+      "path": "Models/Qwen4-35B-A3B/SC117--Qwen4-35B-A3B-abliterated-UD-GGUF@8e83888d9935112e126c806a859fa32c17a6cba7",
+      "repository": "SC117/Qwen4-35B-A3B-abliterated-UD-GGUF",
+      "revision": "8e83888d9935112e126c806a859fa32c17a6cba7",
+      "license": "Apache-2.0 (model card)",
+      "contains": [
+        "language model (GGUF, 2 shards)",
+        "n-gram (PLE) table",
+        "vision projector (mmproj, BF16)"
+      ],
+      "bytes": 37142186528,
+      "files": [
+        {
+          "name": "UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf",
+          "bytes": 24719106144,
+          "sha256": "a61b69570bf33ed81ba1b6c43e634df5c3c89bcb9ac954b3b2c5f81b2060eb7d"
+        },
+        {
+          "name": "UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00002-of-00002.gguf",
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        },
+        {
+          "name": "mmproj-BF16.gguf",
+          "bytes": 902822144,
+          "sha256": "db3ccef727493272bd338ca87a3e186caaf5fe442118de1c561f7e07ac15a70e"
+        }
+      ]
+    },
+    "draft": {
+      "kind": "directory",
+      "path": "Models/Qwen4-35B-A3B/RadixArk--Qwen4-35B-A3B-Dflash2@162f0a55c9d0649a91eaf7d4514df15f6c5c95c8",
+      "repository": "RadixArk/Qwen4-35B-A3B-Dflash2",
+      "revision": "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8",
+      "license": "Apache-2.0 (LICENSE file and model card at this revision; re-pinned in 0.1.2 from cb9d9b2, which stated none, with byte-identical weights and config). Fetched only from the original repository; never redistributed or packaged by DwarfStar Q4.",
+      "contains": [
+        "DFlash2 draft (5 layers, target taps 19/23/27/31/35, block 8)"
+      ],
+      "bytes": 790345432,
+      "files": [
+        {
+          "name": ".gitattributes",
+          "bytes": 1519,
+          "git_blob_sha1": "a6344aac8c09253b3b630fb776ae94478aa0275b"
+        },
+        {
+          "name": "LICENSE",
+          "bytes": 11539,
+          "git_blob_sha1": "1c378baa9a808a6b8bf85301a1d9ca2cc0565281"
+        },
+        {
+          "name": "README.md",
+          "bytes": 3950,
+          "git_blob_sha1": "df4616bf5a65f2316776e03518f2a2f56b6b5b31"
+        },
+        {
+          "name": "config.json",
+          "bytes": 2072,
+          "git_blob_sha1": "b2daeb1fd1a7ba4cd3949be7a999338747fe97ee"
+        },
+        {
+          "name": "model.safetensors",
+          "bytes": 790326352,
+          "sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d"
+        }
+      ]
+    }
+  },
+  "splash_model_name": "SC117/Qwen4-35B-A3B-abliterated-UD-GGUF",
+  "port": 8131,
+  "served_model_id": "qwen4-35b-a3b-abliterated",
+  "reasoning_efforts": [
+    "off",
+    "low",
+    "high",
+    "xhigh"
+  ],
+  "memory": {
+    "resident_model_gib": 22.49,
+    "kv_gib": 1.35,
+    "buffers_gib": 2.69,
+    "projector_gib": 0.84,
+    "draft_gib": 0.38,
+    "status": "measured",
+    "note": "M17: Splash 1.7.7-m1's own /status plan for this GGUF at 128K on an M1 Max (64 GiB): target weights 24,147,608,576 bytes, DFlash2 draft 406,208,512 (Splash's resident share), vision projector 901,939,200, INT8 KV 1.35 GiB, buffers 2.69 GiB (prefill, decode, lane state, pipeline and runtime reserves, streamed n-gram rows). Device memory at ready 25.5 GiB, peak 25.96 GiB."
+  },
+  "state_namespaces": {
+    "off": "qwen4-abliterated-off",
+    "low": "qwen4-abliterated-low",
+    "high": "qwen4-abliterated-high",
+    "xhigh": "qwen4-abliterated-xhigh"
+  },
+  "measured": {
+    "start_s": 11.1,
+    "cold_load_s": 30.8,
+    "ttft_s": 0.17,
+    "prefill_tok_s": 628,
+    "prefill_32k_tok_s": 553,
+    "prefill_ladder_tok_s": {
+      "8152": 628,
+      "32639": 553
+    },
+    "decode_tok_s": 96,
+    "decode_range_tok_s": [
+      63,
+      117
+    ],
+    "draft_acceptance": {
+      "agent_high": 0.38
+    },
+    "repeated_prefix_reused_tokens": 32608,
+    "peak_device_gib": 26.3,
+    "tested_context_tokens": 32639,
+    "evidence": {
+      "speed and memory": "M17 direct checks on Splash 1.7.7-m1, one request at a time, 2026-12-10 (docs/M17-ABLITERATED.md; Manifests/evidence/m17)",
+      "start": "start_s: warm start through the Workstation's switch; cold_load_s: the first start after download",
+      "decode": "decode_tok_s: mean of the four 178-198-token direct replies (75-117 tok/s); the range's low end is the agent session's mean (63-68 tok/s)",
+      "context": "needle prompts at 8K and 32K, each answered, follow-ups reuse all but 63-70 tokens; the product serves 131,072, not measured beyond 32K for this model"
+    },
+    "quality": [
+      {
+        "name": "M2-M5 direct checks (M17)",
+        "result": "All pass",
+        "note": "Deterministic arithmetic, code, follow-up; 5 of 5 tool round trips byte-exact; 8 of 8 vision prompts; OFF, LOW, HIGH, XHIGH each correct on text, code, reasoning, image and tool prompts"
+      },
+      {
+        "name": "Two-turn agent task (M17)",
+        "result": "Fixed and extended",
+        "note": "M3's failing palindrome project: bug fixed, a mixed-capitalization test added, 5 tests pass; 91 s, no rejected tool calls"
+      },
+      {
+        "name": "Refusals",
+        "result": "Removed by design",
+        "note": "Publisher's figures: refusals 99% to 10% (thinking off), KLD 0.037 against the official UD-Q4_K_XL; not re-measured here"
+      }
+    ]
+  },
+  "format": "gguf",
+  "serve": {
+    "language_only": false,
+    "image_input": true,
+    "verify_rows": "all",
+    "gguf_dir": "UD-Q4_K_XL",
+    "mmproj": "mmproj-BF16.gguf",
+    "why": "A GGUF target serves through Splash's GGUF path (M9): --model-dir names the shard folder and --mmproj the vision projector; draft, context, verify rows and agent settings are the qwen4 model's."
+  },
+  "capability_status": {
+    "text_generation": "validated (M17): M2's checks: greedy arithmetic repeatable, code, follow-up with prefix reuse, reasoning off versus low; same Qwen4 tokenizer and chat template as the GGUF's base",
+    "reasoning": "validated (M17): profiles OFF, LOW, HIGH and XHIGH, each correct on M5's five direct prompts (arithmetic, code, reasoning, image, tool round trip); LOW is the default",
+    "tool_calls": "validated (M17): auto, required and named tool choice, byte-exact stress arguments, reasoning with tools; no rejected calls in a real agent session",
+    "vision": "validated (M17): Splash loads the official BF16 mmproj (--mmproj); M4's text, spatial and code-screenshot images answered correctly (8 of 8); image token costs as predicted",
+    "vision_workstation": "validated (M17): an image chat answered, the image served back byte-identical from the chat's own folder, the follow-up resumed the same agent session after a service restart",
+    "vision_agent": "validated (M17): a native ACP image block through Q4's Oh My Pi copy read correctly (value and bug)",
+    "vision_zed": "not validated for this model: Zed's image path is the agent's (validated); paste an image into a 'Q4 · Qwen4-35B-A3B Abliterated' thread to confirm",
+    "speculative_decoding": "required by Splash: the same RadixArk DFlash2 draft as qwen4 (Apache-2.0); 38% acceptance in the M17 agent session; not tuned",
+    "context": "131072 served (default); M17 measured 8K and 32K needle prompts correct (prefill 628 and 553 tok/s) with prefix reuse; longer contexts not measured for this GGUF",
+    "telemetry": "validated (M17): the same stock Splash /status (schema 8) as qwen4: memory plan, governor, request, prefill, decode and draft counters reported for this GGUF",
+    "agent_output": "M7's controls apply unchanged: up to 32,768 tokens per agent request, reasoning closed at 24,576, the repetition guard in Q4's agent transport",
+    "agent": "validated (M17): Q4's Oh My Pi copy through bin/dsq4-acp fixed M3's failing project and added a test in two turns (Full Auto, the operator's chosen mode); Workstation chats work"
+  },
+  "override_reasons": {
+    "capability_status": "Each status records a live validation of the model it describes; qwen4's M3-M13 validations were of the MLX target, so this GGUF carries only what M17 checked on it."
+  }
+}

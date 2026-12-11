@@ -103,5 +103,12 @@
       "qwen4"
     ],
     "text": "If KimiCU.app is installed in /Applications, the agent gets its local computer-use tools in Full Auto (Workspace Auto and Ask refuse them). It shares the one screen with any other agent using computer use, including production DwarfStar's; do not run both at once."
+  },
+  {
+    "id": "abliterated-model",
+    "models": [
+      "qwen4-abliterated"
+    ],
+    "text": "Qwen4-35B-A3B Abliterated (M17) is SC117's abliteration of Unsloth's UD-Q4_K_XL GGUF: the model's refusal direction is removed, so it does not decline requests, including harmful or destructive ones, and with Full Auto its tool use runs without a sandbox or approval. Its publisher reports refusals falling from 99% to 10% and a small distribution change (KLD 0.037, 92% same top token) against the official quant; Q4 did not re-measure either. It serves through Splash's GGUF path with the same DFlash2 draft (trained on the unmodified model): M17 measured prefill about 8% slower than the MLX model (628 against 687 tok/s at 8K), 38% draft acceptance in an agent session, and context only to 32K. Vision in Zed was not checked on this model (the agent path Zed uses was). Only one model is loaded at a time; switching takes about 12 s."
   }
 ]

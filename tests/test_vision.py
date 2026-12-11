@@ -210,7 +210,8 @@ class Service(unittest.TestCase):
 class DoctorRows(unittest.TestCase):
     def rows(self):
         from dsq4 import diagnostics
-        return {r["name"]: r for r in diagnostics.checks() if "vision" in r["name"]}
+        prefix = catalog.model("qwen4")["display_name"] + " vision"  # qwen4's rows (M17: each model has its own)
+        return {r["name"]: r for r in diagnostics.checks() if r["name"].startswith(prefix)}
 
     def test_layers_are_separate_and_never_ready_while_text_only(self):
         with with_serve(language_only=True, image_input=False):

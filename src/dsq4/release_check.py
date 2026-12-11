@@ -215,13 +215,13 @@ def _release_rows(full: bool) -> list[dict]:
     rows.append(_row("Partial downloads", "ok" if not partial else "error",
                      "none in Models, Runtimes, Tools or Sources" if not partial else ", ".join(diagnostics.safe_path(Path(p)) for p in partial[:6])))
 
-    ours = {identity.MODEL_PORT, identity.SERVICE_PORT, identity.TELEMETRY_PORT}
+    ours = {m["port"] for m in catalog.models().values()} | {identity.SERVICE_PORT, identity.TELEMETRY_PORT}  # every model's, M17
     listening = _listeners()
     q4 = sorted({address for _, address in listening if address.rsplit(":", 1)[-1].isdigit() and int(address.rsplit(":", 1)[-1]) in ours})
     public = [address for address in q4 if not address.startswith(("127.0.0.1:", "[::1]:", "localhost:"))]
     rows.append(_row("Listeners", "error" if public else "warn" if q4 else "ok",
                      f"Q4 bound to a non-loopback address: {public}" if public else
-                     f"Q4 is running ({', '.join(q4)}); stop it for the release state" if q4 else "nothing on Q4's ports 8130/8138/8139"))
+                     f"Q4 is running ({', '.join(q4)}); stop it for the release state" if q4 else f"nothing on Q4's ports {'/'.join(str(p) for p in sorted(ours))}"))
     return rows
 
 

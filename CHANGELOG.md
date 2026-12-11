@@ -2,6 +2,20 @@
 
 DwarfStar Q4 versions are independent of DwarfStar's and are never compared with them.
 
+## 0.2.0, 2026-12-10: second model, Qwen4-35B-A3B Abliterated
+
+A feature release; the default model and every 0.1.x behaviour are unchanged. Release notes:
+[docs/RELEASE-NOTES-0.2.0.md](docs/RELEASE-NOTES-0.2.0.md); engineering record: [docs/M17-ABLITERATED.md](docs/M17-ABLITERATED.md).
+
+* A second, optional model: `SC117/Qwen4-35B-A3B-abliterated-UD-GGUF` @ `8e83888` (UD-Q4_K_XL GGUF and the official
+  vision projector, Apache-2.0), served by the same Splash with the same DFlash2 draft on port 8131, with profiles
+  `qwen4-abliterated-off|low|high|xhigh` and four Zed entries. Its refusal direction is removed. One model runs at a time.
+* GGUF targets serve with `--model-dir <target>/<gguf_dir>` and `--mmproj`; the MLX command line is unchanged.
+* `bin/dsq4 model acquire` fetches every catalog model (it fetched only the first); `--model ID` for one.
+* Seal, release-check and the release manifest list every model's port.
+* Each model carries its own capability statuses: the doctor shows for the new model only what M17 validated on it.
+* Live validators take `DSQ4_VALIDATE_MODEL` (a catalog id; `qwen4` by default).
+
 ## 0.1.3, 2026-12-10: Models page fix
 
 A patch release; no model, runtime, agent, profile or setting change. Release notes:

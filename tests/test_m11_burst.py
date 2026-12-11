@@ -105,7 +105,7 @@ class EconomicsFixtureTests(unittest.TestCase):
 class NoExperimentRuntimeTests(unittest.TestCase):
     def test_no_experiment_port_or_runtime_in_the_product(self):
         ports = {m["port"] for m in catalog.models().values()}
-        self.assertEqual(ports, {8130})
+        self.assertEqual(ports, {8130, 8131})  # qwen4 and, since M17, qwen4-abliterated; never an experiment's
         self.assertFalse(any("burst" in str(p).lower() for p in (CODE / "config").rglob("*.json")))
         runtimes = json.loads((CODE / "config/runtimes.json").read_text())
         self.assertNotIn("burst", json.dumps(runtimes).lower())

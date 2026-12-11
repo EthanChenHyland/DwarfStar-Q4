@@ -75,17 +75,25 @@ def splash_environment(model_id: str) -> dict[str, str]:
 def server_command(model_id: str) -> tuple[list[str], dict[str, str]]:
     """Splash-m1 serving one model from Q4's assets root: the MLX target directory and the DFlash2 draft directory
     Splash requires (never production DwarfStar's Qwen3.8 draft), its port, served id and context. The vision tower
-    lives in the target directory; serve.language_only (true until M4) leaves it unloaded."""
+    lives in the target directory; serve.language_only (true until M4) leaves it unloaded.
+
+    A GGUF target (M17, Splash's GGUF path as M9 used it) names the folder holding its shards (serve.gguf_dir) and its
+    vision projector (serve.mmproj, a local GGUF serves text only unless the projector is named); everything else is
+    the same command."""
     model = catalog.model(model_id)
     root = runtime_directory(model_id)
     assets = catalog.asset_paths(model_id)
     serve = model.get("serve", {})
+    gguf = model.get("format") == "gguf"
+    model_dir = assets["target"] / serve["gguf_dir"] if gguf and serve.get("gguf_dir") else assets["target"]
     argv = [
         str(root / "python/bin/python3"), "-u", str(root / "install/launcher.py"), "serve",
         "--model", model["splash_model_name"],
-        "--model-dir", str(assets["target"]),
-        "--draft-model", str(assets["draft"]),
+        "--model-dir", str(model_dir),
     ]
+    if gguf and serve.get("mmproj") and not serve.get("language_only", True):
+        argv += ["--mmproj", str(assets["target"] / serve["mmproj"])]
+    argv += ["--draft-model", str(assets["draft"])]
     if serve.get("language_only", True):
         argv += ["--language-only"]
     argv += [

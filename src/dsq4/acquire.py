@@ -1,8 +1,8 @@
 """Explicit, verified, Q4-only acquisition of the model, its draft and the Splash runtime (docs/ACQUISITION.md).
 
     dsq4 runtime acquire [--yes]          the pinned Splash 1.7.7-m1 release tarball → <assets>/Runtimes/<runtime id>
-    dsq4 model acquire [--yes]            the catalog's target and draft directories → <assets>/Models/...
-    dsq4 model verify [--full]            every installed file against the catalog (--full re-hashes everything)
+    dsq4 model acquire [--model ID] [--yes]   each catalog model's (or one model's) target and draft directories → <assets>/Models/...
+    dsq4 model verify [--model ID] [--full]   every installed file against the catalog (--full re-hashes everything)
 
 Without --yes each command prints its plan (files, sizes, hashes, destination, free space, the disk gate) and changes
 nothing. Downloads never happen in `dsq4 setup`.
@@ -450,20 +450,24 @@ def runtime_main(argv: list[str]) -> int:
 
 
 def model_main(argv: list[str]) -> int:
-    model_id = next(iter(catalog.models()))
+    """`dsq4 model acquire|verify [--model ID]`: one model, or every model in the catalog (M17: there are two)."""
+    chosen = argv[argv.index("--model") + 1] if "--model" in argv and argv.index("--model") + 1 < len(argv) else None
+    model_ids = [catalog.model(chosen)["id"]] if chosen else list(catalog.models())
     try:
         if argv[:1] == ["verify"]:
-            result = verify_model(model_id, full="--full" in argv)
-            _print(result)
-            return 0 if result["ok"] else 1
+            results = [verify_model(m, full="--full" in argv) for m in model_ids]
+            _print(results[0] if len(results) == 1 else {"ok": all(r["ok"] for r in results), "models": results})
+            return 0 if all(r["ok"] for r in results) else 1
         if argv[:1] != ["acquire"]:
             print(__doc__)
             return 2
         if "--yes" not in argv:
-            _print({"dry_run": True, **plan_model(model_id), "to_download": "rerun with --yes"})
+            plans = [{"dry_run": True, **plan_model(m), "to_download": "rerun with --yes"} for m in model_ids]
+            _print(plans[0] if len(plans) == 1 else {"dry_run": True, "models": plans})
             return 0
-        _print(acquire_model(model_id))
-        return 0
+        results = [acquire_model(m) for m in model_ids]
+        _print(results[0] if len(results) == 1 else {"ok": all(r["ok"] for r in results), "models": results})
+        return 0 if all(r["ok"] for r in results) else 1
     except (AcquisitionError, OSError) as error:
         _print({"ok": False, "error": str(error)})
         return 1

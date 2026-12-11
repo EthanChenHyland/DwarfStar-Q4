@@ -18,10 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from api_client import chat  # noqa: E402
-
-PORT = 8130
-MODEL = "qwen4-35b-a3b"
-BASE = f"http://127.0.0.1:{PORT}"
+from target import BASE, MODEL, PORT  # noqa: E402  (DSQ4_VALIDATE_MODEL; qwen4 by default)
 
 
 def get(path):

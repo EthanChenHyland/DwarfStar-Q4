@@ -1,7 +1,7 @@
 {
   "schema": 2,
   "default": "qwen4-low",
-  "naming": "A profile is a model plus a reasoning effort, and nothing else: every Qwen4 profile serves the same target, draft, runtime, 128K context, vision and tools. The efforts are the ones Qwen4's template distinguishes (off, low, high, xhigh); Splash renders medium as high, minimal as low and max as xhigh, so those are not offered.",
+  "naming": "A profile is a model plus a reasoning effort, and nothing else: each Qwen4 model's profiles serve that model's target with the same, draft, runtime, 128K context, vision and tools. The efforts are the ones Qwen4's template distinguishes (off, low, high, xhigh); Splash renders medium as high, minimal as low and max as xhigh, so those are not offered.",
   "profiles": [
     {
       "id": "qwen4-off",
@@ -21,6 +21,26 @@
     {
       "id": "qwen4-xhigh",
       "model": "qwen4",
+      "reasoning_effort": "xhigh"
+    },
+    {
+      "id": "qwen4-abliterated-off",
+      "model": "qwen4-abliterated",
+      "reasoning_effort": "off"
+    },
+    {
+      "id": "qwen4-abliterated-low",
+      "model": "qwen4-abliterated",
+      "reasoning_effort": "low"
+    },
+    {
+      "id": "qwen4-abliterated-high",
+      "model": "qwen4-abliterated",
+      "reasoning_effort": "high"
+    },
+    {
+      "id": "qwen4-abliterated-xhigh",
+      "model": "qwen4-abliterated",
       "reasoning_effort": "xhigh"
     }
   ],

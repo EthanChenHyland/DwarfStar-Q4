@@ -11,8 +11,9 @@ from dsq4.identity import MODEL_PORT, ZED_PREFIX, Production
 
 class CatalogTests(unittest.TestCase):
     def test_one_model_four_reasoning_profiles(self):
-        self.assertEqual(list(catalog.models()), ["qwen4"])
-        self.assertEqual([p["id"] for p in catalog.profiles()], ["qwen4-off", "qwen4-low", "qwen4-high", "qwen4-xhigh"])
+        self.assertEqual(list(catalog.models()), ["qwen4", "qwen4-abliterated"])  # M17 adds the abliterated model
+        self.assertEqual([p["id"] for p in catalog.profiles()], [f"{m}-{e}" for m in ("qwen4", "qwen4-abliterated") for e in ("off", "low", "high", "xhigh")])
+        self.assertTrue(catalog.model("qwen4")["default"] and not catalog.model("qwen4-abliterated")["default"])
         self.assertEqual(catalog.default_profile()["id"], "qwen4-low")  # M5's measured choice
         for row in catalog.load()["profile_file"]["profiles"]:
             self.assertLessEqual(set(row), {"id", "model", "reasoning_effort", "policy"})
@@ -126,14 +127,31 @@ class GeneratedFilesTests(unittest.TestCase):
         self.assertTrue(env["HF_HOME"].startswith(env["HOME"]))
         self.assertEqual(env["HF_HUB_OFFLINE"], "1")
 
+    def test_server_command_serves_a_gguf_from_its_shard_folder_with_its_projector(self):
+        from dsq4.paths import ASSETS
+
+        argv, _ = instance.server_command("qwen4-abliterated")
+        model = catalog.model("qwen4-abliterated")
+        target = ASSETS / model["assets"]["target"]["path"]
+        self.assertEqual(argv[argv.index("--model") + 1], "SC117/Qwen4-35B-A3B-abliterated-UD-GGUF")
+        self.assertEqual(argv[argv.index("--model-dir") + 1], str(target / "UD-Q4_K_XL"))
+        self.assertEqual(argv[argv.index("--mmproj") + 1], str(target / "mmproj-BF16.gguf"))
+        self.assertEqual(argv[argv.index("--draft-model") + 1], str(ASSETS / catalog.model("qwen4")["assets"]["draft"]["path"]))
+        self.assertEqual(argv[argv.index("--port") + 1], "8131")
+        self.assertNotIn("--language-only", argv)
+        for name in ("UD-Q4_K_XL/Qwen4-35B-A3B-abliterated-UD-Q4_K_XL-00001-of-00002.gguf", "mmproj-BF16.gguf"):
+            self.assertIn(name, [f["name"] for f in model["assets"]["target"]["files"]])
+
+
 class EditorEntriesTests(unittest.TestCase):
     def test_one_entry_per_profile_with_the_q4_prefix(self):
         entries = zed.entries()
         efforts = ["off", "low", "high", "xhigh"]
-        self.assertEqual(list(entries), [ZED_PREFIX + "Qwen4-35B-A3B " + e.upper() for e in efforts])
-        for effort, value in zip(efforts, entries.values()):
+        names = [ZED_PREFIX + "Qwen4-35B-A3B " + e.upper() for e in efforts] + [ZED_PREFIX + "Qwen4-35B-A3B Abliterated " + e.upper() for e in efforts]
+        self.assertEqual(list(entries), names)
+        for (model, effort), value in zip([(m, e) for m in ("qwen4", "qwen4-abliterated") for e in efforts], entries.values()):
             self.assertTrue(value["command"].endswith("bin/dsq4-acp"))
-            self.assertEqual(value["args"], ["--profile", f"qwen4-{effort}"])
+            self.assertEqual(value["args"], ["--profile", f"{model}-{effort}"])
             self.assertEqual(value["default_config_options"], {"thinking": effort})
 
     def test_apply_replaces_only_q4_entries(self):
@@ -152,8 +170,19 @@ class EditorEntriesTests(unittest.TestCase):
 
 
 class PolicyTests(unittest.TestCase):
-    def test_no_model_overrides_the_shared_policy(self):
-        self.assertEqual({m: sorted(model["overrides"]) for m, model in catalog.models().items()}, {"qwen4": []})
+    def test_only_the_abliterated_model_overrides_the_shared_policy_and_only_its_statuses(self):
+        self.assertEqual({m: sorted(model["overrides"]) for m, model in catalog.models().items()},
+                         {"qwen4": [], "qwen4-abliterated": ["capability_status"]})
+
+    def test_a_model_claims_only_its_own_validations(self):
+        # M17: the shared statuses record qwen4's MLX validations (M3-M13); the GGUF must not inherit them.
+        shared = catalog.policy()["model_defaults"]["capability_status"]
+        own = catalog.model("qwen4-abliterated")["capability_status"]
+        self.assertEqual(set(own), set(shared))
+        for key, text in own.items():
+            if text.startswith("validated"):
+                self.assertTrue(text.startswith("validated (M17)"), key)
+            self.assertNotEqual(text, shared[key], key)
 
     def test_the_policy_is_q4s(self):
         policy = catalog.policy()["model_defaults"]

@@ -9,7 +9,7 @@ const S = {
   source: null, connected: false,
   listeners: [],
 };
-const TONE = { qwen4: "var(--scope)" };
+const TONE = { qwen4: "var(--scope)", "qwen4-abliterated": "var(--cyber)" };
 const $ = (selector, root = document) => root.querySelector(selector);
 const el = (html) => { const t = document.createElement("template"); t.innerHTML = html.trim(); return t.content.firstElementChild; };
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -113,7 +113,8 @@ function show(view) {
 
 /* -------------------------------------------------------------------- run */
 /* One-line guidance per model; the numbers next to it come from the catalog's measurements. */
-const GUIDE = { qwen4: "DwarfStar Q4's only model: text, tools, agent and still images, at four reasoning levels." };
+const GUIDE = { qwen4: "DwarfStar Q4's default model: text, tools, agent and still images, at four reasoning levels.",
+  "qwen4-abliterated": "The same model with its refusals removed: text, tools, agent and still images, at four reasoning levels. It does not decline requests." };
 /* What each reasoning level is for, from M5's comparison (docs/M5-REASONING.md). Same model, context, draft, vision and tools. */
 const LEVELS = {
   off: "No reasoning. Quickest; fine for simple edits, but makes more tool-format slips.",

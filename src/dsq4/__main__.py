@@ -5,8 +5,8 @@
     dsq4 assets [--model ID] [--hash] verify model files against the catalog
     dsq4 runtime --model ID ACTION    start | stop | restart | status | health | logs | requirement
     dsq4 runtime acquire [--yes]      the pinned packaged Splash runtime into <assets>/Runtimes (explicit; never in setup)
-    dsq4 model acquire [--yes]        the pinned model and draft into <assets>/Models (explicit; never in setup)
-    dsq4 model verify [--full]        installed model files against the catalog
+    dsq4 model acquire [--model ID] [--yes]   the pinned models and their draft into <assets>/Models (explicit; never in setup)
+    dsq4 model verify [--model ID] [--full]   installed model files against the catalog
     dsq4 acp --profile ID [--cwd DIR] run the ACP agent for a profile (what an editor launches)
     dsq4 zed [--check|--apply] [--settings PATH]  print, check or apply the editor entries (M0: never the real Zed settings)
     dsq4 serve                        Workstation service: API, telemetry hub and user interface
