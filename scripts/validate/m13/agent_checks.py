@@ -22,6 +22,7 @@ sys.path.insert(0, str(HERE.parent / "burst"))
 import m12_live  # noqa: E402
 from acp_client import run_session  # noqa: E402
 from dsq4.telemetry import inference  # noqa: E402
+from target import ID  # noqa: E402  (DSQ4_VALIDATE_MODEL; qwen4 by default)
 
 ALLOWED_STRINGS = {"kind", "src", "model", "profile", "outcome", "effort", "reuse_end", "name", "category", "phase", "call", "approval_mode"}
 
@@ -56,8 +57,8 @@ def main(out_dir):
     os.environ["DSQ4_TELEMETRY_PORT"], os.environ["DSQ4_TELEMETRY"] = str(listener.getsockname()[1]), "1"
     results = {}
     for name, profile, turn in (
-        ("high", "qwen4-high", {"text": "Create hello.py that prints the sum of the integers 1 to 10, run it with python3, and tell me the output."}),
-        ("vision", "qwen4-low", {"text": "What is the value of TIMEOUT_MS in the attached screenshot? Answer with the number.",
+        ("high", f"{ID}-high", {"text": "Create hello.py that prints the sum of the integers 1 to 10, run it with python3, and tell me the output."}),
+        ("vision", f"{ID}-low", {"text": "What is the value of TIMEOUT_MS in the attached screenshot? Answer with the number.",
                                  "image": str(REPO / "tests/fixtures/vision/code.png")}),
     ):
         workspace = m12_live.fresh(f"m13-{name}")

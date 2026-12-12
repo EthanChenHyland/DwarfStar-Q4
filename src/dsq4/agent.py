@@ -20,8 +20,8 @@ import sys
 import uuid
 from pathlib import Path
 
-from dsq4 import paths, runtime_control, telemetry
-from dsq4.identity import AGENT_PROVIDER, AGENT_STATE_PREFIX, SERVED_MODEL_ID, WORKSPACE_STATE_PREFIX
+from dsq4 import catalog, paths, runtime_control, telemetry
+from dsq4.identity import AGENT_PROVIDER, AGENT_STATE_PREFIX, WORKSPACE_STATE_PREFIX
 from dsq4.approval_policy import mode as approval_mode
 from dsq4.profiles import agent_config, profile, registry
 
@@ -30,7 +30,10 @@ ROOT = paths.instance()
 sys.path.insert(0, str(CODE / "agent-tools"))
 from boundary import check_workspace, environment, tooling_policy  # noqa: E402
 
-SERVED_MODEL = f"{AGENT_PROVIDER}/{SERVED_MODEL_ID}"
+def served_model(selected: dict) -> str:
+    """The provider/model the agent asks for: the served id of the profile's own model (M18). Before M18 every profile
+    named qwen4's id, which a second model's provider file does not declare, so the guarded transport did not bind."""
+    return f"{AGENT_PROVIDER}/{catalog.model(selected['model'])['served_model_id']}"
 AGENT_TOOLS = "read,write,edit,bash"
 
 
@@ -118,7 +121,7 @@ def launch_plan(profile_id: str, workspace: Path, create: bool = True) -> dict:
     cmd = [
         str(paths.bun()), "--no-env-file", str(paths.omp()), "acp",
         "--cwd", str(workspace),
-        "--model", SERVED_MODEL,
+        "--model", served_model(selected),
         "--thinking", effort,
         "--no-title", "--no-rules", "--no-skills", "--no-extensions", "--no-lsp",
         "--tools", AGENT_TOOLS,

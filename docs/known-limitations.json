@@ -110,5 +110,12 @@
       "qwen4-abliterated"
     ],
     "text": "Qwen4-35B-A3B Abliterated (M17) is SC117's abliteration of Unsloth's UD-Q4_K_XL GGUF: the model's refusal direction is removed, so it does not decline requests, including harmful or destructive ones, and with Full Auto its tool use runs without a sandbox or approval. Its publisher reports refusals falling from 99% to 10% and a small distribution change (KLD 0.037, 92% same top token) against the official quant; Q4 did not re-measure either. It serves through Splash's GGUF path with the same DFlash2 draft (trained on the unmodified model): M17 measured prefill about 8% slower than the MLX model (628 against 687 tok/s at 8K), 38% draft acceptance in an agent session, and context only to 32K. Its validation reaches 32K of context; longer contexts are served but not validated. Images pasted into Zed were validated in 0.2.1. Only one model is loaded at a time; switching takes about 12 s, and a failed switch leaves the previous model running (or restarts it once)."
+  },
+  {
+    "id": "swift-model",
+    "models": [
+      "qwen4-swift"
+    ],
+    "text": "Swift Qwen4-35B-A3B (M18) is UkisAI's fine-tune, trained and measured by its publisher at XHIGH; Q4 did not re-measure its published benchmarks. On this Mac it used 13-18% fewer output tokens than the abliterated GGUF on ten problems and had a similar time on one agent task; most of its gap to the default model on that task is shared by the abliterated GGUF, so it is not evidence for Swift's training. Its validation reaches 32K of context, and no image was pasted into a Zed thread on it. It shares the DFlash2 draft trained on the base model. Only one model is loaded at a time; switching takes about 12 s."
   }
 ]

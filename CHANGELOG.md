@@ -2,6 +2,22 @@
 
 DwarfStar Q4 versions are independent of DwarfStar's and are never compared with them.
 
+## 0.3.0, 2026-12-11: third model, Swift Qwen4-35B-A3B; agent guard fix
+
+A feature release; the default model and profile are unchanged. Release notes:
+[docs/RELEASE-NOTES-0.3.0.md](docs/RELEASE-NOTES-0.3.0.md); engineering record: [docs/M18-SWIFT.md](docs/M18-SWIFT.md).
+
+* **Fixed: the abliterated model's agent sessions ran outside Q4's guarded transport in 0.2.0 and 0.2.1**, without the
+  repetition guard, bounded recovery or inference receipts. The agent named and bound `qwen4`'s served id whatever the
+  profile. Every profile's agent now binds its own model; a test runs the real extension for all twelve profiles.
+* A third, optional model: `ukisai/Swift-Qwen4-35B-A3B-GGUF` @ `660ec6c` (Q4_K_XL GGUF and its vision projector,
+  Apache-2.0), a fine-tune of Qwen4-35B-A3B trained to overthink less, on port 8132 with the same Splash and draft,
+  profiles `qwen4-swift-off|low|high|xhigh` and four Zed entries.
+* `model acquire` clones a file another installed Q4 model already holds (same SHA-256, re-hashed) instead of
+  downloading it: Swift's n-gram shard is the abliterated model's, so 25.6 GB is fetched instead of 37.1 GB.
+* Inference receipts name the added models' profiles (they were dropped as unknown).
+* The abliterated model's n-gram table is labelled IQ4_NL, which is what the file holds (it said BF16).
+
 ## 0.2.1, 2026-12-11: transactional model switching
 
 A stabilization patch; no model, runtime, agent, profile, default or setting change. Release notes:

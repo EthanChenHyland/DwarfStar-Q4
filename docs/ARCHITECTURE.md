@@ -1,11 +1,11 @@
 # Architecture
 
-DwarfStar Q4 is a local coding-agent workstation for **Qwen4-35B-A3B** (and, since 0.2.0, its abliterated variant; one
+DwarfStar Q4 is a local coding-agent workstation for **Qwen4-35B-A3B** (and, since 0.2.0, its abliterated variant and, since 0.3.0, the Swift fine-tune; one
 model loaded at a time) on an Apple-Silicon Mac (target: M1 Max,
 64 GiB). It reuses DwarfStar 1.1.1's generic infrastructure ([PROVENANCE.md](PROVENANCE.md)) and shares the Mac with a
 production DwarfStar installation it must never disturb.
 
-**State: release 0.2.1 (switching made transactional, [RELEASE-NOTES-0.2.1.md](RELEASE-NOTES-0.2.1.md); 0.2.0: M17, [M17-ABLITERATED.md](M17-ABLITERATED.md); 0.1.3: Models page fix, [CHANGELOG](../CHANGELOG.md); 0.1.2: M16, [M16-DRAFT-LICENCE.md](M16-DRAFT-LICENCE.md); 0.1.1: M15, [M15-SETUP-PATCH.md](M15-SETUP-PATCH.md); 0.1.0: M14, [RELEASE.md](RELEASE.md), [M14-RELEASE.md](M14-RELEASE.md)); engineering notes: [M13-TELEMETRY.md](M13-TELEMETRY.md), [M12-CORRECTNESS.md](M12-CORRECTNESS.md), [M11-BURST-FEASIBILITY.md](M11-BURST-FEASIBILITY.md), [M10-HARDENING.md](M10-HARDENING.md), [M9-QUANT-STUDY.md](M9-QUANT-STUDY.md), [M8-HARNESS-SHOOTOUT.md](M8-HARNESS-SHOOTOUT.md), [M7-RELIABILITY.md](M7-RELIABILITY.md), [M6-PERFORMANCE.md](M6-PERFORMANCE.md), [M5-REASONING.md](M5-REASONING.md), [M3-AGENT.md](M3-AGENT.md), [M3.5-ZED.md](M3.5-ZED.md), [M4-VISION.md](M4-VISION.md)).**
+**State: release 0.3.0 (third model and the agent binding fix: M18, [M18-SWIFT.md](M18-SWIFT.md); 0.2.1: switching made transactional, [RELEASE-NOTES-0.2.1.md](RELEASE-NOTES-0.2.1.md); 0.2.0: M17, [M17-ABLITERATED.md](M17-ABLITERATED.md); 0.1.3: Models page fix, [CHANGELOG](../CHANGELOG.md); 0.1.2: M16, [M16-DRAFT-LICENCE.md](M16-DRAFT-LICENCE.md); 0.1.1: M15, [M15-SETUP-PATCH.md](M15-SETUP-PATCH.md); 0.1.0: M14, [RELEASE.md](RELEASE.md), [M14-RELEASE.md](M14-RELEASE.md)); engineering notes: [M13-TELEMETRY.md](M13-TELEMETRY.md), [M12-CORRECTNESS.md](M12-CORRECTNESS.md), [M11-BURST-FEASIBILITY.md](M11-BURST-FEASIBILITY.md), [M10-HARDENING.md](M10-HARDENING.md), [M9-QUANT-STUDY.md](M9-QUANT-STUDY.md), [M8-HARNESS-SHOOTOUT.md](M8-HARNESS-SHOOTOUT.md), [M7-RELIABILITY.md](M7-RELIABILITY.md), [M6-PERFORMANCE.md](M6-PERFORMANCE.md), [M5-REASONING.md](M5-REASONING.md), [M3-AGENT.md](M3-AGENT.md), [M3.5-ZED.md](M3.5-ZED.md), [M4-VISION.md](M4-VISION.md)).**
 
 * The MLX 4-bit model, its draft and the packaged Splash runtime are installed and verified
   ([M2-BRINGUP.md](M2-BRINGUP.md)).
@@ -109,6 +109,11 @@ files):
 
 Its memory is Splash's own measured plan, and it carries its own `capability_status` (an override with a reason), so
 the doctor reports only what M17 validated on it rather than qwen4's MLX validations.
+
+`config/models/qwen4-swift.json` (M18) is the third, served the same way on port 8132: `ukisai/Swift-Qwen4-35B-A3B-GGUF`
+@ `660ec6cb76afef682697c24d03c331ee2d9c0d05` (3 files, 37,142,186,272 bytes; the n-gram shard is the abliterated pin's, so acquisition clones it when that
+model is installed) with the same draft pin and its own `capability_status`. An agent session binds the served id its
+profile's provider file declares, never a fixed one (`agent.served_model`, `acp/infrastructure.ts`).
 
 Splash is started with its vision tower (no `--language-only`, since M4) at 131,072 tokens with `--verify-rows all`,
 from the MLX directory and the draft directory. Clients are offered image input only when the tower is served and image

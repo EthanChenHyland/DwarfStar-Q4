@@ -31,7 +31,7 @@
     "label": "GGUF UD-Q4_K_XL (Unsloth dynamic)",
     "experts": "Unsloth dynamic 4-bit (UD-Q4_K_XL mix)",
     "dense": "Unsloth dynamic mix (UD-Q4_K_XL)",
-    "ple": "BF16 n-gram table in the second shard, streamed from SSD by Splash",
+    "ple": "IQ4_NL n-gram table in the second shard, streamed from SSD by Splash",
     "vision": "BF16 mmproj (official, untouched)",
     "speculative": "RadixArk DFlash2 draft (required by Splash; BF16)"
   },
@@ -194,7 +194,7 @@
     "speculative_decoding": "required by Splash: the same RadixArk DFlash2 draft as qwen4 (Apache-2.0); 38% acceptance in the M17 agent session; not tuned",
     "context": "131072 served (default); validated through 32K (M17: 8K and 32K needle prompts correct, prefill 628 and 553 tok/s, with prefix reuse); contexts beyond 32K are not validated for this GGUF",
     "telemetry": "validated (M17): the same stock Splash /status (schema 8) as qwen4: memory plan, governor, request, prefill, decode and draft counters reported for this GGUF",
-    "agent_output": "M7's controls apply unchanged: up to 32,768 tokens per agent request, reasoning closed at 24,576, the repetition guard in Q4's agent transport",
+    "agent_output": "M7's controls apply since 0.3.0: up to 32,768 tokens per agent request, reasoning closed at 24,576, the repetition guard in Q4's agent transport (in 0.2.0 and 0.2.1 the guarded transport did not bind for this model; M18 fixed and checked it live)",
     "agent": "validated (M17, Zed text 0.2.1): Q4's Oh My Pi copy through bin/dsq4-acp fixed M3's failing project and added a test in two turns (Full Auto, the operator's chosen mode); Workstation chats work; text turns in a Zed thread answered by this model"
   },
   "override_reasons": {

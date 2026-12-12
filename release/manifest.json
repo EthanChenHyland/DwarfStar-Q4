@@ -15,13 +15,13 @@
   "bundle_id": "local.dwarfstar-q4.workstation",
   "executable": "DwarfStarQ4",
   "name": "DwarfStar Q4",
-  "version": "0.2.1"
+  "version": "0.3.0"
  },
  "catalog_sha256": {
   "acp/omp-lock/pin.json": "c699375177051fafb8dccc1745dc2cd12fdb4084f5c07f27f6a9d9fec3264336",
   "acp/omp-patch.json": "653f9b92a0eefa1bdcbc43299cf716df10cdf04a487d8d1a7578148c0b9fe8e4",
   "config/models/qwen4.json": "03024951cf3628b800c3ca280411fa21cc0447ae4526bf920facde226ba0e1b5",
-  "config/profiles.json": "80fab3dbac6c032f1db99b243bf9c07c4d3b61a705b99c60c259ecf5b8b484c9",
+  "config/profiles.json": "80e47e34b41f1ad3fc9699fbf2be1865ddfb4c3d5850e05ec0a35131c809159f",
   "config/runtime-policy.json": "6310bb14b0f0af46d6790d6d45e16e76a5ee6e905e65c6bce10bcf5745a7a17f",
   "config/runtimes.json": "3713a1b1a87ab8f61dac0fda1ba226fe472242b242f2e7fdf2e76aaf8832b0ca"
  },
@@ -35,7 +35,8 @@
   "ports": {
    "models": {
     "qwen4": 8130,
-    "qwen4-abliterated": 8131
+    "qwen4-abliterated": 8131,
+    "qwen4-swift": 8132
    },
    "service": 8138,
    "telemetry": 8139
@@ -266,6 +267,78 @@
     "repository": "Qwen/Qwen4-35B-A3B",
     "revision": "849378c8db0d4537b7c6731738147378729d8920"
    }
+  },
+  "qwen4-swift": {
+   "assets": {
+    "draft": {
+     "bytes": 790345432,
+     "files": [
+      {
+       "bytes": 1519,
+       "git_blob_sha1": "a6344aac8c09253b3b630fb776ae94478aa0275b",
+       "name": ".gitattributes"
+      },
+      {
+       "bytes": 11539,
+       "git_blob_sha1": "1c378baa9a808a6b8bf85301a1d9ca2cc0565281",
+       "name": "LICENSE"
+      },
+      {
+       "bytes": 3950,
+       "git_blob_sha1": "df4616bf5a65f2316776e03518f2a2f56b6b5b31",
+       "name": "README.md"
+      },
+      {
+       "bytes": 2072,
+       "git_blob_sha1": "b2daeb1fd1a7ba4cd3949be7a999338747fe97ee",
+       "name": "config.json"
+      },
+      {
+       "bytes": 790326352,
+       "name": "model.safetensors",
+       "sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d"
+      }
+     ],
+     "license": "Apache-2.0 (LICENSE file and model card at this revision; re-pinned in 0.1.2 from cb9d9b2, which stated none, with byte-identical weights and config). Fetched only from the original repository; never redistributed or packaged by DwarfStar Q4.",
+     "path": "Models/Qwen4-35B-A3B/RadixArk--Qwen4-35B-A3B-Dflash2@162f0a55c9d0649a91eaf7d4514df15f6c5c95c8",
+     "repository": "RadixArk/Qwen4-35B-A3B-Dflash2",
+     "revision": "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8"
+    },
+    "target": {
+     "bytes": 37142186272,
+     "files": [
+      {
+       "bytes": 24719106016,
+       "name": "Q4_K_XL/Swift-Qwen4-35B-A3B-Q4_K_XL-00001-of-00002.gguf",
+       "sha256": "c0b1a1570b8bb9bc44d91f6b7782e509ca9dedd73da0858c1530a78b507df712"
+      },
+      {
+       "bytes": 11520258240,
+       "name": "Q4_K_XL/Swift-Qwen4-35B-A3B-Q4_K_XL-00002-of-00002.gguf",
+       "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+      },
+      {
+       "bytes": 902822016,
+       "name": "mmproj-BF16.gguf",
+       "sha256": "1cc9c43b7d4eaa61d72849cd96ea6c9d3728ddaf4b021ef5cb5a0afe010e013c"
+      }
+     ],
+     "license": "Apache-2.0 (model card)",
+     "path": "Models/Qwen4-35B-A3B/ukisai--Swift-Qwen4-35B-A3B-GGUF@660ec6cb76afef682697c24d03c331ee2d9c0d05",
+     "repository": "ukisai/Swift-Qwen4-35B-A3B-GGUF",
+     "revision": "660ec6cb76afef682697c24d03c331ee2d9c0d05"
+    }
+   },
+   "context": 131072,
+   "display_name": "Swift Qwen4-35B-A3B",
+   "max_output": 65536,
+   "runtime": "splash-m1-1.7.7-m1",
+   "served_model_id": "qwen4-35b-a3b-swift",
+   "upstream": {
+    "license": "Apache-2.0",
+    "repository": "ukisai/Swift-Qwen4-35B-A3B",
+    "revision": "b4be5d497ee6c2ac6312aa32f88fdfead364422e"
+   }
   }
  },
  "product": "DwarfStar Q4",
@@ -299,6 +372,22 @@
    "qwen4-off": {
     "model": "qwen4",
     "reasoning_effort": "off"
+   },
+   "qwen4-swift-high": {
+    "model": "qwen4-swift",
+    "reasoning_effort": "high"
+   },
+   "qwen4-swift-low": {
+    "model": "qwen4-swift",
+    "reasoning_effort": "low"
+   },
+   "qwen4-swift-off": {
+    "model": "qwen4-swift",
+    "reasoning_effort": "off"
+   },
+   "qwen4-swift-xhigh": {
+    "model": "qwen4-swift",
+    "reasoning_effort": "xhigh"
    },
    "qwen4-xhigh": {
     "model": "qwen4",
@@ -356,6 +445,6 @@
   "seal": 3,
   "telemetry_events": 1
  },
- "tag": "v0.2.1",
- "version": "0.2.1"
+ "tag": "v0.3.0",
+ "version": "0.3.0"
 }

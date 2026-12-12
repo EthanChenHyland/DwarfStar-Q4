@@ -127,7 +127,7 @@ class PathTests(unittest.TestCase):
 class PortTests(unittest.TestCase):
     def test_q4_ports_are_disjoint_from_production(self):
         q4 = {identity.MODEL_PORT, identity.SERVICE_PORT, identity.TELEMETRY_PORT, *(m["port"] for m in catalog.models().values())}
-        self.assertEqual(q4, {8130, 8131, 8138, 8139})  # M17: the abliterated model serves on 8131
+        self.assertEqual(q4, {8130, 8131, 8132, 8138, 8139})  # M17: the abliterated model on 8131; M18: Swift on 8132
         self.assertFalse(q4 & set(Production.PORTS))
         self.assertEqual((telemetry.DEFAULT_EVENT_PORT, telemetry.DEFAULT_HTTP_PORT), (8139, 8138))
 

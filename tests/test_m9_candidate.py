@@ -69,11 +69,11 @@ class IsolationTests(unittest.TestCase):
 
 class CatalogTests(unittest.TestCase):
     def test_not_a_catalog_model_profile_or_default(self):
-        self.assertEqual(sorted(p.name for p in (CODE / "config/models").glob("*.json")), ["qwen4-abliterated.json", "qwen4.json"])  # M17
+        self.assertEqual(sorted(p.name for p in (CODE / "config/models").glob("*.json")), ["qwen4-abliterated.json", "qwen4-swift.json", "qwen4.json"])  # M17, M18
         profiles = json.loads((CODE / "config/profiles.json").read_text())
         self.assertEqual(profiles["default"], "qwen4-low")
         ids = [p["id"] for p in profiles["profiles"]]
-        self.assertEqual(ids, [f"{m}-{e}" for m in ("qwen4", "qwen4-abliterated") for e in ("off", "low", "high", "xhigh")])
+        self.assertEqual(ids, [f"{m}-{e}" for m in ("qwen4", "qwen4-abliterated", "qwen4-swift") for e in ("off", "low", "high", "xhigh")])
         self.assertFalse(any("iq3" in i or "gsq" in i for i in ids))
         self.assertNotIn(MANIFEST["profile"], ids)
         model = json.loads((CODE / "config/models/qwen4.json").read_text())

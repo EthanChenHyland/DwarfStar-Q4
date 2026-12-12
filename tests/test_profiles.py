@@ -94,8 +94,8 @@ class ProviderMappings(unittest.TestCase):
 class ZedEntries(unittest.TestCase):
     def test_one_entry_per_profile(self):
         entries = zed.entries()
-        pairs = [(m, e) for m in ("qwen4", "qwen4-abliterated") for e in EFFORTS]
-        label = {"qwen4": "Qwen4-35B-A3B", "qwen4-abliterated": "Qwen4-35B-A3B Abliterated"}
+        pairs = [(m, e) for m in ("qwen4", "qwen4-abliterated", "qwen4-swift") for e in EFFORTS]
+        label = {"qwen4": "Qwen4-35B-A3B", "qwen4-abliterated": "Qwen4-35B-A3B Abliterated", "qwen4-swift": "Swift Qwen4-35B-A3B"}
         self.assertEqual(list(entries), [f"{ZED_PREFIX}{label[m]} {e.upper()}" for m, e in pairs])
         for (model, effort), value in zip(pairs, entries.values()):
             self.assertEqual(value["args"], ["--profile", f"{model}-{effort}"])

@@ -42,6 +42,26 @@
       "id": "qwen4-abliterated-xhigh",
       "model": "qwen4-abliterated",
       "reasoning_effort": "xhigh"
+    },
+    {
+      "id": "qwen4-swift-off",
+      "model": "qwen4-swift",
+      "reasoning_effort": "off"
+    },
+    {
+      "id": "qwen4-swift-low",
+      "model": "qwen4-swift",
+      "reasoning_effort": "low"
+    },
+    {
+      "id": "qwen4-swift-high",
+      "model": "qwen4-swift",
+      "reasoning_effort": "high"
+    },
+    {
+      "id": "qwen4-swift-xhigh",
+      "model": "qwen4-swift",
+      "reasoning_effort": "xhigh"
     }
   ],
   "default_why": "M5: on two small agent tasks every level was equally correct; LOW took 62 s in total with no tool-format retries, HIGH 133 s (21K reasoning characters on a simple feature), XHIGH 139 s with 2 retries, OFF 47 s with 3 retries."

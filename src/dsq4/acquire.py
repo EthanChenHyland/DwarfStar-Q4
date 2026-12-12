@@ -236,7 +236,29 @@ def reusable(asset: dict, directory: Path, spec: dict) -> Path | None:
         if (spec.get("sha256") and row.get("sha256") == spec["sha256"]) or \
                 (not spec.get("sha256") and spec.get("git_blob_sha1") and row.get("git_blob_sha1") == spec["git_blob_sha1"]):
             return path
+    return shared(directory, spec)
+
+
+def shared(directory: Path, spec: dict) -> Path | None:
+    """M18: the same bytes under another model's completed directory in this family (any repository, any file name),
+    matched by recorded SHA-256 and size only: Swift's GGUF ships the n-gram shard the abliterated GGUF already holds.
+    Like any donor it is only a candidate; `adopt` re-hashes the clone."""
+    root = directory.parent
+    if not spec.get("sha256") or not root.is_dir():
+        return None
+    for donor in sorted(p for p in root.iterdir() if p != directory and p.is_dir()):
+        marker = complete(donor)
+        for row in (marker or {}).get("files", []):
+            path = donor / row.get("name", "")
+            if row.get("sha256") == spec["sha256"] and row.get("bytes") == spec["bytes"] and path.is_file() \
+                    and path.stat().st_size == spec["bytes"]:
+                return path
     return None
+
+
+def donor_name(source: Path) -> str:
+    """The donor's directory under the family folder (a GGUF shard sits one folder deeper)."""
+    return next((p.name for p in source.parents if p.parent == paths.MODELS or "@" in p.name), source.parent.name)
 
 
 def adopt(source: Path, target: Path, spec: dict) -> dict:
@@ -270,7 +292,7 @@ def plan_model(model_id: str) -> dict:
             remaining += spec["bytes"] - have
             rows.append({"role": role, "file": spec["name"], "bytes": spec["bytes"], "have": have,
                          "hash": spec.get("sha256") or ("git:" + spec.get("git_blob_sha1", "")),
-                         **({"reuse_from": donor.parent.name} if donor else {})})
+                         **({"reuse_from": donor_name(donor)} if donor else {})})
     gate = disk_gate(remaining, paths.MODELS)
     return {"model": model_id, "roles": {role: {"repository": a["repository"], "revision": a["revision"], "path": str(paths.ASSETS / a["path"]),
                                                 "license": a.get("license"), "bytes": a["bytes"], "complete": complete(paths.ASSETS / a["path"]) is not None}
@@ -292,13 +314,13 @@ def acquire_model(model_id: str, parallel: int = 3) -> dict:
             continue
         with Lock(catalog.acquisition_lock(directory)):
             reused = {}
-            for spec in asset["files"]:  # identical bytes already on this Mac under an earlier pin: cloned and re-verified
+            for spec in asset["files"]:  # identical bytes already on this Mac (an earlier pin or, M18, another model): cloned and re-verified
                 target = directory / spec["name"]
                 source = None if target.is_file() else reusable(asset, directory, spec)
                 if source:
                     try:
                         adopt(source, target, spec)
-                        reused[spec["name"]] = source.parent.name
+                        reused[spec["name"]] = donor_name(source)
                     except AcquisitionError:
                         pass  # downloaded below like any missing file
             todo = [s for s in asset["files"] if not (directory / s["name"]).is_file()]
@@ -450,7 +472,7 @@ def runtime_main(argv: list[str]) -> int:
 
 
 def model_main(argv: list[str]) -> int:
-    """`dsq4 model acquire|verify [--model ID]`: one model, or every model in the catalog (M17: there are two)."""
+    """`dsq4 model acquire|verify [--model ID]`: one model, or every model in the catalog (M17: two; M18: three)."""
     chosen = argv[argv.index("--model") + 1] if "--model" in argv and argv.index("--model") + 1 < len(argv) else None
     model_ids = [catalog.model(chosen)["id"]] if chosen else list(catalog.models())
     try:

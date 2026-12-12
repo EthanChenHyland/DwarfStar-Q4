@@ -74,7 +74,7 @@ export function guardedStream(model:any,context:any,options:any={},latency:any,d
    const receipt=process.env.DSQ4_WIRE_RECEIPT;
    if(receipt && typeof init?.body==='string') {
     const payload=JSON.parse(init.body);
-    if(payload.model==='qwen4-35b-a3b') appendFileSync(receipt,JSON.stringify({
+    if(typeof payload.model==='string'&&payload.model.startsWith('qwen4-35b-a3b')) appendFileSync(receipt,JSON.stringify({
      model:payload.model,reasoning_effort:payload.reasoning_effort,chat_template_kwargs:payload.chat_template_kwargs,
      temperature:payload.temperature,top_p:payload.top_p,top_k:payload.top_k,min_p:payload.min_p,
      max_tokens:payload.max_tokens,max_completion_tokens:payload.max_completion_tokens,thinking_token_budget:payload.thinking_token_budget,

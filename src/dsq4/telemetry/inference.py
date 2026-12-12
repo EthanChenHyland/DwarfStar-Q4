@@ -261,7 +261,7 @@ def receipt(event) -> dict | None:
     out["reuse_end"] = enum(event.get("reuse_end"), REUSE_ENDS)
     out["effort"] = enum(event.get("effort"), EFFORTS)
     profile = event.get("profile")
-    out["profile"] = profile if isinstance(profile, str) and re.fullmatch(r"qwen4-[a-z]{2,8}", profile) else None
+    out["profile"] = profile if isinstance(profile, str) and re.fullmatch(r"qwen4(?:-abliterated|-swift)?-[a-z]{2,8}", profile) else None
     out["acceptance"] = ratio(out.get("accepted"), out.get("drafted"))
     # Splash's own definition (its Done line): what one verify cycle yields, 1 + accepted / cycles.
     out["tokens_per_cycle"] = 1 + out["accepted"] / out["cycles"] if out.get("cycles") and "accepted" in out else None

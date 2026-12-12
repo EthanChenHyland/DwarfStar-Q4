@@ -1,0 +1,210 @@
+{
+  "id": "qwen4-swift",
+  "order": 3,
+  "family": "Qwen4",
+  "display_name": "Swift Qwen4-35B-A3B",
+  "short_name": "Swift Qwen4",
+  "summary": "UkisAI's Swift Qwen4-35B-A3B, a fine-tune of Qwen4-35B-A3B trained to overthink less, as UkisAI's Q4_K_XL GGUF with its BF16 vision projector. Served by Splash 1.7.7-m1 with the same DFlash2 draft. UkisAI trained and measured it at XHIGH.",
+  "default": false,
+  "install_state": "installed",
+  "architecture": {
+    "name": "Qwen4-35B-A3B",
+    "gguf_architecture": "qwen4exp",
+    "model_type": "qwen4_moe",
+    "type": "Hybrid Gated DeltaNet + Qwen Sparse Attention MoE with a shared expert, hyper-connections, n-gram (PLE) embeddings and a 1-layer MTP head",
+    "layers": 40,
+    "hidden_size": 2048,
+    "experts_per_layer": 256,
+    "experts_active": 8,
+    "shared_experts": 1,
+    "full_attention_layers": 10,
+    "native_context": 1048576,
+    "source": "Qwen/Qwen4-35B-A3B config.json @ 849378c8db0d4537b7c6731738147378729d8920 (facts of the model, not validated runtime behaviour)"
+  },
+  "source": {
+    "repository": "ukisai/Swift-Qwen4-35B-A3B",
+    "revision": "b4be5d497ee6c2ac6312aa32f88fdfead364422e",
+    "license": "Apache-2.0",
+    "derivation": "ukisai/Swift-Qwen4-35B-A3B-GGUF@660ec6cb76afef682697c24d03c331ee2d9c0d05 Q4_K_XL, UkisAI's own quantization of its BF16 parent with Unsloth's imatrix and per-tensor recipe. M18 header audit: the same 911 tensor names, GGML types and shapes as qwen4-abliterated's first shard (Unsloth's UD-Q4_K_XL layout), the same tokenizer and chat-template metadata, and a second shard (the n-gram table) byte-identical to it. Publisher's figures (BF16, vLLM, xhigh; not re-measured here): Terminal-Bench 2.1 70.1% to ~77.1%, LiveCodeBench 65.0% to 72.2%, GPQA-Diamond 87.1% to 87.2%, median thinking tokens 21-54% fewer; Q4_K_XL mean KLD 0.046 against the BF16 parent."
+  },
+  "quantization": {
+    "label": "GGUF Q4_K_XL (UkisAI, Unsloth dynamic recipe)",
+    "experts": "Unsloth dynamic 4-bit (Q4_K_XL mix)",
+    "dense": "Unsloth dynamic mix (Q4_K_XL)",
+    "ple": "IQ4_NL n-gram table in the second shard (byte-identical to qwen4-abliterated's), streamed from SSD by Splash",
+    "vision": "BF16 mmproj from UkisAI's GGUF repository",
+    "speculative": "RadixArk DFlash2 draft (required by Splash; BF16; trained on the base model)"
+  },
+  "assets": {
+    "target": {
+      "kind": "directory",
+      "path": "Models/Qwen4-35B-A3B/ukisai--Swift-Qwen4-35B-A3B-GGUF@660ec6cb76afef682697c24d03c331ee2d9c0d05",
+      "repository": "ukisai/Swift-Qwen4-35B-A3B-GGUF",
+      "revision": "660ec6cb76afef682697c24d03c331ee2d9c0d05",
+      "license": "Apache-2.0 (model card)",
+      "contains": [
+        "language model (GGUF, 2 shards)",
+        "n-gram (PLE) table",
+        "vision projector (mmproj, BF16)"
+      ],
+      "bytes": 37142186272,
+      "files": [
+        {
+          "name": "Q4_K_XL/Swift-Qwen4-35B-A3B-Q4_K_XL-00001-of-00002.gguf",
+          "bytes": 24719106016,
+          "sha256": "c0b1a1570b8bb9bc44d91f6b7782e509ca9dedd73da0858c1530a78b507df712"
+        },
+        {
+          "name": "Q4_K_XL/Swift-Qwen4-35B-A3B-Q4_K_XL-00002-of-00002.gguf",
+          "bytes": 11520258240,
+          "sha256": "419b93856e79a6f2338160d98d3b6b75042c57786af92c3010405b7b808dc4b4"
+        },
+        {
+          "name": "mmproj-BF16.gguf",
+          "bytes": 902822016,
+          "sha256": "1cc9c43b7d4eaa61d72849cd96ea6c9d3728ddaf4b021ef5cb5a0afe010e013c"
+        }
+      ]
+    },
+    "draft": {
+      "kind": "directory",
+      "path": "Models/Qwen4-35B-A3B/RadixArk--Qwen4-35B-A3B-Dflash2@162f0a55c9d0649a91eaf7d4514df15f6c5c95c8",
+      "repository": "RadixArk/Qwen4-35B-A3B-Dflash2",
+      "revision": "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8",
+      "license": "Apache-2.0 (LICENSE file and model card at this revision; re-pinned in 0.1.2 from cb9d9b2, which stated none, with byte-identical weights and config). Fetched only from the original repository; never redistributed or packaged by DwarfStar Q4.",
+      "contains": [
+        "DFlash2 draft (5 layers, target taps 19/23/27/31/35, block 8)"
+      ],
+      "bytes": 790345432,
+      "files": [
+        {
+          "name": ".gitattributes",
+          "bytes": 1519,
+          "git_blob_sha1": "a6344aac8c09253b3b630fb776ae94478aa0275b"
+        },
+        {
+          "name": "LICENSE",
+          "bytes": 11539,
+          "git_blob_sha1": "1c378baa9a808a6b8bf85301a1d9ca2cc0565281"
+        },
+        {
+          "name": "README.md",
+          "bytes": 3950,
+          "git_blob_sha1": "df4616bf5a65f2316776e03518f2a2f56b6b5b31"
+        },
+        {
+          "name": "config.json",
+          "bytes": 2072,
+          "git_blob_sha1": "b2daeb1fd1a7ba4cd3949be7a999338747fe97ee"
+        },
+        {
+          "name": "model.safetensors",
+          "bytes": 790326352,
+          "sha256": "50dd263ecee4e8e8ec26c1a7c3d3b9630450305483c35cad2f4b60cb7ad3dc9d"
+        }
+      ]
+    }
+  },
+  "splash_model_name": "ukisai/Swift-Qwen4-35B-A3B-GGUF",
+  "port": 8132,
+  "served_model_id": "qwen4-35b-a3b-swift",
+  "reasoning_efforts": [
+    "off",
+    "low",
+    "high",
+    "xhigh"
+  ],
+  "memory": {
+    "resident_model_gib": 22.49,
+    "kv_gib": 1.35,
+    "buffers_gib": 2.69,
+    "projector_gib": 0.84,
+    "draft_gib": 0.38,
+    "status": "measured",
+    "note": "M18: Splash 1.7.7-m1's own /status plan for this GGUF at 128K on an M1 Max (64 GiB), identical to qwen4-abliterated's (same tensor types and shapes): target weights 24,147,608,576 bytes, DFlash2 draft 406,208,512, vision projector 901,939,200. Device memory at ready 25.5 GiB, 27.4 GiB peak at 32K; it grew to 33.0 GiB as the prefix cache filled over a long agent run."
+  },
+  "state_namespaces": {
+    "off": "qwen4-swift-off",
+    "low": "qwen4-swift-low",
+    "high": "qwen4-swift-high",
+    "xhigh": "qwen4-swift-xhigh"
+  },
+  "measured": {
+    "start_s": 10.2,
+    "cold_load_s": 29.3,
+    "ttft_s": 0.15,
+    "prefill_tok_s": 655,
+    "prefill_32k_tok_s": 579,
+    "prefill_ladder_tok_s": {
+      "8152": 655,
+      "32639": 579
+    },
+    "decode_tok_s": 114,
+    "decode_range_tok_s": [
+      55,
+      146
+    ],
+    "draft_acceptance": {
+      "problems": [
+        0.67,
+        0.7
+      ],
+      "agent": [
+        0.36,
+        0.41
+      ]
+    },
+    "repeated_prefix_reused_tokens": 32608,
+    "peak_device_gib": 33.0,
+    "tested_context_tokens": 32639,
+    "evidence": {
+      "speed and memory": "M18 on Splash 1.7.7-m1, one request at a time, 2026-12-11 (docs/M18-SWIFT.md; Manifests/evidence/m18)",
+      "start": "start_s: warm start through the switch; cold_load_s: the first start after download",
+      "decode": "decode_tok_s: ten problems at LOW, HIGH and XHIGH, output over wall time; the range runs from agent requests (55-86) to short direct replies (63-146)",
+      "context": "needle prompts at 8K and 32K, each answered, follow-ups reuse all but 63-70 tokens; the product serves 131,072, not measured beyond 32K for this model"
+    },
+    "quality": [
+      {
+        "name": "Direct checks (M18)",
+        "result": "All pass",
+        "note": "Deterministic arithmetic, code, follow-up; 5 of 5 tool round trips byte-exact; 8 of 8 vision prompts; 20 of 20 across OFF, LOW, HIGH and XHIGH"
+      },
+      {
+        "name": "Ten graded problems (M18)",
+        "result": "30 of 30; 13-18% fewer output tokens than the abliterated GGUF",
+        "note": "LOW 5,486, HIGH 7,280, XHIGH 8,473 output tokens; the abliterated GGUF 6,681, 8,388, 10,122 (29 of 30); the MLX default model 7,505, 8,711, 9,965 (30 of 30)"
+      },
+      {
+        "name": "Hard debugging task, three runs per level (M18)",
+        "result": "9 of 9 fixed; median 81 s",
+        "note": "The abliterated GGUF: 9 of 9, median 92 s; the MLX default model: 9 of 9, median 190 s. Most of the gap to the default model is shared by both GGUFs, so it is not Swift's training"
+      }
+    ]
+  },
+  "format": "gguf",
+  "serve": {
+    "language_only": false,
+    "image_input": true,
+    "verify_rows": "all",
+    "gguf_dir": "Q4_K_XL",
+    "mmproj": "mmproj-BF16.gguf",
+    "why": "A GGUF target serves through Splash's GGUF path (M9, M17): --model-dir names the shard folder and --mmproj the vision projector; draft, context, verify rows and agent settings are the qwen4 model's."
+  },
+  "capability_status": {
+    "text_generation": "validated (M18): M2's checks: greedy arithmetic repeatable, code, follow-up with prefix reuse, reasoning off versus low; ten graded problems correct at LOW, HIGH and XHIGH",
+    "reasoning": "validated (M18): profiles OFF, LOW, HIGH and XHIGH, each correct on M5's five direct prompts (arithmetic, code, reasoning, image, tool round trip); UkisAI trained and measured the model at XHIGH",
+    "tool_calls": "validated (M18): auto, required and named tool choice, byte-exact stress arguments, reasoning with tools; no rejected calls in nine real agent sessions",
+    "vision": "validated (M18): Splash loads UkisAI's BF16 mmproj (--mmproj); M4's text, spatial and code-screenshot images answered correctly (8 of 8); image token costs as predicted",
+    "vision_workstation": "validated (M18): an image chat answered, the image served back byte-identical from the chat's own folder, the follow-up resumed the same agent session after a service restart",
+    "vision_agent": "validated (M18): a native ACP image block through Q4's Oh My Pi copy read correctly, with one image counted on its receipt",
+    "vision_zed": "not validated in Zed itself: its Zed entries run the agent command and native ACP image path validated in M18; no image was pasted into a Zed thread on this model",
+    "speculative_decoding": "required by Splash: the same RadixArk DFlash2 draft as qwen4 (Apache-2.0), trained on the base model; 67-70% acceptance on short problems, 36-41% in agent sessions, like the other two models; not tuned",
+    "context": "131072 served (default); validated through 32K (M18: 8K and 32K needle prompts correct, prefill 655 and 579 tok/s, with prefix reuse); contexts beyond 32K are not validated for this GGUF",
+    "telemetry": "validated (M18): the same stock Splash /status (schema 8) as qwen4, and one inference receipt per agent request",
+    "agent_output": "M7's controls apply: up to 32,768 tokens per agent request, reasoning closed at 24,576, and the repetition guard (M18: the guarded transport binds for every profile's own model)",
+    "agent": "validated (M18): Q4's Oh My Pi copy through bin/dsq4-acp fixed M6's three-bug ledger project in nine of nine runs (LOW, HIGH, XHIGH; Full Auto, the operator's chosen mode); Workstation chats work"
+  },
+  "override_reasons": {
+    "capability_status": "Each status records a live validation of the model it describes; qwen4's validations were of the base model's MLX target, so this fine-tune carries only what M18 checked on it."
+  }
+}

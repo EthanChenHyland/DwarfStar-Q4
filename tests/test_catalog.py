@@ -11,9 +11,10 @@ from dsq4.identity import MODEL_PORT, ZED_PREFIX, Production
 
 class CatalogTests(unittest.TestCase):
     def test_one_model_four_reasoning_profiles(self):
-        self.assertEqual(list(catalog.models()), ["qwen4", "qwen4-abliterated"])  # M17 adds the abliterated model
-        self.assertEqual([p["id"] for p in catalog.profiles()], [f"{m}-{e}" for m in ("qwen4", "qwen4-abliterated") for e in ("off", "low", "high", "xhigh")])
-        self.assertTrue(catalog.model("qwen4")["default"] and not catalog.model("qwen4-abliterated")["default"])
+        self.assertEqual(list(catalog.models()), ["qwen4", "qwen4-abliterated", "qwen4-swift"])  # M17 abliterated, M18 Swift
+        self.assertEqual([p["id"] for p in catalog.profiles()], [f"{m}-{e}" for m in ("qwen4", "qwen4-abliterated", "qwen4-swift") for e in ("off", "low", "high", "xhigh")])
+        self.assertTrue(catalog.model("qwen4")["default"])
+        self.assertFalse(catalog.model("qwen4-abliterated")["default"] or catalog.model("qwen4-swift")["default"])
         self.assertEqual(catalog.default_profile()["id"], "qwen4-low")  # M5's measured choice
         for row in catalog.load()["profile_file"]["profiles"]:
             self.assertLessEqual(set(row), {"id", "model", "reasoning_effort", "policy"})
@@ -147,9 +148,9 @@ class EditorEntriesTests(unittest.TestCase):
     def test_one_entry_per_profile_with_the_q4_prefix(self):
         entries = zed.entries()
         efforts = ["off", "low", "high", "xhigh"]
-        names = [ZED_PREFIX + "Qwen4-35B-A3B " + e.upper() for e in efforts] + [ZED_PREFIX + "Qwen4-35B-A3B Abliterated " + e.upper() for e in efforts]
+        names = [ZED_PREFIX + label + " " + e.upper() for label in ("Qwen4-35B-A3B", "Qwen4-35B-A3B Abliterated", "Swift Qwen4-35B-A3B") for e in efforts]
         self.assertEqual(list(entries), names)
-        for (model, effort), value in zip([(m, e) for m in ("qwen4", "qwen4-abliterated") for e in efforts], entries.values()):
+        for (model, effort), value in zip([(m, e) for m in ("qwen4", "qwen4-abliterated", "qwen4-swift") for e in efforts], entries.values()):
             self.assertTrue(value["command"].endswith("bin/dsq4-acp"))
             self.assertEqual(value["args"], ["--profile", f"{model}-{effort}"])
             self.assertEqual(value["default_config_options"], {"thinking": effort})
@@ -170,9 +171,9 @@ class EditorEntriesTests(unittest.TestCase):
 
 
 class PolicyTests(unittest.TestCase):
-    def test_only_the_abliterated_model_overrides_the_shared_policy_and_only_its_statuses(self):
+    def test_only_the_added_models_override_the_shared_policy_and_only_their_statuses(self):
         self.assertEqual({m: sorted(model["overrides"]) for m, model in catalog.models().items()},
-                         {"qwen4": [], "qwen4-abliterated": ["capability_status"]})
+                         {"qwen4": [], "qwen4-abliterated": ["capability_status"], "qwen4-swift": ["capability_status"]})
 
     def test_a_model_claims_only_its_own_validations(self):
         # M17: the shared statuses record qwen4's MLX validations (M3-M13); the GGUF must not inherit them.

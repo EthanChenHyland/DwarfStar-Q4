@@ -18,6 +18,7 @@ sys.path.insert(0, str(HERE))
 import projects  # noqa: E402
 from acp_client import run_session  # noqa: E402
 from m3_agent_task import LOGS, requests_between, status  # noqa: E402
+from target import ID  # noqa: E402  (DSQ4_VALIDATE_MODEL; qwen4 by default)
 
 REPO = HERE.parents[2]
 PROJECTS = {"inventory": (projects.INVENTORY, projects.INVENTORY_TURNS), "ledger": (projects.LEDGER, projects.LEDGER_TURNS)}
@@ -44,7 +45,7 @@ def main(root, out, project, profiles):
             (workspace / rel).write_text(text)
         workspace = workspace.resolve()
         before_tests, before = tests(workspace), status()
-        result = run_session(out / f"{project}-{profile}", [str(REPO / "bin/dsq4-acp"), "--profile", f"qwen4-{profile}"], workspace,
+        result = run_session(out / f"{project}-{profile}", [str(REPO / "bin/dsq4-acp"), "--profile", f"{ID}-{profile}"], workspace,
                              [{"text": t} for t in turns], turn_timeout=1800)
         after = status()
         rows = []
