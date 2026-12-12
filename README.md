@@ -4,11 +4,11 @@ A local coding-agent workstation for **Qwen4-35B-A3B** on an Apple-Silicon Mac. 
 ([docs/PROVENANCE.md](docs/PROVENANCE.md)) and is an independent product that runs beside a production DwarfStar
 installation without sharing any path, port, app identity, editor entry, agent runtime, session or backup with it.
 
-**Release: 0.3.0** ([changelog](CHANGELOG.md), [release notes](docs/RELEASE-NOTES-0.3.0.md); first release [0.1.0](docs/RELEASE-NOTES-0.1.0.md)).
+**Release: 0.4.0** ([changelog](CHANGELOG.md), [release notes](docs/RELEASE-NOTES-0.4.0.md); first release [0.1.0](docs/RELEASE-NOTES-0.1.0.md)).
 
 | | DwarfStar Q4 |
 |---|---|
-| Model | `Qwen/Qwen4-35B-A3B` @ `849378c` as `mlx-community/Qwen4-35B-A3B-4bit` @ `8f55c01`, with the DFlash2 draft `RadixArk/Qwen4-35B-A3B-Dflash2` @ `162f0a5` (Apache-2.0) |
+| Model | `Qwen/Qwen4-35B-A3B` @ `849378c` as `mlx-community/Qwen4-35B-A3B-oQ4e-mtp` @ `b2ba2a3` (4-bit experts, 8-bit dense path; [M19](docs/M19-OVERTHINKING.md)), with the DFlash2 draft `RadixArk/Qwen4-35B-A3B-Dflash2` @ `162f0a5` (Apache-2.0) |
 | Second model | **Qwen4-35B-A3B Abliterated**: `SC117/Qwen4-35B-A3B-abliterated-UD-GGUF` @ `8e83888` (`UD-Q4_K_XL` GGUF + vision projector), same draft; refusals removed. One model is loaded at a time |
 | Third model | **Swift Qwen4-35B-A3B**: `ukisai/Swift-Qwen4-35B-A3B-GGUF` @ `660ec6c` (`Q4_K_XL` GGUF + vision projector), same draft; a fine-tune trained to overthink less ([M18](docs/M18-SWIFT.md)) |
 | Runtime | Splash-m1 `1.7.7-m1` @ `cfffd2a`, packaged, stock (published hashes verified) |
@@ -23,21 +23,21 @@ installation without sharing any path, port, app identity, editor entry, agent r
 
 Validated on one machine class: an **Apple M1 Max with 64 GiB** of unified memory, macOS 26.4 or later. Other Apple
 Silicon Macs with 64 GiB or more are expected to work but are not validated; less memory is not supported. The model
-needs about 22 GiB of memory at rest and up to about 32 GiB with a full prefix cache; the abliterated and Swift models
-plan 27.8 GiB at 128K. Disk: about 33 GB for the model and draft, 37 GB for the abliterated model, 26 GB more for Swift (37 GB without the abliterated model), about 1.5 GB for the runtime and
+needs about 23 GiB of memory at rest and reached 39 GiB after some 30 agent sessions filled its prefix cache; the abliterated and Swift models
+plan 27.8 GiB at 128K. Disk: about 36 GB for the model and draft, 37 GB for the abliterated model, 26 GB more for Swift (37 GB without the abliterated model), about 1.5 GB for the runtime and
 agent.
 
 ## Install
 
 Prerequisites: Homebrew Python 3.12, Bun, Node 22.15+, the Xcode command-line tools; Zed is optional. Downloads: about
-0.3 GB of npm packages for the agent, 0.13 GB for the runtime, 33 GB for the model and its draft, 37 GB for the
-abliterated model and 26 GB for Swift, each from its original source. Clone the repository, then from a checkout of the release tag (`git checkout v0.3.0`):
+0.3 GB of npm packages for the agent, 0.13 GB for the runtime, 36 GB for the model and its draft, 37 GB for the
+abliterated model and 26 GB for Swift, each from its original source. Clone the repository, then from a checkout of the release tag (`git checkout v0.4.0`):
 
 ```bash
 bin/dsq4 agent-runtime acquire --yes   # Q4's own agent from acp/omp-lock (npm, pinned; never the global install)
 bin/dsq4 setup                         # Q4 roots, configuration, the agent's approval patch, DwarfStar Q4.app; doctor
 bin/dsq4 runtime acquire --yes         # the pinned Splash runtime (~0.13 GB), verified
-bin/dsq4 model acquire --yes           # all three pinned models and the draft (~96 GB; --model ID for one), verified, resumable
+bin/dsq4 model acquire --yes           # all three pinned models and the draft (~99 GB; --model ID for one), verified, resumable
 bin/dsq4 zed --apply                   # optional: the twelve 'Q4 · ' Zed entries (existing entries are kept)
 bin/dsq4 doctor                        # every check ready
 bin/dsq4 release-manifest --verify     # the installation matches release/manifest.json

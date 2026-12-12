@@ -157,6 +157,9 @@ def _validate(catalog: dict) -> None:
                         raise CatalogError(f"{model['id']}: asset {role} lists an unsafe file name {spec.get('name')!r}")
                     if not (spec.get("sha256") or spec.get("git_blob_sha1")) or not isinstance(spec.get("bytes"), int):
                         raise CatalogError(f"{model['id']}: {role} file {spec['name']} needs its size and a pinned hash")
+                    if ("repository" in spec) != ("revision" in spec) or ("revision" in spec and (
+                            len(spec["revision"]) != 40 or any(c not in "0123456789abcdef" for c in spec["revision"]))):
+                        raise CatalogError(f"{model['id']}: {role} file {spec['name']} from another repository must pin it and a full commit")
                 if sum(s["bytes"] for s in asset.get("files", [])) != asset.get("bytes"):
                     raise CatalogError(f"{model['id']}: asset {role} bytes differ from the sum of its files")
         if model.get("install_state", "not_installed") not in INSTALL_STATES:

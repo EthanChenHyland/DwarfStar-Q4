@@ -77,7 +77,7 @@ class CatalogTests(unittest.TestCase):
         self.assertFalse(any("iq3" in i or "gsq" in i for i in ids))
         self.assertNotIn(MANIFEST["profile"], ids)
         model = json.loads((CODE / "config/models/qwen4.json").read_text())
-        self.assertEqual(model["assets"]["target"]["repository"], "mlx-community/Qwen4-35B-A3B-4bit")
+        self.assertEqual(model["assets"]["target"]["repository"], "mlx-community/Qwen4-35B-A3B-oQ4e-mtp")  # M19
 
     def test_rejected_after_m9_and_same_agent_profile(self):
         self.assertEqual(MANIFEST["status"], "rejected")

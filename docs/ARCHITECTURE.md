@@ -5,9 +5,9 @@ model loaded at a time) on an Apple-Silicon Mac (target: M1 Max,
 64 GiB). It reuses DwarfStar 1.1.1's generic infrastructure ([PROVENANCE.md](PROVENANCE.md)) and shares the Mac with a
 production DwarfStar installation it must never disturb.
 
-**State: release 0.3.0 (third model and the agent binding fix: M18, [M18-SWIFT.md](M18-SWIFT.md); 0.2.1: switching made transactional, [RELEASE-NOTES-0.2.1.md](RELEASE-NOTES-0.2.1.md); 0.2.0: M17, [M17-ABLITERATED.md](M17-ABLITERATED.md); 0.1.3: Models page fix, [CHANGELOG](../CHANGELOG.md); 0.1.2: M16, [M16-DRAFT-LICENCE.md](M16-DRAFT-LICENCE.md); 0.1.1: M15, [M15-SETUP-PATCH.md](M15-SETUP-PATCH.md); 0.1.0: M14, [RELEASE.md](RELEASE.md), [M14-RELEASE.md](M14-RELEASE.md)); engineering notes: [M13-TELEMETRY.md](M13-TELEMETRY.md), [M12-CORRECTNESS.md](M12-CORRECTNESS.md), [M11-BURST-FEASIBILITY.md](M11-BURST-FEASIBILITY.md), [M10-HARDENING.md](M10-HARDENING.md), [M9-QUANT-STUDY.md](M9-QUANT-STUDY.md), [M8-HARNESS-SHOOTOUT.md](M8-HARNESS-SHOOTOUT.md), [M7-RELIABILITY.md](M7-RELIABILITY.md), [M6-PERFORMANCE.md](M6-PERFORMANCE.md), [M5-REASONING.md](M5-REASONING.md), [M3-AGENT.md](M3-AGENT.md), [M3.5-ZED.md](M3.5-ZED.md), [M4-VISION.md](M4-VISION.md)).**
+**State: release 0.4.0 (the default target replaced: M19, [M19-OVERTHINKING.md](M19-OVERTHINKING.md); 0.3.0: third model and the agent binding fix: M18, [M18-SWIFT.md](M18-SWIFT.md); 0.2.1: switching made transactional, [RELEASE-NOTES-0.2.1.md](RELEASE-NOTES-0.2.1.md); 0.2.0: M17, [M17-ABLITERATED.md](M17-ABLITERATED.md); 0.1.3: Models page fix, [CHANGELOG](../CHANGELOG.md); 0.1.2: M16, [M16-DRAFT-LICENCE.md](M16-DRAFT-LICENCE.md); 0.1.1: M15, [M15-SETUP-PATCH.md](M15-SETUP-PATCH.md); 0.1.0: M14, [RELEASE.md](RELEASE.md), [M14-RELEASE.md](M14-RELEASE.md)); engineering notes: [M13-TELEMETRY.md](M13-TELEMETRY.md), [M12-CORRECTNESS.md](M12-CORRECTNESS.md), [M11-BURST-FEASIBILITY.md](M11-BURST-FEASIBILITY.md), [M10-HARDENING.md](M10-HARDENING.md), [M9-QUANT-STUDY.md](M9-QUANT-STUDY.md), [M8-HARNESS-SHOOTOUT.md](M8-HARNESS-SHOOTOUT.md), [M7-RELIABILITY.md](M7-RELIABILITY.md), [M6-PERFORMANCE.md](M6-PERFORMANCE.md), [M5-REASONING.md](M5-REASONING.md), [M3-AGENT.md](M3-AGENT.md), [M3.5-ZED.md](M3.5-ZED.md), [M4-VISION.md](M4-VISION.md)).**
 
-* The MLX 4-bit model, its draft and the packaged Splash runtime are installed and verified
+* The MLX model, its draft and the packaged Splash runtime are installed and verified
   ([M2-BRINGUP.md](M2-BRINGUP.md)).
 * Tokenizer, chat-template and tool-call fidelity are measured.
 * Q4's own agent works end to end, through `bin/dsq4-acp` and through Workstation chats.
@@ -92,9 +92,10 @@ kept in `<assets>/Archive/omp-pre-m14`.
 directories, each pinned to a full commit, with every file's size and hash (LFS SHA-256, or git blob SHA-1 for small Hub
 files):
 
-* `target`: `mlx-community/Qwen4-35B-A3B-4bit` @ `8f55c0174eea7d6ee46ccaefdc1b59b219800209` (19 files, 32,179,115,760
-  bytes). The vision-capable package is kept whole: language model, n-gram table, BF16 vision tower, tokenizer and image
-  processor.
+* `target`: `mlx-community/Qwen4-35B-A3B-oQ4e-mtp` @ `b2ba2a33a33b9885ec2795ad418bcf54735499d1` (18 files, 35,229,380,815
+  bytes): language model, n-gram table, BF16 vision tower, and an MTP head Splash does not load. Five small files
+  (tokenizer, chat template, image processor) come from `mlx-community/Qwen4-35B-A3B-4bit` @ `8f55c01`, the target
+  through 0.3.0; each such entry names its own repository and commit ([M19-OVERTHINKING.md](M19-OVERTHINKING.md)).
 * `draft`: `RadixArk/Qwen4-35B-A3B-Dflash2` @ `162f0a55c9d0649a91eaf7d4514df15f6c5c95c8` (5 files, 790,345,432 bytes),
   Apache-2.0. Splash requires it. Pinned in 0.1.2 at the revision that adds the licence; the weights and config are
   byte-identical to the earlier pin `cb9d9b2`. Fetched only from the original repository, never redistributed.

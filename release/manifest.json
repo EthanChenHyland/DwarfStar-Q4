@@ -15,14 +15,14 @@
   "bundle_id": "local.dwarfstar-q4.workstation",
   "executable": "DwarfStarQ4",
   "name": "DwarfStar Q4",
-  "version": "0.3.0"
+  "version": "0.4.0"
  },
  "catalog_sha256": {
   "acp/omp-lock/pin.json": "c699375177051fafb8dccc1745dc2cd12fdb4084f5c07f27f6a9d9fec3264336",
   "acp/omp-patch.json": "653f9b92a0eefa1bdcbc43299cf716df10cdf04a487d8d1a7578148c0b9fe8e4",
-  "config/models/qwen4.json": "03024951cf3628b800c3ca280411fa21cc0447ae4526bf920facde226ba0e1b5",
+  "config/models/qwen4.json": "c6bf83ca512cff1333185a84ce19eb81d6b019ecf98975933fee131be48fe781",
   "config/profiles.json": "80e47e34b41f1ad3fc9699fbf2be1865ddfb4c3d5850e05ec0a35131c809159f",
-  "config/runtime-policy.json": "6310bb14b0f0af46d6790d6d45e16e76a5ee6e905e65c6bce10bcf5745a7a17f",
+  "config/runtime-policy.json": "c0dc64398643e9b09c4fe4091b43b638f81dbefc2daf28ee3ce7ca189d733ac9",
   "config/runtimes.json": "3713a1b1a87ab8f61dac0fda1ba226fe472242b242f2e7fdf2e76aaf8832b0ca"
  },
  "identity": {
@@ -81,26 +81,28 @@
      "revision": "162f0a55c9d0649a91eaf7d4514df15f6c5c95c8"
     },
     "target": {
-     "bytes": 32179115760,
+     "bytes": 35229380815,
      "files": [
       {
-       "bytes": 1570,
-       "git_blob_sha1": "52373fe24473b1aa44333d318f578ae6bf04b49b",
+       "bytes": 1519,
+       "git_blob_sha1": "a6344aac8c09253b3b630fb776ae94478aa0275b",
        "name": ".gitattributes"
       },
       {
-       "bytes": 1958,
-       "git_blob_sha1": "d358481e6c92770ab1bce6dceeafe84a2c288147",
+       "bytes": 3289,
+       "git_blob_sha1": "77236d91173bfea967f86a7650c7d51491ba7779",
        "name": "README.md"
       },
       {
        "bytes": 11897,
        "git_blob_sha1": "b197b4ac286fe3d94b5958305738eb4467f7fd0c",
-       "name": "chat_template.jinja"
+       "name": "chat_template.jinja",
+       "repository": "mlx-community/Qwen4-35B-A3B-4bit",
+       "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
       },
       {
-       "bytes": 4765,
-       "git_blob_sha1": "5db7f48126571555a513fc3a2b60a577ca0d0027",
+       "bytes": 220062,
+       "git_blob_sha1": "a18e8c3a9c24493e53a6780e736f7fad62dc999c",
        "name": "config.json"
       },
       {
@@ -109,80 +111,83 @@
        "name": "generation_config.json"
       },
       {
-       "bytes": 3600846,
-       "git_blob_sha1": "082fa0b34cdf962184f3a67d538477c5dc2ee7d8",
-       "name": "merges.txt"
-      },
-      {
-       "bytes": 4840536296,
+       "bytes": 5000135784,
        "name": "model-00001-of-00007.safetensors",
-       "sha256": "5e92b2bce2d6d16b1109e88368a5a9719742e28a30ff00ebe3d8fa8715ffaa46"
+       "sha256": "d749c002f404a445dbd02fcdd0de66b3511291c625665106d76769b2c1ed881a"
       },
       {
-       "bytes": 5040107375,
+       "bytes": 5000135846,
        "name": "model-00002-of-00007.safetensors",
-       "sha256": "6394247eb54b945dd0d29cd29fc77a26573575d419c73c8b8075d63b89e89cbd"
+       "sha256": "9c2b2d23c48f885b2bb222a4fffdb5ccd239e52582b7fd2ec815a3d6c2d545ec"
       },
       {
-       "bytes": 5309039490,
+       "bytes": 5014005763,
        "name": "model-00003-of-00007.safetensors",
-       "sha256": "677267e5808516df50aacf7ea9b388156901aac6b70c77a781708c6fe4c421bd"
+       "sha256": "0fda9faa3bcf485eb7c676294b5b88cf83dd4e8a2385f293c377e870e6d0d001"
       },
       {
-       "bytes": 5269865294,
+       "bytes": 5101663561,
        "name": "model-00004-of-00007.safetensors",
-       "sha256": "cab1e494c925968c31be7502034576f4046c26e71fc23ee6f59a40063317c229"
+       "sha256": "6463c22d60f71386efdaefb2d4619db59d13aba891c55fa20a0ea5863f9c86e2"
       },
       {
-       "bytes": 5266925558,
+       "bytes": 5133842457,
        "name": "model-00005-of-00007.safetensors",
-       "sha256": "cce33105d02b5ce64e8d4d45ddda0e90c760be25c1c683255510d903691ba8c2"
+       "sha256": "398b835c63e2382fc350f63aa31cfd74da78064909a8f0e9187ea293cffae585"
       },
       {
-       "bytes": 5360164735,
+       "bytes": 5133842480,
        "name": "model-00006-of-00007.safetensors",
-       "sha256": "27fecdee1a97dc43e943c2541e0989b3e23c1c977df691f3a7332986e0ce62bc"
+       "sha256": "cb1198bca2c9e9448fcef45f9d5b4efd3fc17fad81783276f65d007679830ed2"
       },
       {
-       "bytes": 1068319037,
+       "bytes": 4831851600,
        "name": "model-00007-of-00007.safetensors",
-       "sha256": "dc74cdf43a2e5f072801154001fe05b290117a73d8d6def012bfe8b3ade488a3"
+       "sha256": "29afb6d6f9b8b9bef04a12fd10824026c6adbbc14014b224c8fe2f6365de112d"
       },
       {
-       "bytes": 251324,
-       "git_blob_sha1": "2ce82d6978e082662316ee581408b9d5ef6b5077",
+       "bytes": 351614,
+       "git_blob_sha1": "44dc49fe55b3d802aa2d12f9a8b104d17f2347a5",
        "name": "model.safetensors.index.json"
       },
       {
        "bytes": 348,
        "git_blob_sha1": "dd2ec73d9ed74b0d90b5db1a4bb0114e8a3ce600",
-       "name": "preprocessor_config.json"
+       "name": "preprocessor_config.json",
+       "repository": "mlx-community/Qwen4-35B-A3B-4bit",
+       "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
+      },
+      {
+       "bytes": 132,
+       "git_blob_sha1": "dc4d03544015ebe91c93fe9c47d093045e9e6fa5",
+       "name": "processor_config.json"
       },
       {
        "bytes": 13305274,
        "name": "tokenizer.json",
+       "repository": "mlx-community/Qwen4-35B-A3B-4bit",
+       "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209",
        "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
       },
       {
        "bytes": 8645,
        "git_blob_sha1": "3d4cff7c4b6ccdd4b1eecebdd23568b6508997ca",
-       "name": "tokenizer_config.json"
+       "name": "tokenizer_config.json",
+       "repository": "mlx-community/Qwen4-35B-A3B-4bit",
+       "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
       },
       {
        "bytes": 343,
        "git_blob_sha1": "3fa9225863807683f66050c9e1a39406bc524837",
-       "name": "video_preprocessor_config.json"
-      },
-      {
-       "bytes": 6970804,
-       "git_blob_sha1": "c36b3f76fb349636411f482a284d25df1bf7fdd1",
-       "name": "vocab.json"
+       "name": "video_preprocessor_config.json",
+       "repository": "mlx-community/Qwen4-35B-A3B-4bit",
+       "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
       }
      ],
-     "license": "apache-2.0 (card metadata)",
-     "path": "Models/Qwen4-35B-A3B/mlx-community--Qwen4-35B-A3B-4bit@8f55c0174eea7d6ee46ccaefdc1b59b219800209",
-     "repository": "mlx-community/Qwen4-35B-A3B-4bit",
-     "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
+     "license": "Apache-2.0 (model card)",
+     "path": "Models/Qwen4-35B-A3B/mlx-community--Qwen4-35B-A3B-oQ4e-mtp@b2ba2a33a33b9885ec2795ad418bcf54735499d1",
+     "repository": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
+     "revision": "b2ba2a33a33b9885ec2795ad418bcf54735499d1"
     }
    },
    "context": 131072,
@@ -445,6 +450,6 @@
   "seal": 3,
   "telemetry_events": 1
  },
- "tag": "v0.3.0",
- "version": "0.3.0"
+ "tag": "v0.4.0",
+ "version": "0.4.0"
 }

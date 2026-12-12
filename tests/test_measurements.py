@@ -34,9 +34,11 @@ class RecordedMeasurements(unittest.TestCase):
         self.assertEqual(self.measured["tested_context_tokens"], max(sizes))
 
     def test_measuring_a_context_does_not_serve_it(self):
-        # M6 measured to ~1M on a measurement-only launch; the product keeps serving 128K and the default profile.
+        # M6 measured to ~1M with the earlier conversion; M19 measured these weights to the served 128K. Either way the
+        # product serves 128K and the default profile.
         self.assertEqual(self.model["context"], 131072)
-        self.assertGreater(self.measured["tested_context_tokens"], self.model["context"])
+        self.assertGreater(self.measured["tested_context_tokens"], 120000)
+        self.assertLess(self.measured["tested_context_tokens"], self.model["context"])
         self.assertEqual(catalog.default_profile()["id"], "qwen4-low")
         self.assertIn("131072 served", catalog.policy()["model_defaults"]["capability_status"]["context"])
 

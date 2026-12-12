@@ -207,6 +207,12 @@ def hub_url(repository: str, revision: str, name: str) -> str:
     return f"https://huggingface.co/{repository}/resolve/{revision}/{name}"
 
 
+def file_source(asset: dict, spec: dict) -> tuple[str, str]:
+    """The pinned repository and full commit one file comes from: the directory's own, or the file's when its entry names
+    another (M19: a conversion that ships no tokenizer.json takes the tokenizer files of the pin Q4 already served)."""
+    return spec.get("repository", asset["repository"]), spec.get("revision", asset["revision"])
+
+
 def directory_assets(model_id: str) -> dict[str, dict]:
     return {role: asset for role, asset in catalog.model(model_id)["assets"].items() if asset.get("kind") == "directory"}
 
@@ -241,16 +247,17 @@ def reusable(asset: dict, directory: Path, spec: dict) -> Path | None:
 
 def shared(directory: Path, spec: dict) -> Path | None:
     """M18: the same bytes under another model's completed directory in this family (any repository, any file name),
-    matched by recorded SHA-256 and size only: Swift's GGUF ships the n-gram shard the abliterated GGUF already holds.
-    Like any donor it is only a candidate; `adopt` re-hashes the clone."""
+    matched by the recorded pinned hash (SHA-256, or the git blob of a small Hub file) and size only: Swift's GGUF ships
+    the n-gram shard the abliterated GGUF already holds. Like any donor it is only a candidate; `adopt` re-hashes the clone."""
     root = directory.parent
-    if not spec.get("sha256") or not root.is_dir():
+    key = "sha256" if spec.get("sha256") else "git_blob_sha1"
+    if not spec.get(key) or not root.is_dir():
         return None
     for donor in sorted(p for p in root.iterdir() if p != directory and p.is_dir()):
         marker = complete(donor)
         for row in (marker or {}).get("files", []):
             path = donor / row.get("name", "")
-            if row.get("sha256") == spec["sha256"] and row.get("bytes") == spec["bytes"] and path.is_file() \
+            if row.get(key) == spec[key] and row.get("bytes") == spec["bytes"] and path.is_file() \
                     and path.stat().st_size == spec["bytes"]:
                 return path
     return None
@@ -326,7 +333,7 @@ def acquire_model(model_id: str, parallel: int = 3) -> dict:
             todo = [s for s in asset["files"] if not (directory / s["name"]).is_file()]
             progress = Progress(sum(s["bytes"] for s in todo), f"{role} {asset['repository']}")
             with ThreadPoolExecutor(max_workers=parallel) as pool:
-                futures = {s["name"]: pool.submit(download, hub_url(asset["repository"], asset["revision"], s["name"]),
+                futures = {s["name"]: pool.submit(download, hub_url(*file_source(asset, s), s["name"]),
                                                   directory / s["name"], s, progress) for s in asset["files"]}
                 identities = [futures[s["name"]].result() for s in asset["files"]]
             extra = sorted(p.name for p in directory.iterdir() if p.is_file() and p.name not in {s["name"] for s in asset["files"]}

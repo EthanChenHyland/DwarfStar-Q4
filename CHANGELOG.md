@@ -2,6 +2,18 @@
 
 DwarfStar Q4 versions are independent of DwarfStar's and are never compared with them.
 
+## 0.4.0, 2026-12-12: the default model stops overthinking
+
+The default model's weights change; its profiles, port, context, draft, Splash and prompts do not. Release notes:
+[docs/RELEASE-NOTES-0.4.0.md](docs/RELEASE-NOTES-0.4.0.md); engineering record: [docs/M19-OVERTHINKING.md](docs/M19-OVERTHINKING.md).
+
+* **Fixed: the default model deliberated far too long in agent work**, up to the reasoning limit on simple tasks. A large
+  part of the cause was its uniform 4-bit conversion, which also quantized the small, sensitive dense path to 4 bits.
+  The target is now `mlx-community/Qwen4-35B-A3B-oQ4e-mtp` @ `b2ba2a3`, which keeps that path at 8 bits: nine LOW agent
+  runs took 50K output tokens and 14.5 minutes instead of 134K and 36.
+* `model acquire` can take single files from a second pinned repository, and clones small files it already has by git
+  blob hash. The target's tokenizer, chat template and image processor files are the earlier target's.
+
 ## 0.3.0, 2026-12-11: third model, Swift Qwen4-35B-A3B; agent guard fix
 
 A feature release; the default model and profile are unchanged. Release notes:

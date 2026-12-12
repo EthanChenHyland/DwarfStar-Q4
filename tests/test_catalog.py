@@ -30,9 +30,9 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(model["source"]["revision"], "849378c8db0d4537b7c6731738147378729d8920")
         self.assertEqual(model["format"], "mlx-affine")
         target = model["assets"]["target"]
-        self.assertEqual((target["repository"], target["revision"]), ("mlx-community/Qwen4-35B-A3B-4bit", "8f55c0174eea7d6ee46ccaefdc1b59b219800209"))
-        self.assertEqual(target["bytes"], 32179115760)
-        self.assertEqual(len(target["files"]), 19)
+        self.assertEqual((target["repository"], target["revision"]), ("mlx-community/Qwen4-35B-A3B-oQ4e-mtp", "b2ba2a33a33b9885ec2795ad418bcf54735499d1"))
+        self.assertEqual(target["bytes"], 35229380815)
+        self.assertEqual(len(target["files"]), 18)
         self.assertIn("vision tower (BF16)", target["contains"])  # the vision-capable package, kept whole
         self.assertTrue(any(f["name"] == "preprocessor_config.json" for f in target["files"]))
         self.assertEqual(model["port"], MODEL_PORT)

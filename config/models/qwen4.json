@@ -4,7 +4,7 @@
   "family": "Qwen4",
   "display_name": "Qwen4-35B-A3B",
   "short_name": "Qwen4-35B-A3B",
-  "summary": "DwarfStar Q4's default model: Qwen4-35B-A3B as mlx-community's vision-capable MLX 4-bit conversion, served by Splash 1.7.7-m1 with RadixArk's DFlash2 draft. Text, tools, agent and vision (images) validated through M4.",
+  "summary": "DwarfStar Q4's default model: Qwen4-35B-A3B as mlx-community's vision-capable mixed-precision MLX conversion (oQ4e: 4-bit experts, 8-bit dense path), served by Splash 1.7.7-m1 with RadixArk's DFlash2 draft. Text, tools, agent and vision (images) validated in M19.",
   "default": true,
   "install_state": "installed",
   "architecture": {
@@ -25,55 +25,57 @@
     "repository": "Qwen/Qwen4-35B-A3B",
     "revision": "849378c8db0d4537b7c6731738147378729d8920",
     "license": "Apache-2.0",
-    "derivation": "mlx-community/Qwen4-35B-A3B-4bit@8f55c0174eea7d6ee46ccaefdc1b59b219800209 (mlx-lm PR #2141, MLX 0.32.5, 4-bit affine g64; router, norms and vision tower BF16). Provenance MODERATE (M1: unquantized tensors byte-identical to the official checkpoint; tokenizer, template and configs identical to the pinned revision).",
+    "derivation": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp@b2ba2a33a33b9885ec2795ad418bcf54735499d1 (oMLX oQ4e: affine 4-bit g64 experts rounded with an importance matrix; attention, GDN, shared expert, hyper-connections, QSA indexer and PLE projections and the token embedding 8-bit; output head 6-bit; n-gram table 4-bit g32; router and norms BF16). The vision tower has the official tensors (332 of 333 byte-identical to the earlier pin's). The repository ships no tokenizer.json or chat template; those, the tokenizer configuration and the image processor come from mlx-community/Qwen4-35B-A3B-4bit@8f55c0174eea7d6ee46ccaefdc1b59b219800209, Q4's target through 0.3.0, so prompts are token-identical. Its remote-code files are not downloaded. Replaced the uniform 4-bit conversion in 0.4.0 (M19): that one over-deliberated in agent work.",
     "fallbacks": [
-      "mlx-community/Qwen4-35B-A3B-6bit",
-      "unsloth/Qwen4-35B-A3B-GGUF UD-Q4_K_M + mmproj-BF16"
+      "unsloth/Qwen4-35B-A3B-GGUF UD-Q4_K_XL + mmproj-BF16",
+      "mlx-community/Qwen4-35B-A3B-6bit"
     ]
   },
   "quantization": {
-    "label": "MLX 4-bit affine g64",
-    "experts": "4-bit affine g64",
-    "dense": "4-bit affine g64 (router gates BF16)",
-    "ple": "4-bit affine g64, streamed from SSD by Splash",
-    "vision": "BF16 tower in the checkpoint, loaded by Splash and validated (M4)",
+    "label": "MLX mixed 4/8-bit (oQ4e)",
+    "experts": "4-bit affine g64, importance-weighted",
+    "dense": "8-bit affine (g64; shared expert g128); output head 6-bit; router gates BF16",
+    "ple": "4-bit affine g32, streamed from SSD by Splash",
+    "vision": "BF16 tower in the checkpoint, loaded by Splash and validated (M19)",
     "speculative": "RadixArk DFlash2 draft (required by Splash; BF16)"
   },
   "assets": {
     "target": {
       "kind": "directory",
-      "path": "Models/Qwen4-35B-A3B/mlx-community--Qwen4-35B-A3B-4bit@8f55c0174eea7d6ee46ccaefdc1b59b219800209",
-      "repository": "mlx-community/Qwen4-35B-A3B-4bit",
-      "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209",
-      "license": "apache-2.0 (card metadata)",
+      "path": "Models/Qwen4-35B-A3B/mlx-community--Qwen4-35B-A3B-oQ4e-mtp@b2ba2a33a33b9885ec2795ad418bcf54735499d1",
+      "repository": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
+      "revision": "b2ba2a33a33b9885ec2795ad418bcf54735499d1",
+      "license": "Apache-2.0 (model card)",
       "contains": [
         "language model",
         "n-gram (PLE) table",
         "vision tower (BF16)",
-        "tokenizer and chat template",
-        "image processor"
+        "MTP head (not loaded by Splash)",
+        "tokenizer, chat template and image processor (from mlx-community/Qwen4-35B-A3B-4bit, the pin served before 0.4.0)"
       ],
-      "bytes": 32179115760,
+      "bytes": 35229380815,
       "files": [
         {
           "name": ".gitattributes",
-          "bytes": 1570,
-          "git_blob_sha1": "52373fe24473b1aa44333d318f578ae6bf04b49b"
+          "bytes": 1519,
+          "git_blob_sha1": "a6344aac8c09253b3b630fb776ae94478aa0275b"
         },
         {
           "name": "README.md",
-          "bytes": 1958,
-          "git_blob_sha1": "d358481e6c92770ab1bce6dceeafe84a2c288147"
+          "bytes": 3289,
+          "git_blob_sha1": "77236d91173bfea967f86a7650c7d51491ba7779"
         },
         {
           "name": "chat_template.jinja",
           "bytes": 11897,
-          "git_blob_sha1": "b197b4ac286fe3d94b5958305738eb4467f7fd0c"
+          "git_blob_sha1": "b197b4ac286fe3d94b5958305738eb4467f7fd0c",
+          "repository": "mlx-community/Qwen4-35B-A3B-4bit",
+          "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
         },
         {
           "name": "config.json",
-          "bytes": 4765,
-          "git_blob_sha1": "5db7f48126571555a513fc3a2b60a577ca0d0027"
+          "bytes": 220062,
+          "git_blob_sha1": "a18e8c3a9c24493e53a6780e736f7fad62dc999c"
         },
         {
           "name": "generation_config.json",
@@ -81,74 +83,77 @@
           "git_blob_sha1": "8fd7f7dbbded6006f8dd45e83fca0bafe48f4a04"
         },
         {
-          "name": "merges.txt",
-          "bytes": 3600846,
-          "git_blob_sha1": "082fa0b34cdf962184f3a67d538477c5dc2ee7d8"
-        },
-        {
           "name": "model-00001-of-00007.safetensors",
-          "bytes": 4840536296,
-          "sha256": "5e92b2bce2d6d16b1109e88368a5a9719742e28a30ff00ebe3d8fa8715ffaa46"
+          "bytes": 5000135784,
+          "sha256": "d749c002f404a445dbd02fcdd0de66b3511291c625665106d76769b2c1ed881a"
         },
         {
           "name": "model-00002-of-00007.safetensors",
-          "bytes": 5040107375,
-          "sha256": "6394247eb54b945dd0d29cd29fc77a26573575d419c73c8b8075d63b89e89cbd"
+          "bytes": 5000135846,
+          "sha256": "9c2b2d23c48f885b2bb222a4fffdb5ccd239e52582b7fd2ec815a3d6c2d545ec"
         },
         {
           "name": "model-00003-of-00007.safetensors",
-          "bytes": 5309039490,
-          "sha256": "677267e5808516df50aacf7ea9b388156901aac6b70c77a781708c6fe4c421bd"
+          "bytes": 5014005763,
+          "sha256": "0fda9faa3bcf485eb7c676294b5b88cf83dd4e8a2385f293c377e870e6d0d001"
         },
         {
           "name": "model-00004-of-00007.safetensors",
-          "bytes": 5269865294,
-          "sha256": "cab1e494c925968c31be7502034576f4046c26e71fc23ee6f59a40063317c229"
+          "bytes": 5101663561,
+          "sha256": "6463c22d60f71386efdaefb2d4619db59d13aba891c55fa20a0ea5863f9c86e2"
         },
         {
           "name": "model-00005-of-00007.safetensors",
-          "bytes": 5266925558,
-          "sha256": "cce33105d02b5ce64e8d4d45ddda0e90c760be25c1c683255510d903691ba8c2"
+          "bytes": 5133842457,
+          "sha256": "398b835c63e2382fc350f63aa31cfd74da78064909a8f0e9187ea293cffae585"
         },
         {
           "name": "model-00006-of-00007.safetensors",
-          "bytes": 5360164735,
-          "sha256": "27fecdee1a97dc43e943c2541e0989b3e23c1c977df691f3a7332986e0ce62bc"
+          "bytes": 5133842480,
+          "sha256": "cb1198bca2c9e9448fcef45f9d5b4efd3fc17fad81783276f65d007679830ed2"
         },
         {
           "name": "model-00007-of-00007.safetensors",
-          "bytes": 1068319037,
-          "sha256": "dc74cdf43a2e5f072801154001fe05b290117a73d8d6def012bfe8b3ade488a3"
+          "bytes": 4831851600,
+          "sha256": "29afb6d6f9b8b9bef04a12fd10824026c6adbbc14014b224c8fe2f6365de112d"
         },
         {
           "name": "model.safetensors.index.json",
-          "bytes": 251324,
-          "git_blob_sha1": "2ce82d6978e082662316ee581408b9d5ef6b5077"
+          "bytes": 351614,
+          "git_blob_sha1": "44dc49fe55b3d802aa2d12f9a8b104d17f2347a5"
         },
         {
           "name": "preprocessor_config.json",
           "bytes": 348,
-          "git_blob_sha1": "dd2ec73d9ed74b0d90b5db1a4bb0114e8a3ce600"
+          "git_blob_sha1": "dd2ec73d9ed74b0d90b5db1a4bb0114e8a3ce600",
+          "repository": "mlx-community/Qwen4-35B-A3B-4bit",
+          "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
+        },
+        {
+          "name": "processor_config.json",
+          "bytes": 132,
+          "git_blob_sha1": "dc4d03544015ebe91c93fe9c47d093045e9e6fa5"
         },
         {
           "name": "tokenizer.json",
           "bytes": 13305274,
-          "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e"
+          "sha256": "acfb8b5f1aefe5b6705cb33f4bd82e0525efcd6c26658f26a15397696983262e",
+          "repository": "mlx-community/Qwen4-35B-A3B-4bit",
+          "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
         },
         {
           "name": "tokenizer_config.json",
           "bytes": 8645,
-          "git_blob_sha1": "3d4cff7c4b6ccdd4b1eecebdd23568b6508997ca"
+          "git_blob_sha1": "3d4cff7c4b6ccdd4b1eecebdd23568b6508997ca",
+          "repository": "mlx-community/Qwen4-35B-A3B-4bit",
+          "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
         },
         {
           "name": "video_preprocessor_config.json",
           "bytes": 343,
-          "git_blob_sha1": "3fa9225863807683f66050c9e1a39406bc524837"
-        },
-        {
-          "name": "vocab.json",
-          "bytes": 6970804,
-          "git_blob_sha1": "c36b3f76fb349636411f482a284d25df1bf7fdd1"
+          "git_blob_sha1": "3fa9225863807683f66050c9e1a39406bc524837",
+          "repository": "mlx-community/Qwen4-35B-A3B-4bit",
+          "revision": "8f55c0174eea7d6ee46ccaefdc1b59b219800209"
         }
       ]
     },
@@ -191,7 +196,7 @@
       ]
     }
   },
-  "splash_model_name": "mlx-community/Qwen4-35B-A3B-4bit",
+  "splash_model_name": "mlx-community/Qwen4-35B-A3B-oQ4e-mtp",
   "port": 8130,
   "served_model_id": "qwen4-35b-a3b",
   "reasoning_efforts": [
@@ -201,13 +206,13 @@
     "xhigh"
   ],
   "memory": {
-    "resident_model_gib": 18.41,
-    "kv_gib": 1.4,
-    "buffers_gib": 4.0,
-    "projector_gib": 0.83,
-    "draft_gib": 0.74,
-    "status": "estimate",
-    "note": "M1 estimate for MLX 4-bit at 128K, language-only, draft loaded, n-gram table streamed. Replaced by Splash's own /status plan at M2. M4: the vision tower (333 BF16 tensors, 893,142,496 bytes) is counted as projector_gib."
+    "resident_model_gib": 19.59,
+    "kv_gib": 1.35,
+    "buffers_gib": 2.71,
+    "projector_gib": 0.84,
+    "draft_gib": 0.38,
+    "status": "measured",
+    "note": "M19: Splash 1.7.7-m1's own /status plan for this conversion at 128K on an M1 Max (64 GiB): target weights 21,035,844,608 bytes, DFlash2 draft 406,208,512 (Splash's resident share), vision tower 901,939,200, INT8 KV 1.35 GiB, buffers as listed there. Device memory 22.65 GiB at ready."
   },
   "state_namespaces": {
     "off": "qwen4-off",
@@ -216,71 +221,57 @@
     "xhigh": "qwen4-xhigh"
   },
   "measured": {
-    "start_s": 12.1,
-    "cold_load_s": 27.8,
+    "start_s": 10.7,
+    "cold_load_s": 29.6,
     "ttft_s": 0.2,
-    "prefill_tok_s": 687,
-    "prefill_32k_tok_s": 602,
+    "prefill_tok_s": 669,
+    "prefill_32k_tok_s": 591,
     "prefill_ladder_tok_s": {
-      "7710": 687,
-      "32639": 602,
-      "65281": 562,
-      "127543": 528,
-      "255148": 466,
-      "510454": 404,
-      "996783": 367
+      "8152": 669,
+      "32639": 591,
+      "127543": 523
     },
     "cold_ttft_ladder_s": {
-      "7710": 11.6,
-      "32639": 54.5,
-      "65281": 116.6,
-      "127543": 241.9,
-      "255148": 548.8,
-      "510454": 1265.7,
-      "996783": 2723.4
+      "8152": 12.4,
+      "32639": 55.6,
+      "127543": 244.7
     },
-    "decode_tok_s": 82,
+    "decode_tok_s": 78,
     "decode_range_tok_s": [
-      56,
-      149
+      67,
+      120
     ],
-    "decode_verify_cycles_per_s": 20.4,
     "draft_acceptance": {
-      "plain_text": 0.25,
-      "code": 0.63,
-      "agent_low": [
-        0.41,
-        0.43
-      ],
-      "vision": 0.48,
-      "long_context_follow_up": [
-        0.48,
-        0.71
+      "problems": [
+        0.668,
+        0.69
       ]
     },
     "repeated_prefix_reused_tokens": 127520,
-    "peak_device_gib": 24.1,
-    "tested_context_tokens": 996783,
+    "peak_device_gib": 39.1,
+    "tested_context_tokens": 127543,
     "evidence": {
-      "speed and memory": "M6 context ladder and workloads on Splash 1.7.7-m1, qwen4-low, greedy, one request at a time, 2026-12-06 (docs/M6-PERFORMANCE.md; Manifests/evidence/m6)",
-      "start": "warm start through `dsq4 runtime start` (M6); cold_load_s is the first start that prepared the vision tower (M4)",
-      "context": "needle prompts to 996,783 tokens on a measurement-only launch (scripts/validate/perf/measure_serve.py); the product serves 131,072"
+      "speed and memory": "M19 checks on Splash 1.7.7-m1, one request at a time, 2026-12-12 (docs/M19-OVERTHINKING.md; Manifests/evidence/m19)",
+      "start": "start_s: a warm start through `dsq4 runtime start`; cold_load_s: the first start after download",
+      "decode": "decode_tok_s: median over agent turns; the range's high end is the ten graded problems",
+      "memory": "peak_device_gib: after about 25 agent sessions and two 128K prompts filled the prefix cache; 22.65 GiB at ready",
+      "context": "needle prompts at 8K, 32K and 128K; larger contexts were measured to 996,783 tokens in M6 with the earlier 4-bit conversion only"
     },
     "quality": [
       {
-        "name": "Context ladder 8K to 1M (M6)",
-        "result": "7 of 7 correct",
-        "note": "Needle answered at every size; follow-ups reuse all but under 32 tokens of the prompt (TTFT 0.2-0.3 s); no SSD spill"
+        "name": "Nine LOW agent tasks, against the earlier 4-bit conversion (M19)",
+        "result": "8 of 9 passed every hidden check (earlier: 9 of 9); 62% fewer tokens",
+        "note": "50K output tokens against 134K, 14.5 min against 36 min, same day and harness; longest turn 8.7K tokens against 23.1K. The missed task then passed ten of ten repeats on both, with 54K tokens against 184K"
       },
       {
-        "name": "Hard debugging task, LOW vs HIGH vs XHIGH (M6)",
-        "result": "All correct; LOW fastest",
-        "note": "Three interacting ledger bugs: LOW 171 s, HIGH 511 s, XHIGH 520 s; same fixes, no XHIGH advantage"
+        "name": "Three-bug ledger task, LOW, HIGH and XHIGH, three runs each (M18, M19)",
+        "result": "9 of 9 correct on both",
+        "note": "Median 4.8K tokens and 82 s, against 11.9K and 190 s"
       },
       {
-        "name": "Runaway reasoning (M6)",
-        "result": "1 of 4 LOW agent turns",
-        "note": "A repetition loop ran to the 65,536-token output cap (9 min); the agent recovered; not reproduced on re-run"
+        "name": "One captured debugging request, 12 seeds (M19)",
+        "result": "1.5K-3.1K tokens",
+        "note": "The earlier conversion: median 4.7K, one seed ran to 24.6K (the reasoning limit)"
       }
     ]
   },

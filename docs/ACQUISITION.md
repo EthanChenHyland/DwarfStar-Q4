@@ -13,7 +13,7 @@ bin/dsq4 model verify [--full]     # every installed file against the catalog (-
 
 * Without `--yes` each command prints its plan and changes nothing: each file, its size and hash, the total, the
   destination, current free space and the disk gate's verdict.
-* The format is the catalog's (`config/models/qwen4.json`: MLX 4-bit, chosen in M1). Changing the format means changing
+* The format is the catalog's (`config/models/qwen4.json`: MLX, chosen in M1; mixed 4/8-bit since M19). Changing the format means changing
   the pinned catalog entry, never a flag.
 
 ## Source of truth
@@ -22,6 +22,7 @@ The catalog pins everything acquisition fetches (`config/models/qwen4.json` `acq
 
 * the repository and the **full commit SHA**;
 * each file's path, size in bytes and LFS SHA-256 (recorded in M1 from the Hub API);
+* for a file taken from another repository (M19: the target's tokenizer files), that repository and its full commit;
 * the draft repository and revision, and its license state (`not stated by the repository`);
 * the runtime tarball URL and SHA-256.
 

@@ -60,18 +60,18 @@
       "chats"
     ],
     "capability_status": {
-      "text_generation": "validated (M3): prompt tokens identical to Qwen's official reference encoder on 12 cases; greedy output repeatable with --verify-rows all; real two-turn coding task completed",
-      "reasoning": "validated (M5): profiles OFF, LOW, HIGH and XHIGH (the efforts Qwen4's template distinguishes); same model, draft, runtime, 128K context, vision and tools; each correct on direct, tool, image and agent tasks; LOW is the default",
-      "tool_calls": "validated (M3): auto, required and named tool choice, byte-exact arguments, reasoning with tools; no rejected calls in a real agent session",
-      "vision": "validated (M4): Splash loads the installed BF16 tower (no --language-only); text, spatial and code-screenshot images answered correctly; images cost (H/32)*(W/32)+2 tokens",
-      "vision_workstation": "validated (M4): attach or paste PNG, JPEG, WebP or GIF; images kept in the chat's own Q4 folder; answered correctly and resumed after a service restart",
-      "vision_agent": "validated (M4): native ACP image blocks and the read tool on workspace images, through Q4's Oh My Pi copy",
-      "vision_zed": "validated (M4): an image pasted into a 'Q4 · ' thread in Zed 1.22 reached Qwen4 as a native ACP image and was read correctly; the session stayed in the workspace's .omp-dsq4-* folder",
+      "text_generation": "validated (M3): prompt tokens identical to Qwen's official reference encoder on 12 cases; greedy output repeatable with --verify-rows all; real two-turn coding task completed. 0.4.0 target (M19): same tokenizer and template files; greedy checks repeat, agent tasks completed",
+      "reasoning": "validated (M5): profiles OFF, LOW, HIGH and XHIGH (the efforts Qwen4's template distinguishes); same model, draft, runtime, 128K context, vision and tools; each correct on direct, tool, image and agent tasks; LOW is the default. 0.4.0 target (M19): 20 of 20 profile checks",
+      "tool_calls": "validated (M3): auto, required and named tool choice, byte-exact arguments, reasoning with tools; no rejected calls in a real agent session. 0.4.0 target (M19): 5 of 5 round trips",
+      "vision": "validated (M4): Splash loads the installed BF16 tower (no --language-only); text, spatial and code-screenshot images answered correctly; images cost (H/32)*(W/32)+2 tokens. 0.4.0 target (M19): 8 of 8",
+      "vision_workstation": "validated (M4): attach or paste PNG, JPEG, WebP or GIF; images kept in the chat's own Q4 folder; answered correctly and resumed after a service restart. Re-run on the 0.4.0 target (M19)",
+      "vision_agent": "validated (M4): native ACP image blocks and the read tool on workspace images, through Q4's Oh My Pi copy. ACP image re-run on the 0.4.0 target (M19)",
+      "vision_zed": "validated (M4): an image pasted into a 'Q4 · ' thread in Zed 1.22 reached Qwen4 as a native ACP image and was read correctly; the session stayed in the workspace's .omp-dsq4-* folder. Validated with the target served before 0.4.0; not re-run in Zed on the current one, whose agent path was (M19)",
       "speculative_decoding": "required by Splash: RadixArk DFlash2 draft loaded (license not stated; local use only); not tuned",
-      "context": "131072 served (default); measured in M6: correct to 996,783 tokens on a measurement-only launch (peak 31.7 GiB, no SSD spill), cold prefill 687 tok/s at 8K falling to 367 tok/s at 1M (TTFT 4 min at 128K, 9 min at 256K, 21 min at 512K, 45 min at 1M); follow-ups reuse the prefix (0.2-0.3 s). Larger contexts are not offered",
+      "context": "131072 served (default); the 0.4.0 target is validated to 127,543 tokens (M19: prefill 669, 591 and 523 tok/s at 8K, 32K and 128K, 4 min to the first token at 128K; follow-ups reuse the prefix in 0.2-0.3 s). The target served before it was correct to 996,783 tokens on a measurement-only launch (M6). Larger contexts are not offered",
       "telemetry": "validated (M13): Layer A from stock Splash, no engine patch: live 5 Hz /status snapshots while a window watches (phase, now/lifetime prefill and decode rates, TTFT, prefix reuse, DFlash2 acceptance, Metal and process memory, KV, PLE row store, vision encodes) and one numbers-only receipt per agent request (TTFT, rates, cached tokens, proposed/accepted, verify cycles, tokens per cycle); overhead within noise; routing, shared-expert and per-stage timing deferred (need an engine patch)",
       "agent_output": "M7: each agent request may produce up to 32,768 tokens, its reasoning closed by Splash at 24,576; a repetition guard in Q4's agent transport stops a response whose reasoning or reply repeats itself, records it, and lets the agent continue once. Direct API requests keep the model's 65,536-token ceiling",
-      "agent": "validated (M3): Q4's Oh My Pi copy through bin/dsq4-acp, sandboxed (Workspace Auto), fixed a failing test project in two turns; sessions persist and resume; Workstation chats work; Zed entry applied and smoke-tested from Zed (M3.5)"
+      "agent": "validated (M3): Q4's Oh My Pi copy through bin/dsq4-acp, sandboxed (Workspace Auto), fixed a failing test project in two turns; sessions persist and resume; Workstation chats work; Zed entry applied and smoke-tested from Zed (M3.5). 0.4.0 target (M19): 18 of 19 LOW agent tasks passed every hidden check"
     }
   },
   "runtime": {

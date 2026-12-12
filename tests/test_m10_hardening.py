@@ -161,7 +161,7 @@ class StateAndM7Tests(unittest.TestCase):
 
     def test_mlx_stays_the_only_target_and_default(self):
         self.assertEqual(sorted(p.name for p in (CODE / "config/models").glob("*.json")), ["qwen4-abliterated.json", "qwen4-swift.json", "qwen4.json"])  # M17, M18
-        self.assertEqual(catalog.model("qwen4")["assets"]["target"]["repository"], "mlx-community/Qwen4-35B-A3B-4bit")
+        self.assertEqual(catalog.model("qwen4")["assets"]["target"]["repository"], "mlx-community/Qwen4-35B-A3B-oQ4e-mtp")
         self.assertEqual(json.loads((CODE / "config/profiles.json").read_text())["default"], "qwen4-low")
 
 

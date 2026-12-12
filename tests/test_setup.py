@@ -40,7 +40,7 @@ class MissingModelRemedyTests(unittest.TestCase):
         target = rows["Qwen4-35B-A3B target"]
         self.assertEqual(target["level"], "error")  # the catalog says installed; missing files are a real fault
         self.assertIn("bin/dsq4 model acquire", target["remedy"])
-        self.assertIn("8f55c0174eea7d6ee46ccaefdc1b59b219800209", target["remedy"])
+        self.assertIn("b2ba2a33a33b9885ec2795ad418bcf54735499d1", target["remedy"])
         self.assertIn("never downloads", target["remedy"])
         for layer in ("vision (model)", "vision in Workstation chats", "vision in the agent", "vision in Zed"):
             self.assertEqual(rows[f"Qwen4-35B-A3B {layer}"]["level"], "pending")  # nothing is ready while the model is missing

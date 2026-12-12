@@ -46,21 +46,21 @@
     "models": [
       "qwen4"
     ],
-    "text": "Q4 serves 131,072 tokens. Splash and Qwen4 handle up to 1,048,576 (M6: correct at 996,783 tokens, peak 31.7 GiB), but a cold prefill takes about 4 min at 128K, 9 min at 256K, 21 min at 512K and 45 min at 1M, so larger contexts are not offered. Follow-up turns reuse the cached prefix and answer in under a second."
+    "text": "Q4 serves 131,072 tokens. Splash and Qwen4 handle up to 1,048,576 (M6, with the target served before 0.4.0: correct at 996,783 tokens, peak 31.7 GiB), but a cold prefill takes about 4 min at 128K, 9 min at 256K, 21 min at 512K and 45 min at 1M, so larger contexts are not offered. Follow-up turns reuse the cached prefix and answer in under a second."
   },
   {
     "id": "prefix-cache-growth",
     "models": [
       "qwen4"
     ],
-    "text": "Splash keeps each conversation's KV pages and recurrent states as a reusable prefix cache, so device memory grows with use while requests keep coming (M6: 21.5 GiB at ready, 31.8 GiB after a day of agent sessions), bounded by Splash's memory governor (50.8 GiB) with leaf-first reclaim. Ten minutes after the last request Splash releases the weights and cached states (M7: 21.96 GiB to 1.83 GiB, about 20 GiB back to macOS), and the next request restores them in about 5.5 s and re-prefills the conversation after its shared prefix. Deleting a chat does not tell Splash anything; Splash has no per-conversation release. Not a leak."
+    "text": "Splash keeps each conversation's KV pages and recurrent states as a reusable prefix cache, so device memory grows with use while requests keep coming (0.4.0 target, M19: 22.7 GiB at ready, 39.1 GiB after some 30 agent sessions and two 128K prompts), bounded by Splash's memory governor (50.8 GiB) with leaf-first reclaim. Ten minutes after the last request Splash releases the weights and cached states (M7: 21.96 GiB to 1.83 GiB, about 20 GiB back to macOS), and the next request restores them in about 5.5 s and re-prefills the conversation after its shared prefix. Deleting a chat does not tell Splash anything; Splash has no per-conversation release. Not a leak."
   },
   {
     "id": "runaway-reasoning",
     "models": [
       "qwen4"
     ],
-    "text": "Qwen4 occasionally falls into a reasoning loop (M6-M7: four in about 35 agent sessions, at LOW and XHIGH). Exact cycles are cut by Oh My Pi's own guard and re-sampled; paraphrasing loops are stopped by Q4's repetition guard (M7), which continues the agent once and records the stop. Each agent request is limited to 32,768 output tokens with its reasoning closed at 24,576, so a loop that evades both guards costs minutes, not the old 65,536-token ceiling. A slow, recycling deliberation that stays above the guard's threshold still runs until it ends on its own."
+    "text": "Qwen4 can fall into a reasoning loop. The uniform 4-bit target served through 0.3.0 did so often (M6-M7: four in about 35 agent sessions; M19: turns of 16K-40K tokens on simple tasks); the 0.4.0 target has not in 29 agent runs (M19, longest turn 8.7K tokens), which does not rule it out. Exact cycles are cut by Oh My Pi's own guard and re-sampled; paraphrasing loops are stopped by Q4's repetition guard (M7), which continues the agent once and records the stop. Each agent request is limited to 32,768 output tokens with its reasoning closed at 24,576, so a loop that evades both guards costs minutes, not the old 65,536-token ceiling. A slow, recycling deliberation that stays above the guard's threshold still runs until it ends on its own."
   },
   {
     "id": "agent-network-open",
